@@ -5,7 +5,6 @@ import Image from 'next/image'
 import { calculateFrequency, getStreakInfo, RING_FROM } from '@/lib/streak'
 import { SkeletonBar, SkeletonTile } from '@/components/ui/signal-skeleton'
 import { StreamFade } from '@/components/ui/stream-fade'
-import { RepeatRing } from '@/components/ui/repeat-ring'
 import { Persona } from '@/components/persona'
 
 /**
@@ -17,9 +16,9 @@ import { Persona } from '@/components/persona'
  */
 function ListeningSection({ children }: { children: React.ReactNode }) {
     return (
-        <section className="mb-20">
-            <h2 className="section-label mb-5">
-                <Persona alen="listening" ban="noise" />
+        <section className="column mt-16">
+            <h2 className="display text-[1.3rem] mb-4">
+                <Persona alen="on repeat" ban="noise" />
             </h2>
             {children}
         </section>
@@ -33,8 +32,8 @@ function ListeningSection({ children }: { children: React.ReactNode }) {
 export function CurrentlyListeningSkeleton() {
     return (
         <ListeningSection>
-            <div className="membrane rounded-xl p-3.5 flex items-center gap-4" aria-hidden="true">
-                <SkeletonTile className="w-11 h-11" />
+            <div className="flex items-center gap-4 py-1" aria-hidden="true">
+                <SkeletonTile className="w-14 h-14" />
                 <div className="flex-1 min-w-0 space-y-2.5">
                     <SkeletonBar width="45%" height="0.7rem" delay={0} />
                     <SkeletonBar width="28%" height="0.55rem" delay={0.1} />
@@ -68,72 +67,37 @@ export async function CurrentlyListening() {
     // A streak only counts while the track is the one playing, as on /listening
     const frequency = isNowPlaying ? calculateFrequency(currentTrack, lastFmData.recentlyPlayed) : 1
     const onRepeat = frequency >= RING_FROM
-    const { subtitle, banSubtitle, borderGradient, shadowStyle } = getStreakInfo(frequency, isNowPlaying, 'small', true)
+    const { subtitle, banSubtitle } = getStreakInfo(frequency, isNowPlaying, 'small', true)
 
     return (
         <ListeningSection>
             <StreamFade>
-                <RepeatRing
-                    frequency={frequency}
-                    gradient={borderGradient}
-                    shadow={shadowStyle}
-                    rounded="rounded-[calc(var(--radius)*1.6+2px)]"
-                >
-                    {/* On repeat the ring is the edge, so the card under it is solid.
-                        Otherwise it has the soft edge every card has. */}
-                    <Link
-                        href="/listening"
-                        className={`group relative z-10 flex items-center gap-4 p-3.5 pr-5 rounded-xl transition-[scale] duration-150 ease-out active:[scale:0.99] ${
-                            onRepeat ? 'bg-card' : 'membrane'
-                        }`}
-                    >
-                        {/* Album art or fallback */}
+                <Link href="/listening" className="group flex items-center gap-4">
+                    {/* The cover is the one picture here, so it is the one with an edge */}
+                    <span className="relative w-14 h-14 shrink-0 rounded-md ban:rounded-none overflow-hidden bg-muted outline outline-[3px] outline-[hsl(var(--vinyl))] [filter:var(--sticker-shadow)] -rotate-2 group-hover:rotate-0 transition-transform duration-200">
                         {currentTrack.image ? (
-                            <div className="relative w-11 h-11 rounded-md overflow-hidden shrink-0">
-                                <Image
-                                    src={currentTrack.image}
-                                    alt={`${currentTrack.name} album art`}
-                                    fill
-                                    className="object-cover"
-                                />
-                            </div>
+                            <Image
+                                src={currentTrack.image}
+                                alt={`${currentTrack.name} cover`}
+                                fill
+                                sizes="56px"
+                                className="object-cover"
+                            />
                         ) : (
-                            <div className="w-11 h-11 bg-muted flex items-center justify-center shrink-0 rounded-md">
-                                <FiHeadphones className="w-4 h-4 text-muted-foreground" />
-                            </div>
+                            <FiHeadphones className="absolute inset-0 m-auto w-5 h-5 text-muted-foreground" />
                         )}
-
-                        <div className="flex-1 min-w-0">
-                            {/* Track name */}
-                            <p className="font-semibold truncate group-hover:text-accent transition-colors duration-150">
-                                {currentTrack.name}
-                            </p>
-
-                            {/* Artist */}
-                            <p className="text-sm text-muted-foreground truncate">{currentTrack.artist}</p>
-                        </div>
-
-                        {/* Status, after the track and not over it. Playing right now is live,
-                            so it takes the signal colour; a track that has finished does not.
-                            The repeat count is a number, so it alone is in the data face. */}
-                        <div
-                            className={`flex items-center gap-2 shrink-0 text-xs font-medium ${
-                                isNowPlaying ? 'text-signal' : 'text-muted-foreground'
-                            }`}
-                        >
-                            {isNowPlaying && (
-                                <span
-                                    className="inline-block w-1.5 h-1.5 rounded-full ban:rounded-none bg-signal shrink-0"
-                                    aria-hidden="true"
-                                />
-                            )}
-                            <span>
-                                <Persona alen={subtitle} ban={banSubtitle} />
-                                {onRepeat && <span className="ml-1.5 font-data opacity-80">×{frequency}</span>}
-                            </span>
-                        </div>
-                    </Link>
-                </RepeatRing>
+                    </span>
+                    <span className="flex-1 min-w-0">
+                        <span className="block font-semibold truncate group-hover:text-[hsl(var(--accent))] transition-colors">
+                            {currentTrack.name}
+                        </span>
+                        <span className="block text-sm text-muted-foreground truncate">{currentTrack.artist}</span>
+                    </span>
+                    <span className={`hand shrink-0 text-[1rem] ${isNowPlaying ? '' : '!text-muted-foreground'}`}>
+                        <Persona alen={subtitle} ban={banSubtitle} />
+                        {onRepeat && <span className="ml-1 data">×{frequency}</span>}
+                    </span>
+                </Link>
             </StreamFade>
         </ListeningSection>
     )
