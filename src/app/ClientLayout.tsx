@@ -1,375 +1,319 @@
 'use client'
 
-import React, { useRef, useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { flushSync } from 'react-dom'
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
+import { MotionConfig } from 'framer-motion'
+import { FiMoon, FiSun } from 'react-icons/fi'
+import { useTheme } from 'next-themes'
 import { cn } from '@/lib/utils'
 import { Toaster } from '@/components/ui/sonner'
-import { useTheme } from 'next-themes'
-import { FiBriefcase, FiCode, FiArrowUp } from 'react-icons/fi'
-import { motion, AnimatePresence, MotionConfig } from 'framer-motion'
 import { posthog } from '@/components/posthog-provider'
-import { Plankton } from '@/components/ui/alien-ambience'
 import { CommandBar, openCommandBar } from '@/components/ui/command-bar'
-import { UfoAbduction } from '@/components/ui/ufo-abduction'
 import { DrownTrigger } from '@/components/ui/drown-trigger'
-import { CurrentCrumb } from '@/components/ui/typed-crumb'
-import { Persona, OnlyAlen, OnlyBan } from '@/components/persona'
+import { Lettering } from '@/components/sticker/lettering'
+import { Persona, OnlyBan } from '@/components/persona'
 import { usePersona } from '@/hooks/use-persona'
 import { switchPersona } from '@/lib/persona'
+import { GO_EVENT } from '@/lib/go'
 
-// NAV ITEMS. `ban` is what the same link is called while Ban is in.
-const NAV_ITEMS = [
-    { href: '/', label: 'alen.is', ban: 'ban.is', icon: null },
-    { href: '/working', label: 'exp', ban: 'record', icon: FiBriefcase },
-    { href: '/building', label: 'projects', ban: 'schemes', icon: FiCode }
+// The three pages a stranger came for. Everything else is in the command bar.
+/** The adjective pages, whose layout is a fixed stage under the nav */
+const STAGE_ROUTES = [
+    '/cool',
+    '/bi',
+    '/human',
+    '/definitely-human',
+    '/alien',
+    '/thinking',
+    '/angry',
+    '/mad',
+    '/evil',
+    '/ban',
+    '/gay',
+    '/pan',
+    '/straight'
 ]
 
-/**
- * One spring for every layout move in the nav (the pill resizing, the links
- * sliding along as one drops out). The pill and what is inside it used to run
- * on different curves, so the contents arrived before the box did.
- */
-const NAV_LAYOUT = { type: 'spring', stiffness: 500, damping: 35 } as const
+/** `wide` drops out on the narrowest phones (below 360px, or 450px for Ban, whose words run long); `crowded` drops out below 400px while Ban's extra button is in the nav; `last` goes too below 360px for Ban (his type runs wider) */
+const NAV_ITEMS: { href: string; label: string; ban: string; wide?: boolean; crowded?: boolean; last?: boolean }[] = [
+    { href: '/working', label: 'working', ban: 'record', last: true },
+    { href: '/building', label: 'building', ban: 'schemes', crowded: true },
+    { href: '/writing', label: 'writing', ban: 'statements', wide: true }
+]
 
-function humanize(slug: string) {
-    return slug.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
+/** A marker stroke under the page you're on, drawn once when you arrive */
+function Underline() {
+    return (
+        <svg
+            className="nav-underline absolute left-0 right-0 -bottom-1 w-full h-[7px] overflow-visible"
+            viewBox="0 0 100 8"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+        >
+            <path d="M2 5 C 22 2, 48 7, 70 4 S 92 3, 98 5" pathLength={1} />
+        </svg>
+    )
 }
 
+/** Path words that only join the sentence up ("listening to ...") */
 const SKIP_SEGMENTS = new Set(['to'])
 
-function getBreadcrumbs(currentPath: string) {
-    if (currentPath === '/') return []
-    const parts = currentPath.split('/').filter(Boolean)
-    const breadcrumbs = [{ href: '/', label: 'alen.is' }]
-    let href = ''
-    for (let i = 0; i < parts.length; i++) {
-        href += '/' + parts[i]
-        if (SKIP_SEGMENTS.has(parts[i].toLowerCase())) continue
-        const navMatch = NAV_ITEMS.find((nav) => nav.href.replace(/^\/|\/$/, '') === parts[i].replace(/^\/|\/$/, ''))
-        let label
-        if (navMatch && navMatch.label !== 'alen.is') {
-            label = navMatch.label
-        } else {
-            label = decodeURIComponent(parts[i])
-        }
-        breadcrumbs.push({ href, label })
+function readable(part: string) {
+    try {
+        return decodeURIComponent(part)
+    } catch {
+        // A broken escape in the address: show it as it was typed
+        return part
     }
-    return breadcrumbs
+}
+
+const noSubscribe = () => () => {}
+
+/**
+ * The 404 page is built once, for /_not-found, so the nav it was built with
+ * has no crumbs. While React takes over that page, it renders none either;
+ * straight after, it shows the address that was asked for.
+ */
+function useCrumbsReady(path: string) {
+    return useSyncExternalStore(
+        noSubscribe,
+        () => true,
+        () =>
+            typeof document === 'undefined' ? path !== '/_not-found' : document.querySelector('[data-crumbs]') !== null
+    )
+}
+
+/**
+ * Off the three main pages the nav reads like the address: "alen.is / cool",
+ * "alen.is / playing / hades-ii". Each step but the last goes back up.
+ */
+function Crumbs({ path }: { path: string }) {
+    const ref = useRef<HTMLDivElement>(null)
+    const ready = useCrumbsReady(path)
+    const parts = path.split('/').filter(Boolean)
+    const crumbs = parts
+        .map((part, i) => ({ href: '/' + parts.slice(0, i + 1).join('/'), label: readable(part) }))
+        .filter((crumb, i) => !SKIP_SEGMENTS.has(parts[i].toLowerCase()))
+
+    // A long address scrolls sideways; keep the page you're on in view
+    useEffect(() => {
+        const el = ref.current
+        if (el) el.scrollLeft = el.scrollWidth
+    }, [path, ready])
+
+    if (!ready) return <div className="mr-auto" />
+
+    return (
+        <div
+            ref={ref}
+            data-crumbs
+            className="no-scrollbar mr-auto flex min-w-0 items-center gap-1.5 overflow-x-auto whitespace-nowrap pl-1 text-[0.95rem] font-semibold"
+        >
+            {crumbs.map((crumb, i) => {
+                const last = i === crumbs.length - 1
+                return (
+                    <React.Fragment key={crumb.href}>
+                        <span className="text-accent/70" aria-hidden="true">
+                            /
+                        </span>
+                        {last ? (
+                            <span aria-current="page" className="text-foreground">
+                                {crumb.label}
+                            </span>
+                        ) : (
+                            <Link
+                                href={crumb.href}
+                                className="text-muted-foreground transition-colors hover:text-foreground"
+                            >
+                                {crumb.label}
+                            </Link>
+                        )}
+                    </React.Fragment>
+                )
+            })}
+        </div>
+    )
 }
 
 function Navigation() {
     const pathname = usePathname()
     const { resolvedTheme, setTheme } = useTheme()
     const [mounted, setMounted] = useState(false)
-    const [scrolled, setScrolled] = useState(false)
-    const breadcrumbRef = useRef<HTMLElement>(null)
+    const current = pathname === '/' ? '/' : pathname.replace(/\/$/, '')
 
-    const currentPath = pathname === '/' ? '/' : pathname.replace(/\/$/, '')
-    const isMainNav = NAV_ITEMS.some((item) => item.href === currentPath)
-    const visibleNavItems =
-        scrolled && isMainNav ? NAV_ITEMS.filter((item) => item.href === '/' || item.href === currentPath) : NAV_ITEMS
-    const breadcrumbs = getBreadcrumbs(currentPath)
-
-    useEffect(() => {
-        setMounted(true)
-    }, [])
-
-    useEffect(() => {
-        // setScrolled bails out when the value is unchanged, so this only re-renders at the threshold
-        const handleScroll = () => setScrolled(window.scrollY > 50)
-        handleScroll() // a restored scroll position shouldn't start with the full nav
-        window.addEventListener('scroll', handleScroll, { passive: true })
-        return () => window.removeEventListener('scroll', handleScroll)
-    }, [])
-
-    // Long paths overflow the breadcrumb — keep the current page (the last crumb) in view
-    useEffect(() => {
-        const el = breadcrumbRef.current
-        if (el) el.scrollLeft = el.scrollWidth
-    }, [currentPath])
+    useEffect(() => setMounted(true), [])
 
     const toggleTheme = () => {
-        const newTheme = resolvedTheme === 'dark' ? 'light' : 'dark'
-        const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-        if (!document.startViewTransition || reduceMotion) {
-            setTheme(newTheme)
-        } else {
-            // next-themes applies the class in an effect; flushSync makes it land inside
-            // the callback, otherwise the "new" snapshot is taken before anything changed
-            document.startViewTransition(() => flushSync(() => setTheme(newTheme)))
-        }
-        posthog.capture('theme_toggle', { theme: newTheme })
+        const next = resolvedTheme === 'dark' ? 'light' : 'dark'
+        const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        if (!document.startViewTransition || reduce) setTheme(next)
+        else document.startViewTransition(() => flushSync(() => setTheme(next)))
+        posthog.capture('theme_toggle', { theme: next })
     }
 
-    // An explicit `behavior` beats the reduced-motion rule in globals.css, so ask here
-    const scrollToTop = () =>
-        window.scrollTo({
-            top: 0,
-            behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
-        })
+    const dark = mounted && resolvedTheme === 'dark'
+    // Home and the three main pages get the links; everywhere else, the address
+    const onMainPage =
+        current === '/' || NAV_ITEMS.some((item) => current === item.href || current.startsWith(item.href + '/'))
 
     return (
-        // layoutScroll: the header is fixed, and without it framer measures the nav in
-        // page coordinates, so a navigation from a scrolled page made the pill start
-        // that many pixels low and spring back up
-        <motion.header layoutScroll className="fixed top-4 left-1/2 -translate-x-1/2 z-50 max-w-[calc(100vw-2rem)]">
-            <motion.nav
-                layout
-                transition={{ layout: NAV_LAYOUT }}
-                // Alen's is a capsule with a soft lit edge; Ban's is a ruled box (.membrane)
-                className="membrane relative flex items-center gap-0 px-1.5 py-1 max-w-full overflow-hidden backdrop-blur-md rounded-full ban:rounded-none"
-            >
-                {/* Every direct child carries `layout`: the nav resizes with a scale transform,
-                    and only layout children get counter-scaled instead of stretched with it */}
-                <AnimatePresence mode="popLayout" initial={false}>
-                    {isMainNav ? (
-                        <motion.div
-                            key="main-nav"
-                            layout="position"
-                            initial={{ opacity: 0, scale: 0.95 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            exit={{ opacity: 0, scale: 0.95 }}
-                            transition={{ duration: 0.15, layout: NAV_LAYOUT }}
-                            className="relative flex items-center gap-0"
-                        >
-                            <AnimatePresence mode="popLayout" initial={false}>
-                                {visibleNavItems.map((item) => {
-                                    const isActive = currentPath === item.href
-                                    const isHome = item.href === '/'
-
-                                    return (
-                                        <motion.div
-                                            key={item.href}
-                                            layout
-                                            initial={{ opacity: 0, x: -4 }}
-                                            animate={{ opacity: 1, x: 0 }}
-                                            exit={{ opacity: 0, x: -4 }}
-                                            transition={{ duration: 0.15, layout: NAV_LAYOUT }}
-                                        >
-                                            <Link
-                                                href={item.href}
-                                                className={cn(
-                                                    'relative px-3 max-sm:px-2.5 py-1.5 text-[0.82rem] font-mono-ui block whitespace-nowrap transition-colors duration-150',
-                                                    isHome ? 'font-semibold' : 'font-medium',
-                                                    isActive
-                                                        ? 'text-foreground ban:text-accent'
-                                                        : 'text-muted-foreground hover:text-foreground'
-                                                )}
-                                            >
-                                                <Persona alen={item.label} ban={item.ban} />
-                                                {/* The page you are on is underlined. One line shared by all
-                                                    three links (layoutId), so it slides to the new one
-                                                    instead of blinking in place. */}
-                                                {isActive && (
-                                                    <motion.span
-                                                        layoutId="nav-underline"
-                                                        // A line of light for Alen, a ruled line for Ban
-                                                        className="absolute inset-x-3 max-sm:inset-x-2.5 bottom-[3px] h-[1.5px] rounded-full bg-accent shadow-[var(--glow-accent)] ban:h-px ban:shadow-none"
-                                                        transition={{ type: 'spring', stiffness: 500, damping: 40 }}
-                                                        aria-hidden="true"
-                                                    />
-                                                )}
-                                            </Link>
-                                        </motion.div>
-                                    )
-                                })}
-                            </AnimatePresence>
-                        </motion.div>
-                    ) : (
-                        <motion.div
-                            key="breadcrumb"
-                            // "position": plain `layout` scales the box, and the crumb text in it
-                            // is not a layout child, so it squashed whenever the path changed length
-                            layout="position"
-                            initial={{ opacity: 0, scale: 0.95 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            exit={{ opacity: 0, scale: 0.95 }}
-                            transition={{ duration: 0.15, layout: NAV_LAYOUT }}
-                            className="min-w-0"
-                        >
-                            <nav
-                                ref={breadcrumbRef}
-                                aria-label="Breadcrumb"
-                                className="no-scrollbar flex items-center px-3 py-1.5 text-[0.82rem] font-mono-ui gap-2 overflow-x-auto min-w-0"
-                            >
-                                {breadcrumbs.map((crumb, i) => {
-                                    const isLast = i === breadcrumbs.length - 1
-                                    return (
-                                        <React.Fragment key={crumb.href}>
-                                            {i !== 0 && <span className="text-accent/70">/</span>}
-                                            {!isLast ? (
-                                                <Link
-                                                    href={crumb.href}
-                                                    className={cn(
-                                                        'whitespace-nowrap text-muted-foreground hover:text-foreground transition-colors duration-150',
-                                                        i === 0 && 'font-semibold'
-                                                    )}
-                                                >
-                                                    {i === 0 ? (
-                                                        <Persona alen={crumb.label} ban="ban.is" />
-                                                    ) : (
-                                                        crumb.label
-                                                    )}
-                                                </Link>
-                                            ) : (
-                                                <CurrentCrumb text={crumb.label} />
-                                            )}
-                                        </React.Fragment>
-                                    )
-                                })}
-                            </nav>
-                        </motion.div>
+        <header className="relative z-30">
+            <nav className="sheet flex items-center gap-1 sm:gap-2 h-[var(--navbar-height)]" aria-label="Main">
+                <Link
+                    href="/"
+                    className={cn(
+                        'nav-mark flex shrink-0 items-center -ml-1 px-1 py-1 text-[1.35rem] sm:text-[1.5rem] transition-transform duration-200 ease-[var(--ease-slap)] hover:-rotate-2 hover:scale-[1.04] active:scale-95',
+                        onMainPage && 'mr-auto'
                     )}
-                </AnimatePresence>
-
-                <motion.div
-                    layout="position"
-                    transition={{ layout: NAV_LAYOUT }}
-                    className="flex items-center shrink-0"
+                    aria-label="alen.is, home"
                 >
-                    <div className="w-px h-3.5 bg-border mx-1.5 shrink-0" />
+                    <Lettering alen="alen.is" ban="ban.is" />
+                </Link>
+                {!onMainPage && <Crumbs path={current} />}
 
-                    {/* Theme toggle — text style. Fixed width so [light]/[dark] never nudges the nav */}
-                    <button
-                        onClick={toggleTheme}
-                        className={cn(
-                            'px-2 max-sm:px-1.5 py-1.5 text-[0.82rem] font-mono-ui text-muted-foreground hover:text-foreground transition-[color,scale] duration-150 ease-out active:[scale:0.96] whitespace-nowrap shrink-0',
-                            !mounted && 'opacity-0 pointer-events-none'
-                        )}
-                        aria-label="Toggle theme"
-                    >
-                        {/* Gated on `mounted`: the server cannot know the theme, and a label
-                            that differs on the first client render fails hydration and
-                            makes React rebuild the whole document */}
-                        {/* Both words are in the box, stacked, so it is as wide as the wider
-                            one in whichever face is in use and never nudges the nav */}
-                        <span className="inline-grid text-center">
-                            <span className="col-start-1 row-start-1 invisible" aria-hidden="true">
-                                light
-                            </span>
-                            <span className="col-start-1 row-start-1">
-                                {mounted && resolvedTheme === 'light' ? 'dark' : 'light'}
-                            </span>
-                        </span>
-                    </button>
-
-                    {/* Only while Ban is in: the way back. Nothing in the nav leads to him. */}
-                    <OnlyBan>
-                        <button
-                            onClick={() => {
-                                switchPersona('alen')
-                                posthog.capture('persona_switch', { to: 'alen', from: 'nav' })
-                            }}
-                            className="px-2 max-sm:px-1.5 py-1.5 text-[0.82rem] font-mono-ui text-muted-foreground hover:text-foreground transition-[color,scale] duration-150 ease-out active:[scale:0.96] whitespace-nowrap shrink-0"
-                            aria-label="Switch back to Alen"
-                            title="let alen back in"
-                        >
-                            alen
-                        </button>
-                    </OnlyBan>
-
-                    {/* Command bar trigger — the "alen.is/…" warp drive (also opens with / or Ctrl+K) */}
-                    <button
-                        onClick={openCommandBar}
-                        className="group/key px-1.5 py-1 mr-0.5 shrink-0 transition-[scale] duration-150 ease-out active:[scale:0.94]"
-                        aria-label="Open site navigator (press / or Ctrl+K)"
-                        title="alen.is/… (press / to open)"
-                    >
-                        {/* Drawn as the key you press to open it */}
-                        <kbd className="grid place-items-center w-[1.35rem] h-[1.35rem] rounded-md ban:rounded-none border border-border text-[0.72rem] leading-none font-data text-muted-foreground group-hover/key:text-foreground group-hover/key:border-muted-foreground/60 transition-colors duration-150">
-                            /
-                        </kbd>
-                    </button>
-                </motion.div>
-
-                <AnimatePresence mode="popLayout" initial={false}>
-                    {scrolled && (
-                        <motion.div
-                            key="scroll-top"
-                            layout
-                            initial={{ opacity: 0, x: -4 }}
-                            animate={{ opacity: 1, x: 0 }}
-                            exit={{ opacity: 0, x: -4 }}
-                            transition={{ duration: 0.15, layout: NAV_LAYOUT }}
-                        >
-                            <button
-                                onClick={scrollToTop}
-                                className="px-2 py-1.5 text-[0.82rem] font-mono-ui text-muted-foreground hover:text-foreground transition-[color,scale] duration-150 ease-out active:[scale:0.94]"
-                                aria-label="Scroll to top"
+                {onMainPage &&
+                    NAV_ITEMS.map((item) => {
+                        const active = current === item.href || current.startsWith(item.href + '/')
+                        return (
+                            <Link
+                                key={item.href}
+                                href={item.href}
+                                aria-current={active ? 'page' : undefined}
+                                className={cn(
+                                    'relative px-1 min-[400px]:px-2 sm:px-2.5 py-2 text-[0.95rem] font-semibold transition-colors duration-150',
+                                    item.wide && 'max-[360px]:hidden ban:max-[450px]:hidden',
+                                    item.crowded && 'ban:max-[400px]:hidden',
+                                    item.last && 'ban:max-[360px]:hidden',
+                                    active ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'
+                                )}
                             >
-                                <FiArrowUp className="w-3.5 h-3.5" aria-hidden="true" />
-                            </button>
-                        </motion.div>
+                                <span className="relative">
+                                    <Persona alen={item.label} ban={item.ban} />
+                                    {active && <Underline />}
+                                </span>
+                            </Link>
+                        )
+                    })}
+
+                <button
+                    onClick={toggleTheme}
+                    className={cn(
+                        'hand shrink-0 min-[400px]:ml-1 sm:ml-2 px-1.5 min-[400px]:px-2 py-2 text-[1rem] !text-muted-foreground hover:!text-foreground transition-[color,opacity] duration-150 whitespace-nowrap',
+                        !mounted && 'opacity-0'
                     )}
-                </AnimatePresence>
-            </motion.nav>
-        </motion.header>
+                    aria-label={dark ? 'Turn the lights on (light theme)' : 'Turn the lights off (dark theme)'}
+                >
+                    {/* A phone has no room for the words: a moon or a sun */}
+                    <span className="grid place-items-center w-6 h-6 sm:hidden" aria-hidden="true">
+                        {dark ? (
+                            <FiSun className="w-[1.05rem] h-[1.05rem]" />
+                        ) : (
+                            <FiMoon className="w-[1.05rem] h-[1.05rem]" />
+                        )}
+                    </span>
+                    {/* Stacked so the button is as wide as the longer label and never nudges the nav */}
+                    <span className="inline-grid max-sm:hidden">
+                        <span className="col-start-1 row-start-1 invisible" aria-hidden="true">
+                            lights off
+                        </span>
+                        <span className="col-start-1 row-start-1">{dark ? 'lights on' : 'lights off'}</span>
+                    </span>
+                </button>
+
+                <OnlyBan>
+                    <button
+                        onClick={() => {
+                            switchPersona('alen')
+                            posthog.capture('persona_switch', { to: 'alen', from: 'nav' })
+                        }}
+                        className="px-2 py-2 text-[0.8rem] font-bold uppercase tracking-wider text-accent hover:text-foreground transition-colors"
+                        title="let alen back in"
+                    >
+                        alen
+                    </button>
+                </OnlyBan>
+
+                <button
+                    onClick={openCommandBar}
+                    className="group ml-0.5 p-1.5 transition-transform duration-150 active:scale-90"
+                    aria-label="Finish the sentence: alen is … (press /)"
+                    title="alen is … (press /)"
+                >
+                    <kbd className="grid place-items-center w-7 h-7 rounded-lg ban:rounded-sm bg-card text-[0.85rem] font-bold text-muted-foreground group-hover:text-foreground shadow-[0_1px_0_1px_hsl(var(--border)),0_2px_4px_hsl(var(--foreground)/0.08)] transition-colors">
+                        /
+                    </kbd>
+                </button>
+            </nav>
+        </header>
     )
 }
 
 /**
- * The tab title follows whoever is in: "Alen is working" becomes "Ban is working".
- * Not on /ban, where "Alen is Ban" is the claim the page is about, and only
- * becomes true once Ban is in. "Ban is Ban" would answer nothing.
+ * The tab title follows whoever is in: "Alen is working" becomes "Ban is
+ * working". Not on /ban ("Alen is Ban" is that page's claim) or /drowning
+ * (that claim stays Alen's).
  */
 function usePersonaTitle(persona: 'alen' | 'ban') {
     useEffect(() => {
         const [from, to] = persona === 'ban' ? [/\bAlen\b/g, 'Ban'] : [/\bBan\b/g, 'Alen']
         const fix = () => {
             const path = window.location.pathname.replace(/\/$/, '')
-            // Nor on /drowning: that claim stays Alen's. Ban doesn't drown, and
-            // "Ban is drowning" in the tab would say he does.
             if (persona === 'ban' && (path === '/ban' || path === '/drowning')) return
             const wanted = document.title.replace(from, to)
             if (wanted !== document.title) document.title = wanted
         }
         fix()
-        // Next rewrites <title> on every navigation, so keep correcting it
         const observer = new MutationObserver(fix)
         observer.observe(document.head, { childList: true, subtree: true, characterData: true })
         return () => observer.disconnect()
     }, [persona])
 }
 
+/** Lets code without a router change page (see lib/go.ts) */
+function useGoListener() {
+    const router = useRouter()
+    useEffect(() => {
+        const onGo = (e: Event) => router.push((e as CustomEvent<string>).detail)
+        window.addEventListener(GO_EVENT, onGo)
+        return () => window.removeEventListener(GO_EVENT, onGo)
+    }, [router])
+}
+
+function Footer() {
+    const year = new Date().getFullYear()
+    return (
+        <footer className="sheet relative z-10 pt-16 pb-10">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 border-t border-dashed pt-6 text-sm text-muted-foreground">
+                <p>
+                    <Persona alen={`© ${year} alen yohannan`} ban={`© ${year} ban. all rights seized.`} />
+                </p>
+                <p className="hand text-[0.95rem] max-sm:hidden">
+                    <Persona alen="psst. the stickers come off." ban="don't touch my stickers." />
+                </p>
+            </div>
+        </footer>
+    )
+}
+
 export default function ClientLayout({ children }: { children: React.ReactNode }) {
     const pathname = usePathname()
     const persona = usePersona()
     usePersonaTitle(persona)
-    const showNavbar = !pathname.startsWith('/lost')
-    const showFooter = pathname === '/' || pathname.startsWith('/working') || pathname.startsWith('/building')
+    useGoListener()
+    // The adjective pages fill the screen under the nav (see (adjectives)/layout.tsx): no footer
+    const onStage = STAGE_ROUTES.some((r) => pathname === r || pathname.startsWith(r + '/'))
+    const bare = pathname.startsWith('/lost') || pathname.startsWith('/drowning') || pathname.startsWith('/management')
 
     return (
-        // reducedMotion="user": framer-motion drops transform/layout animation for visitors
-        // who ask for reduced motion (the CSS side of that lives in globals.css)
         <MotionConfig reducedMotion="user">
-            <div className="min-h-screen flex flex-col">
-                {/* The water and what drifts in it are Alen's. CSS hides them the moment
-                    Ban is in; the unmount that follows stops the loop. */}
-                <OnlyAlen as="div">{persona === 'alen' && <Plankton />}</OnlyAlen>
+            <div className="min-h-screen flex flex-col overflow-x-clip">
                 <CommandBar />
-                <UfoAbduction />
                 <DrownTrigger />
-                {showNavbar && <Navigation />}
-                {/* overflow-x-clip: the home page's saucer hangs past the column, and its
-                    glow would otherwise give a phone a sideways scroll. `clip` and not
-                    `hidden`, which would make main a scroll container. */}
-                <main className={cn('flex-1 relative z-10 overflow-x-clip', showNavbar && 'pt-[var(--navbar-height)]')}>
-                    {children}
-                </main>
-                {showFooter && (
-                    <footer className="relative z-10 border-t border-dashed border-border py-8">
-                        <div className="container max-w-4xl">
-                            <p className="text-xs font-mono-ui text-muted-foreground text-center">
-                                <Persona
-                                    alen={`© ${new Date().getFullYear()} alen yohannan`}
-                                    ban={`© ${new Date().getFullYear()} ban. all rights seized.`}
-                                />
-                            </p>
-                        </div>
-                    </footer>
-                )}
+                {!bare && <Navigation />}
+                <main className="flex-1 relative z-10">{children}</main>
+                {!bare && !onStage && <Footer />}
                 <Toaster position="top-right" />
             </div>
         </MotionConfig>

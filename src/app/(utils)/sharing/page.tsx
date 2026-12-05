@@ -1,6 +1,6 @@
 import { Metadata } from 'next'
 import { list } from '@vercel/blob'
-import { PageTransition } from '@/components/ui/page-transition'
+import { format } from 'date-fns'
 
 import { constructMetadata } from '@/lib/metadata'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -55,36 +55,32 @@ function FileRow({ file }: { file: SharedFile }) {
 
     // Two links in a row, so each one answers the pointer for itself and the row does not
     return (
-        <div className="flex items-baseline gap-3 py-3 border-b border-dashed border-border/40">
-            <span className="mono-label text-muted-foreground/45 w-16 shrink-0 text-right hidden sm:block">
-                {file.ext}
-            </span>
-
-            <span className="text-border/60 hidden sm:block shrink-0" aria-hidden="true">
-                ·
-            </span>
-
-            <a
-                href={href}
-                className="font-mono-ui text-sm font-medium transition-colors duration-150 hover:text-accent break-all mr-auto md:mr-0"
-            >
-                {file.name}
+        <li className="flex items-center gap-x-4 py-2 border-b border-border/60 last:border-b-0">
+            <a href={href} className="group min-w-0 flex-1 py-1.5">
+                <span className="block font-semibold break-all group-hover:text-[hsl(var(--accent))] transition-colors">
+                    {file.name}
+                </span>
+                <span className="block mt-0.5 text-sm text-muted-foreground">
+                    <span className="label">{file.ext}</span>
+                    <span className="mx-1.5" aria-hidden="true">
+                        ·
+                    </span>
+                    <span className="data">{formatSize(file.size)}</span>
+                    <span className="mx-1.5" aria-hidden="true">
+                        ·
+                    </span>
+                    <span className="data">{format(file.uploadedAt, 'MMM d, yyyy')}</span>
+                </span>
             </a>
-
-            <span className="flex-1 border-b border-dotted border-muted-foreground/10 translate-y-[-4px] hidden md:block" />
-
-            <span className="mono-label text-muted-foreground/45 text-right shrink-0 tabular-nums">
-                {formatSize(file.size)}
-            </span>
 
             <a
                 href={`${href}?download=1`}
                 aria-label={`Download ${file.name}`}
-                className="mono-label text-muted-foreground/60 hover:text-accent border border-border/50 px-1.5 py-0.5 rounded-sm shrink-0 transition-colors duration-150"
+                className="hand shrink-0 inline-flex min-h-11 items-center px-1 text-[1.05rem] hover:underline decoration-wavy underline-offset-4"
             >
                 <Persona alen="download" ban="take it" />
             </a>
-        </div>
+        </li>
     )
 }
 
@@ -92,30 +88,28 @@ export default async function Sharing() {
     const files = await getSharedFiles()
 
     return (
-        <PageTransition>
-            <div className="container max-w-3xl py-10 md:py-14 px-4">
-                {/* Header */}
-                <PageHeader eyebrow="file drop" title="Sharing" banTitle="Loot">
-                    <p className="text-sm text-muted-foreground">
-                        <Persona
-                            alen="Files I needed a link for. Open one, or download it."
-                            ban="Files I left lying around. Help yourself, nobody is counting."
-                        />
-                    </p>
-                </PageHeader>
+        <div className="sheet page-in">
+            <PageHeader word="sharing" title="Sharing" banTitle="Loot" eyebrow="file drop">
+                <Persona
+                    alen="Files I needed a link for. Open one, or download it."
+                    ban="Files I left lying around. Help yourself, nobody is counting."
+                />
+            </PageHeader>
 
-                {files.length > 0 ? (
-                    <div>
-                        {files.map((file) => (
-                            <FileRow key={file.name} file={file} />
-                        ))}
-                    </div>
-                ) : (
-                    <EmptyState>
-                        <Persona alen="nothing shared right now" ban="Nothing to take. Someone got here first." />
-                    </EmptyState>
-                )}
-            </div>
-        </PageTransition>
+            {files.length > 0 ? (
+                <ul className="column">
+                    {files.map((file) => (
+                        <FileRow key={file.name} file={file} />
+                    ))}
+                </ul>
+            ) : (
+                <EmptyState>
+                    <Persona
+                        alen="nothing shared right now. when i need a link for a file, it shows up here."
+                        ban="Nothing to take. Someone got here first."
+                    />
+                </EmptyState>
+            )}
+        </div>
     )
 }

@@ -3,14 +3,13 @@
 import { useEffect, useRef } from 'react'
 import { usePathname } from 'next/navigation'
 import { posthog } from '@/components/posthog-provider'
-import { ufoWarp } from '@/components/ui/ufo-abduction'
+import { go } from '@/lib/go'
 
 /**
  * Type "drown" anywhere on the site and it takes you at your word.
  *
- * Same buffer trick as the Konami listener in ufo-abduction.tsx, with two
- * extra guards a word needs that an arrow sequence doesn't: it stays out of
- * text fields, and it stops listening once you're already down there.
+ * It stays out of text fields, and it stops listening once you're already
+ * down there.
  */
 
 const WORD = 'drown'
@@ -33,7 +32,7 @@ export function DrownTrigger() {
             if (progressRef.current === WORD.length) {
                 progressRef.current = 0
                 posthog.capture('drown_triggered', { from: pathname })
-                ufoWarp('/drowning')
+                go('/drowning')
             }
         }
 

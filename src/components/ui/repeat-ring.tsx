@@ -11,6 +11,8 @@ interface RepeatRingProps {
     className?: string
     /** Corner radius class for the ring. It should be the child's radius plus the 2px the ring adds. */
     rounded?: string
+    /** How thick the ring is, in px. 2 by default; a cover that is a sticker uses its die-cut width */
+    thickness?: number
     children: ReactNode
 }
 
@@ -26,18 +28,19 @@ export function RepeatRing({
     shadow,
     className = '',
     rounded = 'rounded',
+    thickness = 2,
     children
 }: RepeatRingProps) {
     if (frequency < RING_FROM) return <div className={`relative ${className}`}>{children}</div>
 
     return (
-        <div className={`relative p-[2px] ${rounded} overflow-visible ${className}`}>
+        <div className={`relative ${rounded} overflow-visible ${className}`} style={{ padding: thickness }}>
             {shadow && (
                 <div
                     // The quiet tiers glow in the accent, and nothing glows on Ban's paper.
                     // The loud tiers are an alarm and keep their glow for both of them.
-                    className={`absolute inset-[2px] ${rounded} z-[-1] ${frequency < LOUD_FROM ? 'ban:hidden' : ''}`}
-                    style={{ boxShadow: shadow }}
+                    className={`absolute ${rounded} z-[-1] ${frequency < LOUD_FROM ? 'ban:hidden' : ''}`}
+                    style={{ boxShadow: shadow, inset: thickness }}
                 />
             )}
             <div className={`absolute inset-0 ${rounded} overflow-hidden z-[-2]`}>

@@ -1,0 +1,44 @@
+/* /writing/about/<slug>: the tally under a post */
+
+/* The button is words in the margin, underlined in a wobble like the rest of the handwriting */
+.tally-button {
+    text-decoration: underline wavy hsl(var(--hand) / 0.45);
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 0.3em;
+    transition: text-decoration-color 160ms;
+}
+
+@media (hover: hover) {
+    .tally-button:enabled:hover {
+        text-decoration-color: hsl(var(--hand));
+    }
+}
+
+.tally-button:disabled {
+    text-decoration: none;
+}
+
+.tally-group path {
+    fill: none;
+    stroke: hsl(var(--hand));
+    stroke-width: 2.4;
+    stroke-linecap: round;
+}
+
+html[data-persona='ban'] .tally-group path {
+    stroke-linecap: butt;
+    stroke-width: 2.8;
+}
+
+/* A stroke made on this visit is drawn, not stamped */
+.tally-fresh {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: tallyDraw 260ms var(--ease-out) forwards;
+}
+
+@keyframes tallyDraw {
+    to {
+        stroke-dashoffset: 0;
+    }
+}

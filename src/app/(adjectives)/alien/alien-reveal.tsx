@@ -1,230 +1,317 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useRef, useState, type CSSProperties } from 'react'
 import Link from 'next/link'
-import { CenteredPage } from '@/components/ui/centered-page'
-import { ufoAbduct, ABDUCTION_TIMINGS, UFO_PHASE_EVENT, type Phase } from '@/components/ui/ufo-abduction'
+import { animate, motion, useMotionValue, useReducedMotion, useTransform, type MotionValue } from 'framer-motion'
+import { posthog } from '@/components/posthog-provider'
 import { Persona } from '@/components/persona'
-import { SpaceShader } from './space-shader'
+import { Lettering } from '@/components/sticker/lettering'
+import { Note } from '@/components/sticker/note'
+import { Sticker } from '@/components/sticker/sticker'
+import { STICKERS } from '@/components/sticker/catalog'
+import { cn } from '@/lib/utils'
 
 /**
- * The payoff at the end of /human → /definitely-human → /alien.
+ * The end of /human → /definitely-human → /alien, where he admits it.
  *
- * The abduction itself is the plain site-wide UFO show (see ufo-abduction.tsx)
- * running its drawn-out `alien_page` pacing — deliberately unshaded, so the
- * saucer and the shredding page stay the focus. The GLSL only arrives *after*,
- * when the visitor is left in orbit for a while before being dropped home.
+ * Two of his own stickers on the sheet: the watermelon alien (him) and the
+ * saucer (his ride), parked in the corner. Press the saucer and it comes
+ * over, lifts the alien off the sheet, flies off with it, and a moment later
+ * brings it back and presses it down where it was.
+ *
+ * For Ban the stickers are turned over to his reprints, and the saucer takes
+ * his alien just the same. It cannot tell them apart.
  */
 
-/** Wait out the incoming page-transition warp before calling the saucer (it ignores overlapping requests) */
-const SUMMON_DELAY_MS = 1400
-/**
- * Switch to orbit exactly when the saucer beams the page back down, so what
- * materialises is already the view from up there — waiting for the abduction to
- * fully settle would flash the old copy first.
- */
-const ORBIT_AT_MS = ABDUCTION_TIMINGS.alien_page.departAt
-/** How long the visitor drifts in orbit before being returned */
-const ORBIT_SECONDS = 30
+type Phase = 'idle' | 'arrive' | 'lift' | 'depart' | 'gone' | 'return' | 'back'
 
-/** Status readout during the abduction, so the long build-up reads as a sequence */
-const PHASE_STATUS: Record<Phase, string> = {
-    idle: 'i mean you found me',
+/** What each of them says while it happens */
+const ALEN_SAYS: Record<Phase, string> = {
+    idle: "ok, you got me. you weren't supposed to find this page.",
     arrive: 'something showed up',
-    beam: 'beam locked on',
-    swallow: 'yep, that happened',
+    lift: 'beam locked on',
     depart: 'heading up',
-    'warp-out': 'gone',
-    'warp-in': 'landed'
+    gone: 'brb',
+    return: 'landed',
+    back: "back. mostly intact. let's not talk about this again."
 }
 
-/**
- * The same readout from Ban, who is not an alien. The saucer comes anyway (it
- * cannot tell the two of them apart), so he narrates it as someone else's
- * lift. There is no idle line: while nothing is happening he shows Alen's
- * confession, struck out. The two warp lines only keep the record whole: his
- * page changes are redactions, which the saucer's phases never announce.
- */
-const BAN_PHASE_STATUS: Record<Exclude<Phase, 'idle'>, string> = {
+const BAN_SAYS: Record<Phase, string> = {
+    idle: 'The saucer is his. I take the bus.',
     arrive: 'That is for him.',
-    beam: 'It cannot tell us apart.',
-    swallow: 'Typical.',
+    lift: 'It cannot tell us apart.',
     depart: 'Going up.',
-    'warp-out': 'Gone.',
-    'warp-in': 'Back.'
+    gone: 'Gone.',
+    return: 'Back.',
+    back: 'That proves nothing. I still take the bus.'
 }
 
-/** Orbit telemetry — deliberately absurd, but it counts down for real */
-function OrbitReadout({ remaining }: { remaining: number }) {
-    const elapsed = ORBIT_SECONDS - remaining
-    const altitude = (410 + elapsed * 2.3).toFixed(1)
+/** How long the alien is away, in ms */
+const AWAY_MS = 900
 
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
+
+/** Both sides of a sticker, so the takeover turns these over like the rest */
+function Faces({ name, flipOrder }: { name: 'aliensheen' | 'ufosheens'; flipOrder: number }) {
+    const art = STICKERS[name]
     return (
-        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 mono-label text-muted-foreground/60">
-            <span>
-                altitude <span className="text-accent">{altitude} km</span>
-            </span>
-            <span className="text-border">·</span>
-            <span>
-                air{' '}
-                <span className="text-accent">
-                    <Persona alen="fine, apparently" ban="stale" />
-                </span>
-            </span>
-            <span className="text-border">·</span>
-            <span>
-                back in <span className="text-accent">{remaining}s</span>
-            </span>
+        <div className="sticker-flip" style={{ '--flip-delay': `${flipOrder * 90}ms` } as CSSProperties}>
+            <img
+                className="sticker-face"
+                data-side="front"
+                src={`/stickers/${name}.webp`}
+                width={art.w}
+                height={art.h}
+                alt=""
+                draggable={false}
+                fetchPriority="high"
+            />
+            <img
+                className="sticker-face"
+                data-side="back"
+                src={`/stickers/ban/${name}.webp`}
+                width={art.w}
+                height={art.h}
+                alt=""
+                draggable={false}
+                fetchPriority="low"
+            />
         </div>
     )
 }
 
+interface Motion {
+    x: MotionValue<number>
+    y: MotionValue<number>
+    rotate: MotionValue<number>
+}
+
 export function AlienReveal() {
+    const reduce = useReducedMotion()
     const [phase, setPhase] = useState<Phase>('idle')
-    const [inOrbit, setInOrbit] = useState(false)
-    const [remaining, setRemaining] = useState(ORBIT_SECONDS)
-    const timersRef = useRef<ReturnType<typeof setTimeout>[]>([])
+    const [trips, setTrips] = useState(0)
+    const busy = phase !== 'idle' && phase !== 'back'
 
-    const track = (t: ReturnType<typeof setTimeout>) => {
-        timersRef.current.push(t)
-        return t
-    }
+    const saucerRef = useRef<HTMLButtonElement>(null)
+    const alienRef = useRef<HTMLDivElement>(null)
+    const saucer: Motion = { x: useMotionValue(0), y: useMotionValue(0), rotate: useMotionValue(-6) }
+    const alien: Motion = { x: useMotionValue(0), y: useMotionValue(0), rotate: useMotionValue(5) }
+    const alienScale = useMotionValue(1)
+    const alienOpacity = useMotionValue(1)
+    const beam = useMotionValue(0)
+    const beamScale = useTransform(beam, [0, 1], [0.4, 1])
 
-    // Mirror the abduction's phase for the status readout
-    useEffect(() => {
-        const onPhase = (e: Event) => setPhase((e as CustomEvent<Phase>).detail)
-        window.addEventListener(UFO_PHASE_EVENT, onPhase)
-        return () => window.removeEventListener(UFO_PHASE_EVENT, onPhase)
-    }, [])
-
-    /** Abduct, then leave the visitor up there */
-    const runSequence = useCallback((delay: number) => {
-        track(
-            setTimeout(() => {
-                ufoAbduct()
-                track(
-                    setTimeout(() => {
-                        setRemaining(ORBIT_SECONDS)
-                        setInOrbit(true)
-                    }, ORBIT_AT_MS)
-                )
-            }, delay)
+    /** Move both at once; `ease` is shared, durations are in seconds */
+    const fly = (
+        targets: [Motion, Partial<Record<keyof Motion, number>>][],
+        duration: number,
+        ease: [number, number, number, number]
+    ) =>
+        Promise.all(
+            targets.flatMap(([m, to]) =>
+                (Object.keys(to) as (keyof Motion)[]).map((k) => animate(m[k], to[k]!, { duration, ease }))
+            )
         )
-    }, [])
 
-    useEffect(() => {
-        runSequence(SUMMON_DELAY_MS)
-        const timers = timersRef.current
-        return () => timers.forEach(clearTimeout)
-    }, [runSequence])
+    const trip = async () => {
+        if (busy) return
+        const s = saucerRef.current?.getBoundingClientRect()
+        const a = alienRef.current?.getBoundingClientRect()
+        if (!s || !a) return
+        posthog.capture('alien_trip', { trip: trips + 1 })
 
-    // Countdown while in orbit; hitting zero drops the visitor home
-    useEffect(() => {
-        if (!inOrbit) return
-        const tick = setInterval(() => {
-            setRemaining((r) => {
-                if (r <= 1) {
-                    clearInterval(tick)
-                    setInOrbit(false)
-                    return 0
-                }
-                return r - 1
-            })
-        }, 1000)
-        return () => clearInterval(tick)
-    }, [inOrbit])
+        if (reduce) {
+            // No flying: the alien is simply gone for a moment, then back
+            setPhase('gone')
+            alienOpacity.set(0)
+            await wait(AWAY_MS)
+            alienOpacity.set(1)
+            setPhase('back')
+            setTrips((n) => n + 1)
+            return
+        }
 
-    const returned = !inOrbit && remaining < ORBIT_SECONDS
+        // Over the alien, the hull a little way above its antennae
+        const gap = Math.min(40, a.height * 0.22)
+        const hoverX = a.left + a.width / 2 - (s.left + s.width / 2)
+        const hoverY = a.top - s.bottom - gap
+        // Lifted: the alien tucked up under the hull
+        const tuck = -(gap + 4)
+        setPhase('arrive')
+        await Promise.all([
+            fly([[saucer, { x: hoverX, y: hoverY }]], 0.75, [0.16, 1, 0.3, 1]),
+            animate(saucer.rotate, [-6, -12, 3, 0], { duration: 0.85, ease: 'easeOut' })
+        ])
 
-    const goAgain = () => {
-        setRemaining(ORBIT_SECONDS)
-        runSequence(0)
+        // Beam on, and the alien peels off the sheet and rises into it, swaying
+        setPhase('lift')
+        animate(beam, 1, { duration: 0.16, ease: 'easeOut' })
+        await wait(110)
+        await Promise.all([
+            animate(alien.y, tuck, { duration: 0.7, ease: [0.45, 0, 0.55, 1] }),
+            animate(alien.rotate, [5, -5, 3, -2], { duration: 0.75, ease: 'easeInOut' }),
+            animate(alienScale, 0.86, { duration: 0.7, ease: [0.45, 0, 0.55, 1] }),
+            animate(saucer.y, [hoverY, hoverY - 5, hoverY], { duration: 0.7, ease: 'easeInOut' })
+        ])
+
+        // Off the right edge together, speeding up and climbing
+        setPhase('depart')
+        animate(beam, 0, { duration: 0.15 })
+        const away = window.innerWidth - s.left + 120
+        const leave = [0.55, 0, 0.9, 0.4] as [number, number, number, number]
+        await Promise.all([
+            fly(
+                [
+                    [saucer, { x: hoverX + away, y: hoverY - 110 }],
+                    [alien, { x: away, y: tuck - 110 }]
+                ],
+                0.6,
+                leave
+            ),
+            animate(saucer.rotate, 10, { duration: 0.5, ease: 'easeIn' }),
+            animate(alien.rotate, 9, { duration: 0.6, ease: 'easeIn' })
+        ])
+
+        setPhase('gone')
+        await wait(AWAY_MS)
+
+        // Back in from the left, carrying it, braking into the same hover
+        const from = -(a.right + 120)
+        saucer.x.set(hoverX + from)
+        saucer.y.set(hoverY - 70)
+        saucer.rotate.set(12)
+        alien.x.set(from)
+        alien.y.set(tuck - 70)
+        alien.rotate.set(12)
+        setPhase('return')
+        const brake = [0.16, 1, 0.3, 1] as [number, number, number, number]
+        await Promise.all([
+            fly(
+                [
+                    [saucer, { x: hoverX, y: hoverY }],
+                    [alien, { x: 0, y: tuck }]
+                ],
+                0.85,
+                brake
+            ),
+            animate(saucer.rotate, [12, -4, 0], { duration: 0.95, ease: 'easeOut' }),
+            // Hanging underneath, it swings a beat behind the saucer
+            animate(alien.rotate, [12, -8, 4, -1], { duration: 1.05, ease: 'easeOut' })
+        ])
+
+        // Lowered on the beam, then pressed onto the sheet with a small squash
+        animate(beam, 1, { duration: 0.16, ease: 'easeOut' })
+        await Promise.all([
+            animate(alien.y, -6, { duration: 0.5, ease: [0.45, 0, 0.55, 1] }),
+            animate(alienScale, 1.04, { duration: 0.5, ease: [0.45, 0, 0.55, 1] }),
+            animate(alien.rotate, 5, { duration: 0.5, ease: [0.45, 0, 0.55, 1] })
+        ])
+        setPhase('back')
+        setTrips((n) => n + 1)
+        animate(beam, 0, { duration: 0.2, ease: 'easeIn' })
+        animate(alien.y, 0, { type: 'spring', stiffness: 700, damping: 22 })
+        await animate(alienScale, [1.04, 0.97, 1], { duration: 0.3, ease: 'easeOut' })
+
+        // The saucer goes back to its corner
+        await Promise.all([
+            fly([[saucer, { x: 0, y: 0 }]], 0.8, [0.65, 0, 0.35, 1]),
+            animate(saucer.rotate, [0, -10, -6], { duration: 0.85, ease: 'easeInOut' })
+        ])
     }
+
+    const resting = phase === 'idle' || phase === 'back'
 
     return (
-        <>
-            <SpaceShader visible={inOrbit} />
-            <CenteredPage className="relative z-10">
-                <div className="flex flex-col items-center gap-7 text-center">
-                    {/* Status line. Each new one surfaces out of a blur (the span is keyed on
-                        the phase, so the entrance plays again). It used to end in a blinking
-                        cursor, which was the terminal talking. */}
-                    <p className="mono-label text-accent/60 alen:tracking-[0.25em]">
-                        <Persona
-                            alen={
-                                <span key={inOrbit ? 'orbit' : phase} className="surface-in inline-block">
-                                    {inOrbit ? 'somewhere up here' : PHASE_STATUS[phase]}
-                                </span>
-                            }
-                            ban={
-                                inOrbit ? (
-                                    'Low orbit. Not my idea.'
-                                ) : phase === 'idle' ? (
-                                    <span className="struck">ok, you got me</span>
-                                ) : (
-                                    BAN_PHASE_STATUS[phase]
-                                )
-                            }
-                        />
-                    </p>
+        <div className="sheet page-in relative flex flex-col items-center py-10 text-center">
+            {/* The evidence, in the margin: his friends drew him like this for his birthday */}
+            <figure className="absolute left-2 top-1/2 hidden w-[200px] -translate-y-1/2 xl:block 2xl:left-10">
+                <Sticker name="alienme" width={200} tilt={-4} flipOrder={3} />
+                <Note arrow="up" arrowSide="before" tilt={3} arrowWidth={50} className="mt-1 ml-6 whitespace-nowrap">
+                    <Persona alen="proof. my friends drew it" ban="Exhibit B. Accurate now." />
+                </Note>
+            </figure>
 
-                    {/* Headline */}
-                    <h1 className="text-display text-4xl md:text-6xl glow-text">
-                        <Persona
-                            alen={inOrbit ? "yeah that's earth down there" : 'ok, you got me'}
-                            ban={inOrbit ? 'There was a bus to catch.' : 'No.'}
-                        />
-                    </h1>
+            <p className="label">
+                <Persona alen="alen is" ban={<span className="ban-struck">alien</span>} />
+            </p>
+            <h1 className="mt-2 text-[clamp(3.4rem,14vw,6.5rem)] leading-none">
+                <Lettering alen="alien" ban="No." tilt={-2} flipOrder={0} />
+            </h1>
 
-                    <p className="text-sm text-muted-foreground max-w-sm">
-                        <Persona
-                            alen={
-                                inOrbit
-                                    ? "smaller than you'd think. take a sec, i'll drop you back down soon."
-                                    : returned
-                                      ? "you're back. mostly intact. let's not talk about this again."
-                                      : "you weren't supposed to find this page. someone's coming to sort it out"
-                            }
-                            ban={
-                                inOrbit
-                                    ? "He shows Earth to everyone. We go back down when it notices I'm not him."
-                                    : returned
-                                      ? 'That proves nothing. I still take the bus.'
-                                      : 'The saucer is his. I take the bus.'
-                            }
-                        />
-                    </p>
+            <div className="alien-stage">
+                <motion.div
+                    ref={alienRef}
+                    className="sticker alien-sticker"
+                    style={{ x: alien.x, y: alien.y, rotate: alien.rotate, scale: alienScale, opacity: alienOpacity }}
+                    data-lifted={phase === 'lift' || phase === 'depart' || phase === 'return'}
+                    role="img"
+                    aria-label={STICKERS.aliensheen.alt}
+                >
+                    <Faces name="aliensheen" flipOrder={2} />
+                </motion.div>
 
-                    {inOrbit && <OrbitReadout remaining={remaining} />}
+                <motion.button
+                    ref={saucerRef}
+                    type="button"
+                    onClick={trip}
+                    disabled={busy}
+                    className="sticker alien-saucer"
+                    style={{ x: saucer.x, y: saucer.y, rotate: saucer.rotate }}
+                    whileTap={resting && !reduce ? { scale: 0.95 } : undefined}
+                >
+                    <span className="sr-only">
+                        <Persona alen="call the saucer" ban="Call his saucer" />
+                    </span>
+                    {/* The beam, only while it is lifting or lowering */}
+                    <motion.span
+                        className="saucer-beam -z-10"
+                        style={{ opacity: beam, scaleX: beamScale, top: '62%' }}
+                        aria-hidden="true"
+                    />
+                    <Faces name="ufosheens" flipOrder={1} />
+                </motion.button>
 
-                    {/* Controls */}
-                    {inOrbit ? (
-                        <button
-                            onClick={() => setInOrbit(false)}
-                            className="mono-label inline-flex items-center px-4 py-2.5 border border-accent/40 rounded-sm text-accent hover:bg-accent/10 transition-[color,background-color,border-color,scale] duration-150 active:[scale:0.97]"
-                        >
-                            <Persona alen="put me back" ban="Put me back" />
-                        </button>
-                    ) : (
-                        returned && (
-                            <div className="flex flex-wrap items-center justify-center gap-2 animate-fade-in-up">
-                                <button
-                                    onClick={goAgain}
-                                    className="mono-label inline-flex items-center px-4 py-2.5 border border-accent/40 rounded-sm text-accent hover:bg-accent/10 transition-[color,background-color,border-color,scale] duration-150 active:[scale:0.97]"
-                                >
-                                    <Persona alen="again?" ban="Again" />
-                                </button>
-                                <Link
-                                    href="/human"
-                                    className="mono-label inline-flex items-center px-4 py-2.5 border border-border/60 rounded-sm text-muted-foreground hover:text-foreground transition-[color,background-color,border-color,scale] duration-150 active:[scale:0.97]"
-                                >
-                                    <Persona alen="i saw nothing" ban="I saw nothing" />
-                                </Link>
-                            </div>
-                        )
-                    )}
-                </div>
-            </CenteredPage>
-        </>
+                <Note
+                    arrow="up"
+                    arrowSide="above"
+                    tilt={-4}
+                    arrowWidth={46}
+                    className={cn('alien-note transition-opacity duration-300', !resting && 'opacity-0')}
+                >
+                    <Persona alen="my ride. press it" ban="his ride. don't." />
+                </Note>
+            </div>
+
+            <p
+                className="mt-8 min-h-[3.3em] max-w-[26rem] text-[1.08rem] leading-[1.65] text-foreground/80"
+                aria-live="polite"
+            >
+                <Persona alen={ALEN_SAYS[phase]} ban={BAN_SAYS[phase]} />
+            </p>
+
+            {/* The way out, once he has been and come back. Held in place before
+                that, so the page doesn't jump when it shows up. */}
+            <Link
+                href="/human"
+                className={cn(
+                    'py-2.5 font-semibold transition-opacity duration-300',
+                    trips === 0 && 'invisible opacity-0'
+                )}
+                tabIndex={trips === 0 ? -1 : undefined}
+            >
+                <span className="ink-link">
+                    <Persona alen="i saw nothing" ban="I saw nothing" />
+                </span>
+            </Link>
+
+            {/* Narrower screens have no margin for the evidence, so it goes under
+                everything, a scroll away */}
+            <figure className="mt-10 flex flex-col items-center xl:hidden">
+                <Sticker name="alienme" width={180} tilt={3} flipOrder={3} />
+                <Note arrow="up" arrowSide="before" tilt={-3} arrowWidth={46} className="mt-1 ml-10 whitespace-nowrap">
+                    <Persona alen="proof. my friends drew it" ban="Exhibit B. Accurate now." />
+                </Note>
+            </figure>
+        </div>
     )
 }

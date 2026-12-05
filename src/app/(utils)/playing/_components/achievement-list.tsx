@@ -36,75 +36,74 @@ export function AchievementList({ unlocked, total, pct, status, items }: Achieve
     const partial = items.length > 0 && items.length < unlocked
 
     return (
-        <section className="mb-12">
+        <section className="mb-14">
             <div className="flex items-baseline justify-between gap-4 mb-3">
-                <div className="section-label">achievements</div>
-                <span className="mono-label text-muted-foreground/80 tabular-nums">
+                <h2 className="display text-[1.3rem]">achievements</h2>
+                <span className="data text-sm text-muted-foreground">
                     {unlocked}/{total}
                 </span>
             </div>
 
-            <div className="h-1.5 bg-muted/60 rounded-full ban:rounded-none overflow-hidden mb-2" aria-hidden="true">
-                <div className="h-full bg-accent rounded-full ban:rounded-none" style={{ width: `${pct}%` }} />
+            <div
+                className="h-[5px] rounded-full ban:rounded-none bg-foreground/[0.07] overflow-hidden"
+                aria-hidden="true"
+            >
+                <div
+                    className="h-full rounded-full ban:rounded-none bg-[hsl(var(--accent))]"
+                    style={{ width: `${pct}%` }}
+                />
             </div>
             {status && (
-                <p className="mono-label text-muted-foreground/80 mb-6">
-                    <Persona alen="status: " ban="status: " />
-                    <span className={status.tone}>
-                        <Persona alen={status.alen} ban={status.ban} />
-                    </span>
+                <p className={`hand mt-2 text-[1.1rem] ${status.tone}`}>
+                    <Persona alen={`status: ${status.alen}`} ban={`status: ${status.ban}`} />
                 </p>
             )}
 
             {items.length > 0 && (
-                <div>
+                <ul className="mt-6">
                     {items.map((achievement) => (
-                        <div
+                        <li
                             key={achievement.id}
-                            className="flex items-center gap-3 py-2.5 border-b border-dashed border-border/40 last:border-b-0"
+                            className="flex items-center gap-3 py-2.5 border-b border-border/60 last:border-b-0"
                         >
                             {/* The name is right beside it, so the icon says nothing of its own */}
-                            {achievement.icon ? (
-                                <div className="relative w-9 h-9 rounded ban:rounded-none overflow-hidden flex-shrink-0 ring-1 ring-border/50">
+                            <span className="relative w-10 h-10 shrink-0 rounded-[6px] ban:rounded-none overflow-hidden bg-muted">
+                                {achievement.icon ? (
                                     <Image
                                         src={achievement.icon}
                                         alt=""
                                         fill
-                                        sizes="36px"
+                                        sizes="40px"
                                         unoptimized
                                         className="object-cover"
                                     />
-                                </div>
-                            ) : (
-                                <div className="w-9 h-9 rounded ban:rounded-none bg-muted/30 border border-border/50 flex items-center justify-center shrink-0">
-                                    <FiCheck className="w-4 h-4 text-muted-foreground/80" />
-                                </div>
-                            )}
-                            <div className="flex-1 min-w-0">
-                                <p className="text-sm font-medium truncate">{achievement.name}</p>
+                                ) : (
+                                    <FiCheck className="absolute inset-0 m-auto w-4 h-4 text-muted-foreground" />
+                                )}
+                            </span>
+                            <span className="flex-1 min-w-0">
+                                <span className="block font-medium truncate">{achievement.name}</span>
                                 {achievement.description && (
-                                    <p className="text-xs text-muted-foreground/60 truncate">
+                                    <span className="block text-sm text-muted-foreground truncate">
                                         {achievement.description}
-                                    </p>
-                                )}
-                            </div>
-                            <div className="flex items-baseline gap-3 shrink-0 mono-label tabular-nums">
-                                {achievement.score !== undefined && achievement.score > 0 && (
-                                    <span className="text-muted-foreground/60">{achievement.score} G</span>
-                                )}
-                                {achievement.date && (
-                                    <span className="text-muted-foreground/80 hidden sm:inline">
-                                        {formatUnlockDate(achievement.date)}
                                     </span>
                                 )}
-                            </div>
-                        </div>
+                            </span>
+                            <span className="data flex items-baseline gap-3 shrink-0 text-sm text-muted-foreground">
+                                {achievement.score !== undefined && achievement.score > 0 && (
+                                    <span>{achievement.score} G</span>
+                                )}
+                                {achievement.date && (
+                                    <span className="hidden sm:inline">{formatUnlockDate(achievement.date)}</span>
+                                )}
+                            </span>
+                        </li>
                     ))}
-                </div>
+                </ul>
             )}
 
             {partial && (
-                <p className="mono-label text-muted-foreground/80 mt-3 tabular-nums">
+                <p className="mt-3 text-sm text-muted-foreground">
                     the {items.length} most recent, of {unlocked}
                 </p>
             )}

@@ -15,7 +15,7 @@ Two kinds of visit (from the October 2026 inventory of the site, not changed sin
 
 ## Product Purpose
 
-Alen Yohannan's personal site. It is his CV, his project list, his writing, and a pile of small toy pages. It works when a stranger can read his work history in twenty seconds on a phone, and when every page feels like the same person made it.
+Alen Yohannan's personal site. It is his CV, his project list, his writing, and a pile of small toy pages. It works when a stranger can read his work history in twenty seconds on a phone, and when every page feels like the same person made it: the person who draws himself as stickers.
 
 ## Positioning
 
@@ -39,27 +39,34 @@ Alen Yohannan's personal site. It is his CV, his project list, his writing, and 
 
 ## Brand Commitments
 
-Confirmed by Alen on 22 November 2026:
+December 2026: Alen rejected the second redesign ("no this is not it") and
+handed over full creative control. The site is now a sheet of stickers made
+from his own drawings (see DESIGN.md). What carried over from the 22 November
+2026 list, and what changed:
 
-- The saucer stays: the abduction page change, the saucer in the nav, images beaming in.
-- Green stays Alen's colour. The shade can be retuned. No second hue on his side (a pink accent was tried and removed on 11 November 2026).
-- Ban keeps his red and his amber.
-- The background grid lines go.
-- Alen's side should read as alien, not as a terminal or the Matrix.
-- The site keeps its personality. A cleaner, more minimal restyle was built and reverted on 14 November 2026 because it "takes away the soul".
-- Layout width and typefaces are open to change.
+- Green stays Alen's colour, now the mint of his old sticker logo. No second
+  hue on his side.
+- The saucer stays, as his own sticker art: it brings back a thrown sticker on
+  the home page and picks up the alien on /alien. The saucer in the nav, the
+  abduction page change and images beaming in are gone.
+- Ban keeps his red. His amber stays only as the "live" signal.
+- No background grid lines.
+- Alen's side reads as alien through his own art, not through a terminal,
+  Matrix or deep-sea look.
+- The site keeps its personality: the jokes, the toy pages, Ban.
 
 Standing from earlier work:
 
 - Nothing in the nav moves unless the visitor did something.
 - No stat chips, counters or HUD readouts.
+- No border and shadow around text. Shadows belong to stickers.
 - Voice: Alen is lowercase, plain and deadpan. Ban is sentence case, blunt and pleased with himself. Everyday words for both, no em dashes.
 
 ## Evidence on Hand
 
 - Real work history, projects (with stars and source links), two blog posts, gear list, live listening and gaming data.
+- His own sticker art in `public/`, baked into die-cut stickers in `public/stickers/` by `scripts/make-stickers.mjs`: the otter that is him, the watermelon alien, the saucer, his old logo, his desk.
 - A handwriting signature font (`public/fonts/Better Signature Font`).
-- Saucer artwork (`src/components/ui/saucer.tsx`, `public/ufosheens.png`).
 - Hand-drawn creature sprites for `/drowning`.
 
 ## Product Principles

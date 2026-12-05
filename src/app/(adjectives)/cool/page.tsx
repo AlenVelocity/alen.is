@@ -4,8 +4,10 @@ import { Metadata } from 'next'
 import { unstable_rethrow } from 'next/navigation'
 
 import { constructMetadata } from '@/lib/metadata'
-import { BeamImage } from '@/components/ui/beam-image'
 import { Persona } from '@/components/persona'
+import { Sticker } from '@/components/sticker/sticker'
+import { Note } from '@/components/sticker/note'
+import { Verdict } from '../_components/verdict'
 
 export const metadata: Metadata = constructMetadata({
     title: 'cool',
@@ -18,9 +20,7 @@ export const metadata: Metadata = constructMetadata({
 /**
  * Alen asks the room and puts it to a vote. Ban does not ask: his line is a
  * statement and the poll under it is a formality (see CoolPoll for what he
- * makes of the count).
- *
- * Two entrance steps: the exhibit, then the question and the poll.
+ * makes of the count). The evidence is stuck on beside the question.
  */
 export default async function Cool() {
     // The count is the one thing here that can fail. Without it the page still
@@ -32,56 +32,26 @@ export default async function Cool() {
     })
 
     return (
-        <div className="flex flex-col items-center justify-center gap-8 px-4 py-8 min-h-full w-full">
-            <p
-                className="mono-label text-muted-foreground/80 alen:tracking-[0.25em] animate-fade-in-up opacity-0 stagger-1"
-                style={{ animationFillMode: 'forwards' }}
-            >
-                <Persona alen="be honest" ban={<span className="struck">am I cool?</span>} />
-            </p>
+        <div className="sheet page-in">
+            <div className="adj-page">
+                <Verdict claim="cool" alen="am I cool?" ban="I am cool." note="be honest" tilt={1.5} />
 
-            {/* Polaroid. `rotate` is its own property, so it does not fight the entrance's transform */}
-            <div
-                className="animate-fade-in-up opacity-0 stagger-1"
-                style={{ animationFillMode: 'forwards', rotate: '-2.5deg' }}
-            >
-                <div
-                    className="bg-card border border-border/60 p-3 pb-8 relative overflow-hidden scanline-hover"
-                    style={{ boxShadow: '4px 4px 0 hsl(var(--border))' }}
-                >
-                    {/* Corner brackets */}
-                    <div className="absolute top-0 left-0 w-5 h-5 border-t border-l border-accent/50" />
-                    <div className="absolute top-0 right-0 w-5 h-5 border-t border-r border-accent/50" />
-                    <div className="absolute bottom-0 left-0 w-5 h-5 border-b border-l border-accent/50" />
-                    <div className="absolute bottom-0 right-0 w-5 h-5 border-b border-r border-accent/50" />
-
-                    <div className="relative w-[200px] h-[200px] mx-auto">
-                        <BeamImage
-                            src="/images/rinu-cool.webp"
-                            alt="rinu in sunglasses"
-                            sizes="200px"
-                            className="object-cover"
-                            priority
-                        />
-                    </div>
-                    <p className="text-center mono-label text-muted-foreground/80 mt-4">
+                <div className="flex flex-col items-center">
+                    <Sticker name="rinu" width={150} tilt={-6} flipOrder={1} priority />
+                    <Note
+                        arrow="up"
+                        arrowSide="before"
+                        tilt={-3}
+                        arrowWidth={60}
+                        className="-mt-3 ml-16 whitespace-nowrap"
+                    >
                         <Persona alen="exhibit_A.jpg" ban="Exhibit A. That's not him." />
-                    </p>
+                    </Note>
                 </div>
-            </div>
 
-            <h1
-                className="text-display text-3xl ban:text-4xl text-center animate-fade-in-up opacity-0 stagger-2"
-                style={{ rotate: '0.5deg', animationFillMode: 'forwards' }}
-            >
-                <Persona alen="am I cool?" ban="I am cool." />
-            </h1>
-
-            <div
-                className="w-full max-w-xs animate-fade-in-up opacity-0 stagger-2"
-                style={{ animationFillMode: 'forwards' }}
-            >
-                <CoolPoll initialData={initialPollData} />
+                <div className="w-full max-w-[19rem]">
+                    <CoolPoll initialData={initialPollData} />
+                </div>
             </div>
         </div>
     )

@@ -35,5 +35,22 @@
     },
     "gyan-pro-2024": {
         "offline": true
+    },
+    "infinity-2020": {
+        "repo": "https://github.com/Synthesized-Infinity",
+        "facts": ["about 30k users"]
+    },
+    "wand-2026": {
+        "repo": "https://github.com/AlenVelocity/wand"
+    },
+    "fling-2026": {
+        "repo": "https://github.com/AlenVelocity/fling"
+    },
+    "spotifydl-core-2021": {
+        "repo": "https://github.com/AlenVelocity/spotifydl-core",
+        "facts": ["54 stars"]
+    },
+    "regexus-2023": {
+        "repo": "https://github.com/AlenVelocity/Regexus"
     }
 }

@@ -18,15 +18,16 @@ export function SumikaDialog({ children }: { children: ReactNode }) {
             <button
                 type="button"
                 onClick={() => setIsOpen(true)}
-                // Same look as LinkButton, so the two links in the prose read as a pair
-                className="text-left font-medium text-foreground underline decoration-accent/40 decoration-1 underline-offset-4 hover:decoration-accent hover:text-accent transition-colors duration-200"
+                // Same look as InkLink, so the two links in the prose read as a pair
+                className="ink-link text-left"
             >
                 {children}
             </button>
             <Dialog open={isOpen} onOpenChange={setIsOpen}>
-                {/* The card is twice as tall as it is wide, so let it scroll on a short screen */}
-                <DialogContent className="max-w-[300px] max-h-[90vh] overflow-y-auto p-6">
-                    <DialogTitle className="text-lg font-semibold">
+                {/* No card around it: the Wrapped card is the sticker, held up over the page.
+                    It is twice as tall as it is wide, so it scrolls on a short screen */}
+                <DialogContent className="max-w-[300px] max-h-[90vh] overflow-y-auto border-0 bg-transparent shadow-none p-5 pt-12 text-white">
+                    <DialogTitle className="hand text-[1.3rem] !text-white -rotate-2">
                         <Persona alen="sumika, wrapped" ban="The receipt" />
                     </DialogTitle>
                     <Image
@@ -35,7 +36,7 @@ export function SumikaDialog({ children }: { children: ReactNode }) {
                         width={1080}
                         height={2161}
                         sizes="252px"
-                        className="w-full h-auto rounded"
+                        className="w-full h-auto rotate-1 rounded-[14px] ban:rounded-[3px] outline outline-[4px] outline-[hsl(var(--vinyl))] [filter:var(--sticker-shadow)]"
                     />
                 </DialogContent>
             </Dialog>

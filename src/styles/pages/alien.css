@@ -1,0 +1,75 @@
+/* ─── /alien ─────────────────────────────────────────────────────────────────
+   Two stickers on the sheet: the alien sitting low on the left, the saucer
+   parked in the top right corner. The saucer is a button; the alien only
+   moves when the saucer takes it (app/(adjectives)/alien/alien-reveal.tsx). */
+.alien-stage {
+    position: relative;
+    width: min(100%, 32.5rem);
+    /* Tall enough for the saucer to hover over the alien without touching
+       the title above */
+    height: 330px;
+    margin-top: 1.75rem;
+}
+
+.alien-sticker,
+.alien-saucer {
+    position: absolute !important;
+}
+
+.alien-sticker {
+    left: 8%;
+    bottom: 0;
+    width: 150px;
+}
+
+.alien-saucer {
+    right: 0;
+    top: 0;
+    width: 200px;
+    cursor: pointer;
+    border-radius: 999px;
+}
+
+.alien-saucer:disabled {
+    cursor: default;
+}
+
+.alien-note {
+    position: absolute !important;
+    right: 34px;
+    top: 122px;
+    font-size: 1.15rem;
+}
+
+/* Off the sheet, it casts the shadow of something picked up */
+.alien-sticker[data-lifted='true'] .sticker-face,
+.alien-saucer:not(:disabled):hover .sticker-face {
+    filter: var(--sticker-lift);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .alien-saucer:not(:disabled):hover .sticker-face {
+        translate: 0 -3px;
+    }
+}
+
+@media (min-width: 768px) {
+    .alien-stage {
+        height: 400px;
+    }
+
+    .alien-sticker {
+        left: 10%;
+        width: 190px;
+    }
+
+    .alien-saucer {
+        width: 260px;
+    }
+
+    .alien-note {
+        right: 60px;
+        top: 160px;
+        font-size: 1.25rem;
+    }
+}

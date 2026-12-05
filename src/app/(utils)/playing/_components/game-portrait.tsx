@@ -2,7 +2,6 @@
 
 import { useState } from 'react'
 import Image from 'next/image'
-import { BeamImage } from '@/components/ui/beam-image'
 
 interface GamePortraitProps {
     /** Steam's vertical library capsule (600x900) */
@@ -26,9 +25,10 @@ export function GamePortrait({ portraitSrc, headerSrc, name, sizes }: GamePortra
 
     if (stage === 'portrait') {
         return (
-            <BeamImage
+            <Image
                 src={portraitSrc}
                 alt={name}
+                fill
                 sizes={sizes}
                 className="object-cover"
                 onError={() => setStage('header')}
@@ -49,16 +49,17 @@ export function GamePortrait({ portraitSrc, headerSrc, name, sizes }: GamePortra
                     className="object-cover scale-125 blur-md opacity-40"
                 />
                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-2">
-                    <div className="relative w-full aspect-[460/215] overflow-hidden rounded ban:rounded-none ring-1 ring-border/40">
-                        <BeamImage
+                    <div className="relative w-full aspect-[460/215] overflow-hidden rounded-[4px] ban:rounded-none">
+                        <Image
                             src={headerSrc}
                             alt={name}
+                            fill
                             sizes={sizes}
                             className="object-cover"
                             onError={() => setStage('name')}
                         />
                     </div>
-                    <p className="text-display text-[0.7rem] leading-tight text-center text-foreground/90 line-clamp-3">
+                    <p className="display text-[0.7rem] leading-tight text-center text-foreground/90 line-clamp-3">
                         {name}
                     </p>
                 </div>
@@ -67,8 +68,10 @@ export function GamePortrait({ portraitSrc, headerSrc, name, sizes }: GamePortra
     }
 
     return (
-        <div role="img" aria-label={name} className="absolute inset-0 flex items-center justify-center p-3 bg-muted/40">
-            <p className="text-display text-sm leading-tight text-center text-muted-foreground line-clamp-4">{name}</p>
+        <div role="img" aria-label={name} className="absolute inset-0 flex items-center justify-center p-2 bg-muted/40">
+            <p className="display text-[0.7rem] sm:text-sm leading-tight text-center text-muted-foreground line-clamp-4 [overflow-wrap:anywhere]">
+                {name}
+            </p>
         </div>
     )
 }

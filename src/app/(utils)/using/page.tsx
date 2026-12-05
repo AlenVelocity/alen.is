@@ -1,10 +1,9 @@
 import { ExternalMark } from '@/components/ui/external-mark'
 import { Metadata } from 'next'
 import Image from 'next/image'
-import { PageTransition } from '@/components/ui/page-transition'
 
 import { constructMetadata } from '@/lib/metadata'
-import { BeamImage } from '@/components/ui/beam-image'
+import { Sticker } from '@/components/sticker/sticker'
 import { PageHeader } from '@/components/ui/page-header'
 import { Persona } from '@/components/persona'
 
@@ -266,8 +265,8 @@ const gearSections: GearSection[] = [
     }
 ]
 
-const STATE_IN_USE = 'text-accent border-accent/30'
-const STATE_PLAIN = 'text-muted-foreground border-border/50'
+const STATE_IN_USE = 'text-accent'
+const STATE_PLAIN = 'text-muted-foreground'
 
 /**
  * What each badge in the list above is called by whoever is in, and its
@@ -278,7 +277,7 @@ const BADGES: Record<string, { alen: string; ban: string; tone: string }> = {
     Primary: { alen: 'primary', ban: 'the favourite', tone: STATE_IN_USE },
     Secondary: { alen: 'secondary', ban: 'the other one', tone: STATE_PLAIN },
     'Daily Driver': { alen: 'daily driver', ban: 'always on me', tone: STATE_IN_USE },
-    Broken: { alen: 'broken', ban: 'quit on me', tone: 'text-destructive border-destructive/30' }
+    Broken: { alen: 'broken', ban: 'quit on me', tone: 'text-destructive' }
 }
 
 function GearRow({ item }: { item: GearItem }) {
@@ -292,46 +291,42 @@ function GearRow({ item }: { item: GearItem }) {
 
     // Inactive rows dim their contents, not the row itself. Row opacity would also
     // dim the hover preview, which should always show the item at full strength
-    const rowClassName = `group relative grid gap-x-8 gap-y-1 md:grid-cols-[10rem_1fr] py-3 border-b border-dashed border-border/40 ${
-        item.inactive ? '[&>*:not(.gear-preview)]:opacity-35' : ''
+    const rowClassName = `group relative grid gap-x-6 gap-y-0.5 border-t border-border/70 py-3 sm:grid-cols-[7.5rem_minmax(0,1fr)] ${
+        item.inactive ? '[&>*:not(.gear-preview)]:opacity-45' : ''
     }`
 
     const content = (
         <>
             {/* What kind of thing it is */}
-            <span className="mono-label text-muted-foreground/45 md:text-right md:pt-0.5">{item.type}</span>
+            <span className="label sm:pt-[0.2rem]">{item.type}</span>
 
             {/* The thing, with its numbers underneath */}
             <div className="min-w-0">
-                <div className="flex items-baseline gap-x-2 gap-y-1 flex-wrap">
+                <p className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
                     {/* Only a row that goes somewhere answers the pointer */}
                     <span
-                        className={`font-mono-ui text-sm font-medium transition-colors duration-150 ${item.href && !item.inactive ? 'group-hover:text-accent' : ''}`}
+                        className={`font-semibold transition-colors duration-150 ${item.href && !item.inactive ? 'group-hover:text-accent' : ''}`}
                     >
                         {item.name}
+                        {item.href && <ExternalMark className="ml-1 text-[0.85em] text-muted-foreground" />}
                     </span>
                     {badge && (
-                        <span className={`mono-label border px-1.5 py-0.5 rounded-sm shrink-0 ${badge.tone}`}>
+                        <span className={`label shrink-0 ${badge.tone}`}>
                             <Persona alen={badge.alen} ban={badge.ban} />
                         </span>
                     )}
-                    {item.href && (
-                        <span className="mono-label text-muted-foreground/80 shrink-0" aria-hidden="true">
-                            <ExternalMark />
-                        </span>
-                    )}
-                </div>
-                <p className="mono-label text-muted-foreground/80 mt-0.5">{item.specs}</p>
+                </p>
+                <p className="data mt-0.5 text-sm text-muted-foreground">{item.specs}</p>
             </div>
 
-            {/* Product photo, on hover or keyboard focus. It floats, so it keeps a shadow; it fades and does not move */}
+            {/* Product photo, on hover or keyboard focus, stuck on like a sticker. It fades and does not move */}
             {item.image && (
                 <div
-                    className="gear-preview pointer-events-none absolute right-0 bottom-full z-30 mb-2 hidden opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 md:block"
+                    className="gear-preview pointer-events-none absolute right-0 bottom-full z-30 mb-1 hidden opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 md:block"
                     aria-hidden="true"
                 >
-                    <div className="relative w-36 h-36 overflow-hidden rounded-lg border border-border/50 bg-card shadow-xl">
-                        <Image src={item.image} alt="" fill sizes="144px" className="object-contain p-3" />
+                    <div className="relative h-32 w-32 rotate-3 overflow-hidden rounded-[14px] bg-[hsl(var(--vinyl))] ring-[3px] ring-[hsl(var(--vinyl))] [filter:var(--sticker-shadow)] ban:rounded-[3px]">
+                        <Image src={item.image} alt="" fill sizes="128px" className="object-contain p-3" />
                     </div>
                 </div>
             )}
@@ -351,52 +346,46 @@ function GearRow({ item }: { item: GearItem }) {
 
 export default function Using() {
     return (
-        <PageTransition>
-            <div className="container max-w-3xl py-10 md:py-14 px-4">
-                {/* Header */}
-                <PageHeader eyebrow="setup" title="Gear" banTitle="Weapons">
-                    <p className="text-sm text-muted-foreground">
-                        <Persona
-                            alen="The desk and what's on it. Most of it still works."
-                            ban="What I do it with. Some of it quit on me."
+        <div className="sheet page-in">
+            <PageHeader word="using" title="Gear" banTitle="Weapons" eyebrow="setup">
+                <p>
+                    <Persona
+                        alen="The desk and what's on it. Most of it still works."
+                        ban="What I do it with. Some of it quit on me."
+                    />
+                </p>
+            </PageHeader>
+
+            <div className="grid gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,40rem)_1fr]">
+                {/* Two pictures: the desk, and the shelf beside it with the IEMs'
+                    boxes under the figures. Side by side above the list on a phone;
+                    stacked in the margin (and staying put) on a wide screen */}
+                <div className="flex items-start justify-center lg:order-2 lg:block">
+                    <div className="flex items-start justify-center lg:sticky lg:top-24 lg:flex-col lg:items-center">
+                        <Sticker
+                            name="setup"
+                            width={340}
+                            tilt={2.5}
+                            flipOrder={1}
+                            className="max-w-[48vw] lg:max-w-none"
+                            alt="My desk in the dark: a vertical monitor, a wide one and the MacBook all showing the same wallpaper, a white keyboard in front, and the PC lit blue on the right."
                         />
-                    </p>
-                </PageHeader>
-
-                {/* My Setup */}
-                <div className="mb-12">
-                    <div className="section-label mb-3">
-                        <Persona alen="my setup" ban="where I do it" />
-                    </div>
-                    <div className="relative p-2 rounded ban:rounded-none border border-border/50 bg-muted/10">
-                        {/* Corner brackets: the one place they stay, around the photograph */}
-                        <span className="absolute left-0 top-0 w-3 h-3 border-l border-t border-accent/40 -translate-x-px -translate-y-px" />
-                        <span className="absolute right-0 top-0 w-3 h-3 border-r border-t border-accent/40 translate-x-px -translate-y-px" />
-                        <span className="absolute left-0 bottom-0 w-3 h-3 border-l border-b border-accent/40 -translate-x-px translate-y-px" />
-                        <span className="absolute right-0 bottom-0 w-3 h-3 border-r border-b border-accent/40 translate-x-px translate-y-px" />
-
-                        {/* scanline-hover: the saucer runs a scan over the desk when you hover it */}
-                        <div className="relative w-full aspect-[4/3] rounded ban:rounded-none overflow-hidden ring-1 ring-border/40 scanline-hover">
-                            <BeamImage
-                                src="/images/setup.jpg"
-                                alt="My desk in the dark: a vertical monitor, a wide one and the MacBook all showing the same wallpaper, a white keyboard in front, and the PC lit blue on the right."
-                                sizes="(min-width: 768px) 768px, 100vw"
-                                className="object-cover brightness-[1.05]"
-                                quality={90}
-                                priority
-                            />
-                            {/* Tints the whole photo toward the page background while keeping its own color, follows light/dark mode */}
-                            <div className="absolute inset-0 bg-background/40 mix-blend-soft-light pointer-events-none" />
-                            <div className="absolute inset-0 shadow-[inset_0_0_40px_rgba(0,0,0,0.25)] pointer-events-none" />
-                        </div>
+                        <Sticker
+                            name="shelf"
+                            width={300}
+                            tilt={-3}
+                            flipOrder={2}
+                            className="-ml-3 mt-6 max-w-[44vw] lg:ml-6 lg:-mt-4 lg:max-w-none"
+                        />
                     </div>
                 </div>
 
-                {/* Sections */}
-                <div className="space-y-12">
+                <div className="min-w-0 space-y-12">
                     {gearSections.map((section) => (
                         <section key={section.title}>
-                            <div className="section-label mb-3">{section.title.toLowerCase()}</div>
+                            <h2 className="display mb-3 text-[1.3rem]">
+                                <Persona alen={section.title.toLowerCase()} ban={section.title} />
+                            </h2>
                             <div>
                                 {section.items.map((item) => (
                                     <GearRow key={item.name} item={item} />
@@ -406,6 +395,6 @@ export default function Using() {
                     ))}
                 </div>
             </div>
-        </PageTransition>
+        </div>
     )
 }

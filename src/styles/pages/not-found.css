@@ -1,0 +1,26 @@
+/* ─── 404 ────────────────────────────────────────────────────────────────────
+   The spot on the backing paper where a sticker was peeled off: the alien's
+   die-cut outline, a shade darker than the sheet. The outline comes from the
+   sticker's own alpha, used as a mask. The wrapper's drop shadows follow the
+   masked shape, so the edge reads as a shallow dip: dark along the top, light
+   along the bottom. */
+.notfound-hole-wrap,
+.notfound-hole {
+    aspect-ratio: 419 / 484;
+    width: 100%;
+}
+
+.notfound-hole {
+    background: hsl(var(--foreground) / 0.07);
+    -webkit-mask: url('/stickers/aliensheen.webp') center / contain no-repeat;
+    mask: url('/stickers/aliensheen.webp') center / contain no-repeat;
+    rotate: 6deg;
+}
+
+.notfound-hole-wrap {
+    filter: drop-shadow(0 -1px 0 hsl(var(--foreground) / 0.14)) drop-shadow(0 1.5px 0 hsl(var(--card)));
+}
+
+html[data-persona='ban'] .notfound-hole {
+    rotate: -3deg;
+}

@@ -1,27 +1,21 @@
 import type { ReactNode } from 'react'
-import { OnlyAlen, OnlyBan } from '@/components/persona'
-import { Beam, Saucer } from './saucer'
 
 /**
- * Nothing here yet. For Alen the saucer hovers over the spot and scans it, the
- * one animated thing on a page that has nothing else to show. Ban has no
- * saucer: he rules a blank line, the way an empty entry is left on a form.
+ * Nothing here yet. The mark is the dashed outline a sticker leaves on its
+ * backing sheet once it's been peeled off: the spot where the thing will go.
+ * Nothing moves. Ban's outline has square corners, like everything of his.
  *
- * `children` are the caller's words. Pass a <Persona> to give Ban his own.
+ * `children` are the caller's words, which should say what will be here.
+ * Pass a <Persona> to give Ban his own.
  */
 export function EmptyState({ children }: { children: ReactNode }) {
     return (
-        <div className="inline-flex flex-col items-center py-6 ban:items-start">
-            <OnlyAlen>
-                <span className="relative block w-24 h-16" aria-hidden="true">
-                    <Saucer className="absolute left-1/2 -translate-x-1/2 top-0 w-9 text-accent/80 animate-[ufoBob_3s_ease-in-out_infinite]" />
-                    <Beam className="absolute left-1/2 -translate-x-1/2 top-[14px] w-20 h-12" />
-                </span>
-            </OnlyAlen>
-            <OnlyBan>
-                <span className="block w-24 border-t border-foreground/40 mb-3" aria-hidden="true" />
-            </OnlyBan>
-            <p className="mono-label text-muted-foreground/80 text-center ban:text-left">{children}</p>
+        <div className="flex items-center gap-5 py-6">
+            <span
+                aria-hidden="true"
+                className="block w-14 h-11 shrink-0 -rotate-6 border-2 border-dashed border-[hsl(var(--muted-foreground)/0.4)] rounded-[48%_52%_44%_56%/58%_46%_54%_42%] ban:rounded-none"
+            />
+            <p className="max-w-[32rem] text-[1.02rem] leading-[1.55] text-muted-foreground">{children}</p>
         </div>
     )
 }

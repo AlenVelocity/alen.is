@@ -9,13 +9,14 @@ import { cn } from '@/lib/utils'
 import { motion, AnimatePresence } from 'framer-motion'
 import { posthog } from '@/components/posthog-provider'
 import { Persona, OnlyBan } from '@/components/persona'
+import { Lettering } from '@/components/sticker/lettering'
 import { PERSONA_EVENT, switchPersona } from '@/lib/persona'
 
 /**
- * /lost, where a missing page ends up (not-found.tsx redirects here). It is
- * an interactive Conway's Game of Life drawn in whichever palette is in use:
- * draw cells (or seed a random soup), hit run, and watch the colony evolve.
- * The HUD tracks generation and population like a probe telemetry readout.
+ * /lost: an interactive Conway's Game of Life drawn on the sheet in whichever
+ * palette is in use. Draw cells (or seed a random soup), hit run, and watch
+ * the colony go. The 404 page sends people here when they'd rather get lost.
+ * The readout in the corner counts generations and population.
  */
 
 const CELL_SIZE = 16
@@ -38,13 +39,14 @@ interface Palette {
 function readPalette(): Palette {
     const root = document.documentElement
     const style = getComputedStyle(root)
-    const accent = style.getPropertyValue('--accent').trim()
+    // The lettering's fill: Alen's mint, Ban's red
+    const ink = style.getPropertyValue('--mint').trim()
     const background = style.getPropertyValue('--background').trim()
     // A light page needs a little more ink for the same weight
     const isDark = root.classList.contains('dark')
     return {
         background: `hsl(${background})`,
-        cell: `hsl(${accent} / ${isDark ? 0.85 : 0.9})`,
+        cell: `hsl(${ink} / ${isDark ? 0.85 : 0.9})`,
         round: root.dataset.persona !== 'ban'
     }
 }
@@ -136,7 +138,7 @@ const GameOfLife = forwardRef<
         const w = canvas.clientWidth
         const h = canvas.clientHeight
 
-        // Page background and the colony in the accent. There are no grid lines:
+        // Page background and the colony in the lettering's ink. There are no grid lines:
         // the board used to be ruled like graph paper, which was the same grid the
         // rest of the site lost. The cells line up on their own.
         // Read once and kept until the theme or the person changes (see below).
@@ -364,10 +366,10 @@ function CollapsedNav({ onExpand }: { onExpand: () => void }) {
             exit={{ x: -100, opacity: 0 }}
             transition={{ type: 'spring', stiffness: 400, damping: 30 }}
             onClick={onExpand}
-            className="fixed left-4 top-4 z-50 px-2 py-1.5 rounded-sm bg-background/90 backdrop-blur-md border border-border/60 font-mono-ui text-xs text-muted-foreground hover:text-accent transition-colors"
+            className="fixed left-3 top-3 z-50 grid h-10 w-10 place-items-center rounded-full ban:rounded-sm bg-background/85 backdrop-blur-sm text-muted-foreground hover:text-accent transition-colors"
             aria-label="Expand navigation"
         >
-            <FiArrowRight className="w-3.5 h-3.5" />
+            <FiArrowRight className="w-4 h-4" />
         </motion.button>
     )
 }
@@ -384,53 +386,55 @@ function ExpandedNav({ isPlaying }: { isPlaying: boolean }) {
         setTheme(theme === 'dark' ? 'light' : 'dark')
     }
 
+    const dark = mounted && theme === 'dark'
+
     return (
         <motion.header
             initial={isPlaying ? { opacity: 1 } : false}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ type: 'spring', stiffness: 400, damping: 30 }}
-            className="fixed top-4 left-1/2 -translate-x-1/2 z-50"
+            className="fixed top-3 left-1/2 -translate-x-1/2 z-50"
         >
-            {/* The same capsule as the site nav (a ruled box for Ban), since this page hides that one */}
-            <nav className="membrane flex items-center gap-0 px-1.5 py-1 rounded-full ban:rounded-none backdrop-blur-md">
+            {/* The site nav is hidden on this page, so this is a small one: the
+                wordmark, where you are, the lights. A wash of the sheet behind it
+                keeps it readable over the cells, and nothing else. */}
+            <nav className="flex items-center gap-1 rounded-full ban:rounded-sm bg-background/85 backdrop-blur-sm pl-3 pr-1.5">
                 <Link
                     href="/"
-                    className="px-3 py-1.5 text-[0.82rem] font-mono-ui text-muted-foreground hover:text-foreground transition-colors duration-150"
+                    className="nav-mark flex min-h-10 items-center gap-1.5 text-[1.2rem]"
+                    aria-label="alen.is, home"
                 >
-                    <span className="font-semibold">
+                    <span className="lettering" data-as-face="alen">
                         <Persona alen="alen.is" ban="ban.is" />
                     </span>
-                    <span className="text-accent/70 mx-2">/</span>
-                    <span className="text-accent">lost</span>
+                    <span className="text-[0.95rem] font-semibold text-muted-foreground" aria-hidden="true">
+                        /lost
+                    </span>
                 </Link>
 
-                <div className="w-px h-3.5 bg-border mx-1.5" />
+                <button
+                    onClick={toggleTheme}
+                    className={cn(
+                        'hand ml-2 min-h-10 px-2 text-[1rem] !text-muted-foreground hover:!text-foreground transition-[color,opacity] duration-150 whitespace-nowrap',
+                        !mounted && 'opacity-0'
+                    )}
+                    aria-label={dark ? 'Turn the lights on (light theme)' : 'Turn the lights off (dark theme)'}
+                >
+                    {dark ? 'lights on' : 'lights off'}
+                </button>
 
-                {mounted ? (
-                    <button
-                        onClick={toggleTheme}
-                        className="px-2 py-1.5 text-[0.82rem] font-mono-ui text-muted-foreground hover:text-foreground transition-[color,scale] duration-150 ease-out active:[scale:0.96] whitespace-nowrap"
-                        aria-label="Toggle theme"
-                    >
-                        {theme === 'dark' ? 'light' : 'dark'}
-                    </button>
-                ) : (
-                    <div className="px-2 py-1.5 text-[0.82rem] opacity-0 select-none">dark</div>
-                )}
-
-                {/* The site nav is hidden on this page, so the way back from Ban is offered here too */}
+                {/* The way back from Ban is offered here too */}
                 <OnlyBan>
                     <button
                         onClick={() => {
                             switchPersona('alen')
                             posthog.capture('persona_switch', { to: 'alen', from: 'lost' })
                         }}
-                        className="px-2 py-1.5 text-xs font-mono-ui text-muted-foreground hover:text-accent transition-colors duration-150 whitespace-nowrap"
-                        aria-label="Switch back to Alen"
+                        className="min-h-10 px-2 text-[0.8rem] font-bold uppercase tracking-wider text-accent hover:text-foreground transition-colors"
                         title="let alen back in"
                     >
-                        [alen]
+                        alen
                     </button>
                 </OnlyBan>
             </nav>
@@ -544,20 +548,23 @@ export default function Lost() {
                         className="fixed inset-0 z-10 flex flex-col items-center justify-center pointer-events-none"
                     >
                         <div className="text-center px-4 max-w-lg">
-                            <p className="mono-label text-muted-foreground/80 mb-6">
-                                <Persona alen="404. nothing here" ban="No page here. I checked." />
+                            <p className="label mb-2">
+                                <Persona alen="alen is" ban={<span className="ban-struck">lost</span>} />
                             </p>
-                            <p className="text-display text-2xl md:text-3xl mb-3">
+                            <h1 className="text-[clamp(2.75rem,10vw,4.5rem)] leading-none mb-8">
+                                <Lettering alen="lost" ban="He's lost." tilt={-2} />
+                            </h1>
+                            <p className="display text-[1.35rem] md:text-[1.6rem] mb-2">
                                 <Persona
                                     alen={<>&ldquo;Not all those who wander are lost.&rdquo;</>}
-                                    ban="He's lost. I know exactly where I am."
+                                    ban="I know exactly where I am."
                                 />
                             </p>
                             {/* Ban quotes nobody, so his line stands without a name under it */}
-                            <p className="mono-label text-muted-foreground/80 mb-10">
+                            <p className="label mb-10">
                                 <Persona alen="j.r.r. tolkien" ban={null} />
                             </p>
-                            <p className="mono-label text-muted-foreground">
+                            <p className="hand text-[1.1rem] -rotate-1 text-balance">
                                 <Persona
                                     alen="this is conway's game of life. draw some cells, or press seed"
                                     ban="This is Conway's Game of Life. Draw cells or press seed. I'm not cleaning up after them."
@@ -570,7 +577,7 @@ export default function Lost() {
 
             {/* Telemetry HUD */}
             <div
-                className="fixed bottom-4 left-4 z-50 hidden sm:flex items-center gap-2 mono-label text-muted-foreground/80 select-none"
+                className="label data fixed bottom-6 left-5 z-50 hidden sm:flex items-center gap-2 select-none"
                 aria-live="off"
             >
                 {/* A running simulation is live, so the readout takes the signal colour */}
@@ -578,15 +585,15 @@ export default function Lost() {
                     {isPlaying ? <Persona alen="running" ban="loose" /> : <Persona alen="paused" ban="caught" />}
                 </span>
                 <span className="tabular-nums">gen {String(stats.gen).padStart(4, '0')}</span>
-                <span className="text-accent/40">·</span>
+                <span aria-hidden="true">·</span>
                 <span className="tabular-nums">pop {String(stats.pop).padStart(4, '0')}</span>
             </div>
 
             {/* Controls */}
-            <div className="membrane fixed bottom-4 left-1/2 -translate-x-1/2 z-50 flex items-center gap-1 px-1.5 py-1.5 rounded-full ban:rounded-none backdrop-blur-md">
+            <div className="fixed bottom-3 left-1/2 -translate-x-1/2 z-50 flex items-center gap-1 p-1 rounded-full ban:rounded-sm bg-background/85 backdrop-blur-sm">
                 <button
                     onClick={isPlaying ? handlePause : handlePlay}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-[0.82rem] font-medium font-mono-ui whitespace-nowrap bg-accent/10 text-accent hover:bg-accent/20 rounded-full ban:rounded-none transition-[color,background-color,scale] duration-150 ease-out active:[scale:0.97]"
+                    className="inline-flex min-h-10 items-center gap-1.5 px-4 text-[0.95rem] font-semibold whitespace-nowrap bg-accent text-accent-foreground hover:bg-accent/90 rounded-full ban:rounded-sm transition-[background-color,scale] duration-150 ease-out active:[scale:0.97]"
                 >
                     {isPlaying ? (
                         <>
@@ -602,14 +609,14 @@ export default function Lost() {
                 </button>
                 <button
                     onClick={handleSeed}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[0.82rem] font-mono-ui whitespace-nowrap text-muted-foreground hover:text-foreground rounded-full ban:rounded-none transition-[color,scale] duration-150 ease-out active:[scale:0.97]"
+                    className="inline-flex min-h-10 items-center gap-1.5 px-3 text-[0.95rem] font-semibold whitespace-nowrap text-muted-foreground hover:text-foreground rounded-full ban:rounded-sm transition-[color,scale] duration-150 ease-out active:[scale:0.97]"
                 >
                     <TbDice5 className="w-3.5 h-3.5" aria-hidden="true" />
                     seed
                 </button>
                 <button
                     onClick={handleClear}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[0.82rem] font-mono-ui whitespace-nowrap text-muted-foreground hover:text-destructive rounded-full ban:rounded-none transition-[color,scale] duration-150 ease-out active:[scale:0.97]"
+                    className="inline-flex min-h-10 items-center gap-1.5 px-3 text-[0.95rem] font-semibold whitespace-nowrap text-muted-foreground hover:text-destructive rounded-full ban:rounded-sm transition-[color,scale] duration-150 ease-out active:[scale:0.97]"
                 >
                     <TbX className="w-3.5 h-3.5" aria-hidden="true" />
                     <Persona alen="clear" ban="wipe" />
