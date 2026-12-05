@@ -2,7 +2,7 @@
 
 import { useRef, useState, type CSSProperties } from 'react'
 import Link from 'next/link'
-import { animate, motion, useMotionValue, useReducedMotion, type MotionValue } from 'framer-motion'
+import { animate, motion, useMotionValue, useReducedMotion, useTransform, type MotionValue } from 'framer-motion'
 import { posthog } from '@/components/posthog-provider'
 import { Persona } from '@/components/persona'
 import { Lettering } from '@/components/sticker/lettering'
@@ -46,7 +46,7 @@ const BAN_SAYS: Record<Phase, string> = {
 }
 
 /** How long the alien is away, in ms */
-const AWAY_MS = 1500
+const AWAY_MS = 900
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
@@ -73,7 +73,7 @@ function Faces({ name, flipOrder }: { name: 'aliensheen' | 'ufosheens'; flipOrde
                 height={art.h}
                 alt=""
                 draggable={false}
-                loading="lazy"
+                fetchPriority="low"
             />
         </div>
     )
@@ -97,6 +97,8 @@ export function AlienReveal() {
     const alien: Motion = { x: useMotionValue(0), y: useMotionValue(0), rotate: useMotionValue(5) }
     const alienScale = useMotionValue(1)
     const alienOpacity = useMotionValue(1)
+    const beam = useMotionValue(0)
+    const beamScale = useTransform(beam, [0, 1], [0.4, 1])
 
     /** Move both at once; `ease` is shared, durations are in seconds */
     const fly = (
@@ -128,58 +130,92 @@ export function AlienReveal() {
             return
         }
 
-        // Over the alien, hull just clear of its antennae
+        // Over the alien, the hull a little way above its antennae
+        const gap = Math.min(40, a.height * 0.22)
         const hoverX = a.left + a.width / 2 - (s.left + s.width / 2)
-        const hoverY = a.top - s.bottom + 6
+        const hoverY = a.top - s.bottom - gap
+        // Lifted: the alien tucked up under the hull
+        const tuck = -(gap + 4)
         setPhase('arrive')
-        await fly([[saucer, { x: hoverX, y: hoverY, rotate: 0 }]], 0.85, [0.22, 1, 0.36, 1])
-
-        // Peeled off the sheet and pulled up under the hull
-        setPhase('lift')
         await Promise.all([
-            fly([[alien, { y: -a.height * 0.16, rotate: -3 }]], 0.55, [0.34, 1.3, 0.64, 1]),
-            animate(alienScale, 0.88, { duration: 0.55 })
+            fly([[saucer, { x: hoverX, y: hoverY }]], 0.75, [0.16, 1, 0.3, 1]),
+            animate(saucer.rotate, [-6, -12, 3, 0], { duration: 0.85, ease: 'easeOut' })
         ])
 
-        // Off the right edge, rising a little, the way it's going
+        // Beam on, and the alien peels off the sheet and rises into it, swaying
+        setPhase('lift')
+        animate(beam, 1, { duration: 0.16, ease: 'easeOut' })
+        await wait(110)
+        await Promise.all([
+            animate(alien.y, tuck, { duration: 0.7, ease: [0.45, 0, 0.55, 1] }),
+            animate(alien.rotate, [5, -5, 3, -2], { duration: 0.75, ease: 'easeInOut' }),
+            animate(alienScale, 0.86, { duration: 0.7, ease: [0.45, 0, 0.55, 1] }),
+            animate(saucer.y, [hoverY, hoverY - 5, hoverY], { duration: 0.7, ease: 'easeInOut' })
+        ])
+
+        // Off the right edge together, speeding up and climbing
         setPhase('depart')
-        const away = window.innerWidth - s.left + 80
-        await fly(
-            [
-                [saucer, { x: hoverX + away, y: hoverY - 90, rotate: 8 }],
-                [alien, { x: away, y: -a.height * 0.16 - 90, rotate: 6 }]
-            ],
-            0.75,
-            [0.5, 0, 0.75, 0]
-        )
+        animate(beam, 0, { duration: 0.15 })
+        const away = window.innerWidth - s.left + 120
+        const leave = [0.55, 0, 0.9, 0.4] as [number, number, number, number]
+        await Promise.all([
+            fly(
+                [
+                    [saucer, { x: hoverX + away, y: hoverY - 110 }],
+                    [alien, { x: away, y: tuck - 110 }]
+                ],
+                0.6,
+                leave
+            ),
+            animate(saucer.rotate, 10, { duration: 0.5, ease: 'easeIn' }),
+            animate(alien.rotate, 9, { duration: 0.6, ease: 'easeIn' })
+        ])
 
         setPhase('gone')
         await wait(AWAY_MS)
 
-        // Back in from the left, together, to the same spot over the sheet
-        const from = -(a.right + 60)
+        // Back in from the left, carrying it, braking into the same hover
+        const from = -(a.right + 120)
         saucer.x.set(hoverX + from)
-        saucer.y.set(hoverY - 60)
+        saucer.y.set(hoverY - 70)
+        saucer.rotate.set(12)
         alien.x.set(from)
-        alien.y.set(-a.height * 0.16 - 60)
+        alien.y.set(tuck - 70)
+        alien.rotate.set(12)
         setPhase('return')
-        await fly(
-            [
-                [saucer, { x: hoverX, y: hoverY, rotate: 0 }],
-                [alien, { x: 0, y: -a.height * 0.16, rotate: -3 }]
-            ],
-            0.9,
-            [0.22, 1, 0.36, 1]
-        )
+        const brake = [0.16, 1, 0.3, 1] as [number, number, number, number]
+        await Promise.all([
+            fly(
+                [
+                    [saucer, { x: hoverX, y: hoverY }],
+                    [alien, { x: 0, y: tuck }]
+                ],
+                0.85,
+                brake
+            ),
+            animate(saucer.rotate, [12, -4, 0], { duration: 0.95, ease: 'easeOut' }),
+            // Hanging underneath, it swings a beat behind the saucer
+            animate(alien.rotate, [12, -8, 4, -1], { duration: 1.05, ease: 'easeOut' })
+        ])
 
-        // Pressed back down with a little overshoot, and the saucer goes home
+        // Lowered on the beam, then pressed onto the sheet with a small squash
+        animate(beam, 1, { duration: 0.16, ease: 'easeOut' })
+        await Promise.all([
+            animate(alien.y, -6, { duration: 0.5, ease: [0.45, 0, 0.55, 1] }),
+            animate(alienScale, 1.04, { duration: 0.5, ease: [0.45, 0, 0.55, 1] }),
+            animate(alien.rotate, 5, { duration: 0.5, ease: [0.45, 0, 0.55, 1] })
+        ])
         setPhase('back')
         setTrips((n) => n + 1)
-        animate(alienScale, 1, { type: 'spring', stiffness: 520, damping: 16 })
-        animate(alien.y, 0, { type: 'spring', stiffness: 520, damping: 18 })
-        animate(alien.rotate, 5, { type: 'spring', stiffness: 400, damping: 14 })
-        await wait(260)
-        fly([[saucer, { x: 0, y: 0, rotate: -6 }]], 0.9, [0.65, 0, 0.35, 1])
+        animate(beam, 0, { duration: 0.2, ease: 'easeIn' })
+        animate(alien.y, 0, { type: 'spring', stiffness: 700, damping: 22 })
+        await animate(alienScale, [1.04, 0.97, 1], { duration: 0.3, ease: 'easeOut' })
+
+        // The saucer goes back to its corner
+        await Promise.all([
+            fly([[saucer, { x: 0, y: 0 }]], 0.8, [0.65, 0, 0.35, 1]),
+            animate(saucer.rotate, [0, -10, -6], { duration: 0.85, ease: 'easeInOut' })
+        ])
     }
 
     const resting = phase === 'idle' || phase === 'back'
@@ -217,6 +253,12 @@ export function AlienReveal() {
                     <span className="sr-only">
                         <Persona alen="call the saucer" ban="Call his saucer" />
                     </span>
+                    {/* The beam, only while it is lifting or lowering */}
+                    <motion.span
+                        className="saucer-beam -z-10"
+                        style={{ opacity: beam, scaleX: beamScale, top: '62%' }}
+                        aria-hidden="true"
+                    />
                     <Faces name="ufosheens" flipOrder={1} />
                 </motion.button>
 
