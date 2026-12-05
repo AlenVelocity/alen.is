@@ -36,11 +36,17 @@ export function HeroStickers() {
 
     const art = STICKERS.aliensheen
 
+    /** Yellow Watermelons: double click and it's fixed */
+    const fix = () => {
+        setYellow((v) => !v)
+        posthog.capture('watermelon_fixed', { yellow: !yellow })
+    }
+
     /** The alien left the page: send the saucer for it */
     const fetchBack = async () => {
-        busy.current = true
         const el = alienRef.current
         if (!el) return
+        busy.current = true
         // Where it lives, in page coordinates, with the drag offset taken out
         const rect = el.getBoundingClientRect()
         const homeLeft = rect.left - x.get() + window.scrollX
@@ -63,10 +69,32 @@ export function HeroStickers() {
         busy.current = false
     }
 
+    /** More than half of it is outside the window: it's gone, whether it was thrown or put there */
+    const offPage = () => {
+        const r = alienRef.current?.getBoundingClientRect()
+        if (!r) return false
+        const cx = r.left + r.width / 2
+        const cy = r.top + r.height / 2
+        return cx < 0 || cx > window.innerWidth || cy < 0 || cy > window.innerHeight
+    }
+
+    /** Put it back with no fuss (reduced motion: no saucer, no flight) */
+    const snapBack = () => {
+        x.set(0)
+        y.set(0)
+        rotate.set(7)
+    }
+
     const onDragEnd = (_: unknown, info: { velocity: { x: number; y: number } }) => {
         setDragging(false)
         const speed = Math.hypot(info.velocity.x, info.velocity.y)
         if (speed < THROW_SPEED || reduce) {
+            // Dragged off the edge and let go: it still needs fetching
+            if (offPage()) {
+                if (reduce) snapBack()
+                else fetchBack()
+                return
+            }
             // Placed: press it down where it is, slightly crooked
             animate(rotate, 7 + Math.max(-6, Math.min(6, info.velocity.x / 200)), {
                 type: 'spring',
@@ -83,10 +111,7 @@ export function HeroStickers() {
             animate(x, tx, { duration: 0.5, ease: [0.16, 1, 0.3, 1] }),
             animate(y, ty, { duration: 0.5, ease: [0.16, 1, 0.3, 1] })
         ]).then(() => {
-            const r = alienRef.current?.getBoundingClientRect()
-            if (!r) return
-            const gone = r.right < 0 || r.left > window.innerWidth || r.bottom < 0 || r.top > window.innerHeight
-            if (gone) fetchBack()
+            if (offPage()) fetchBack()
         })
     }
 
@@ -114,17 +139,24 @@ export function HeroStickers() {
                 whileDrag={reduce ? undefined : { scale: 1.06 }}
                 onDragStart={() => setDragging(true)}
                 onDragEnd={onDragEnd}
-                onDoubleClick={() => {
-                    setYellow((v) => !v)
-                    posthog.capture('watermelon_fixed', { yellow: !yellow })
+                onDoubleClick={fix}
+                onKeyDown={(e) => {
+                    // From the keyboard, Enter or Space is the double click
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault()
+                        fix()
+                    }
                 }}
                 whileTap={!fine && !reduce ? { scale: 0.96 } : undefined}
                 onTap={() => {
                     // On a phone, a tap is the double click: it's the only gesture left
-                    if (!fine) setYellow((v) => !v)
+                    if (!fine) fix()
                 }}
-                role="img"
-                aria-label={yellow ? 'the watermelon alien, now yellow' : art.alt}
+                // A toggle: pressing it (double click, tap, Enter) turns it yellow and back
+                role="button"
+                tabIndex={0}
+                aria-pressed={yellow}
+                aria-label={`${art.alt}. press to turn it yellow`}
             >
                 <div className="sticker-flip" style={{ '--flip-delay': '0ms' } as CSSProperties}>
                     <img

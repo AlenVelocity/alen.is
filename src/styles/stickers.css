@@ -388,7 +388,13 @@ html[data-persona='ban'] .note svg path {
 }
 
 .hero-alien.is-yellow .alien-face {
-    filter: var(--sticker-shadow) hue-rotate(-58deg) saturate(1.5) brightness(1.08);
+    filter: var(--sticker-shadow) hue-rotate(-38deg) saturate(1.5) brightness(1.12);
+}
+
+/* Picked up (or hovered, about to be), it stays yellow */
+.hero-alien.is-yellow[data-dragging='true'] .alien-face,
+.hero-alien.is-yellow[data-drag='on']:hover .alien-face {
+    filter: var(--sticker-lift) hue-rotate(-38deg) saturate(1.5) brightness(1.12);
 }
 
 /* Ban's title: Alen's name with a red line through it */
