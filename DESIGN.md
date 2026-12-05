@@ -2,362 +2,398 @@
 name: alen.is
 description: Alen Yohannan's personal site. Two people share it, and each has a light and a dark palette.
 colors:
-  alen-dark-background: "hsl(172 48% 3.3%)"
-  alen-dark-foreground: "hsl(146 30% 89%)"
-  alen-dark-card: "hsl(170 40% 6%)"
-  alen-dark-muted: "hsl(170 26% 9.5%)"
-  alen-dark-muted-foreground: "hsl(156 16% 60%)"
-  alen-dark-accent: "hsl(148 96% 66%)"
-  alen-dark-border: "hsl(166 26% 13%)"
-  alen-dark-destructive: "hsl(0 80% 62%)"
-  alen-light-background: "hsl(144 32% 95.5%)"
-  alen-light-foreground: "hsl(170 38% 8%)"
-  alen-light-card: "hsl(144 26% 92%)"
-  alen-light-muted: "hsl(144 18% 88%)"
-  alen-light-muted-foreground: "hsl(166 16% 33%)"
-  alen-light-accent: "hsl(158 90% 24%)"
-  alen-light-border: "hsl(146 18% 80%)"
-  alen-light-destructive: "hsl(0 72% 48%)"
-  ban-light-background: "hsl(40 38% 90%)"
-  ban-light-foreground: "hsl(350 35% 7%)"
-  ban-light-card: "hsl(40 30% 86%)"
-  ban-light-muted: "hsl(40 20% 82%)"
-  ban-light-muted-foreground: "hsl(20 12% 32%)"
-  ban-light-accent: "hsl(356 82% 37%)"
-  ban-light-signal: "hsl(28 92% 34%)"
-  ban-light-border: "hsl(36 20% 70%)"
-  ban-light-destructive: "hsl(20 90% 36%)"
-  ban-light-redact: "hsl(350 35% 7%)"
-  ban-dark-background: "hsl(352 26% 3.8%)"
-  ban-dark-foreground: "hsl(36 30% 85%)"
-  ban-dark-card: "hsl(352 22% 6.4%)"
-  ban-dark-muted: "hsl(352 14% 10%)"
-  ban-dark-muted-foreground: "hsl(24 10% 56%)"
-  ban-dark-accent: "hsl(356 88% 57%)"
-  ban-dark-signal: "hsl(42 94% 58%)"
-  ban-dark-border: "hsl(352 14% 14.5%)"
-  ban-dark-destructive: "hsl(24 92% 56%)"
-  ban-dark-redact: "hsl(356 74% 30%)"
+    alen-dark-background: 'hsl(150 14% 5%)'
+    alen-dark-foreground: 'hsl(140 14% 90%)'
+    alen-dark-card: 'hsl(150 12% 8%)'
+    alen-dark-muted: 'hsl(150 9% 12%)'
+    alen-dark-muted-foreground: 'hsl(145 8% 61%)'
+    alen-dark-accent: 'hsl(144 72% 60%)'
+    alen-dark-border: 'hsl(150 10% 16%)'
+    alen-dark-destructive: 'hsl(0 76% 62%)'
+    alen-light-background: 'hsl(90 16% 95%)'
+    alen-light-foreground: 'hsl(160 24% 9%)'
+    alen-light-card: 'hsl(90 14% 91%)'
+    alen-light-muted: 'hsl(90 10% 87%)'
+    alen-light-muted-foreground: 'hsl(155 8% 33%)'
+    alen-light-accent: 'hsl(150 80% 26%)'
+    alen-light-border: 'hsl(90 10% 80%)'
+    alen-light-destructive: 'hsl(0 72% 46%)'
+    ban-light-background: 'hsl(30 3% 83%)'
+    ban-light-foreground: 'hsl(0 0% 8%)'
+    ban-light-card: 'hsl(30 3% 79%)'
+    ban-light-muted: 'hsl(30 3% 76%)'
+    ban-light-muted-foreground: 'hsl(0 0% 30%)'
+    ban-light-accent: 'hsl(356 80% 40%)'
+    ban-light-signal: 'hsl(32 92% 31%)'
+    ban-light-border: 'hsl(0 0% 66%)'
+    ban-light-paper: 'hsl(46 38% 96%)'
+    ban-light-ink: 'hsl(20 10% 9%)'
+    ban-dark-background: 'hsl(0 0% 7%)'
+    ban-dark-foreground: 'hsl(40 12% 88%)'
+    ban-dark-card: 'hsl(0 0% 10%)'
+    ban-dark-muted: 'hsl(0 0% 13%)'
+    ban-dark-muted-foreground: 'hsl(0 0% 62%)'
+    ban-dark-accent: 'hsl(356 86% 60%)'
+    ban-dark-signal: 'hsl(40 95% 56%)'
+    ban-dark-border: 'hsl(0 0% 19%)'
+    ban-dark-paper: 'hsl(42 26% 87%)'
+    ban-dark-ink: 'hsl(20 10% 9%)'
 typography:
-  display:
-    fontFamily: "Bricolage Grotesque, system-ui, sans-serif"
-    fontSize: "5.25rem"
-    fontWeight: 720
-    lineHeight: 1.02
-    letterSpacing: "-0.028em"
-    fontVariation: "'wdth' 88"
-  headline:
-    fontFamily: "Bricolage Grotesque, system-ui, sans-serif"
-    fontSize: "3rem"
-    fontWeight: 720
-    lineHeight: 1.02
-    letterSpacing: "-0.028em"
-    fontVariation: "'wdth' 88"
-  title:
-    fontFamily: "Bricolage Grotesque, system-ui, sans-serif"
-    fontSize: "1.25rem"
-    fontWeight: 720
-    lineHeight: 1.02
-    letterSpacing: "-0.028em"
-    fontVariation: "'wdth' 88"
-  body:
-    fontFamily: "Bricolage Grotesque, system-ui, sans-serif"
-    fontSize: "1rem"
-    fontWeight: 400
-    lineHeight: 1.7
-  label:
-    fontFamily: "Bricolage Grotesque, system-ui, sans-serif"
-    fontSize: "0.7rem"
-    fontWeight: 600
-    letterSpacing: "0.16em"
-  data:
-    fontFamily: "JetBrains Mono, ui-monospace, monospace"
-    fontSize: "0.7rem"
-    letterSpacing: "0.02em"
-  nav:
-    fontFamily: "Bricolage Grotesque, system-ui, sans-serif"
-    fontSize: "0.82rem"
-    fontWeight: 500
-  ban-label:
-    fontFamily: "Libre Caslon Text, Georgia, serif"
-    fontSize: "0.76rem"
-    letterSpacing: "0.01em"
-  signature:
-    fontFamily: "Better Signature, cursive"
-    fontSize: "3.75rem"
-    fontWeight: 400
-  ban-display:
-    fontFamily: "Grenze Gotisch, Times New Roman, serif"
-    fontSize: "3.75rem"
-    fontWeight: 600
-    lineHeight: 1
-    letterSpacing: "0"
-  ban-body:
-    fontFamily: "Libre Caslon Text, Georgia, serif"
-    fontSize: "1rem"
-    fontWeight: 400
-    lineHeight: 1.7
+    display:
+        fontFamily: 'Unbounded'
+        fontWeight: 600
+        letterSpacing: '-0.03em'
+        lineHeight: 1.04
+    body:
+        fontFamily: 'Atkinson Hyperlegible Next'
+        fontSize: '1rem'
+        lineHeight: 1.6
+    data:
+        fontFamily: 'Martian Mono'
+        fontStretch: '75%'
+        fontSize: '0.75rem'
+    ban-display:
+        fontFamily: 'Archivo'
+        fontWeight: 850
+        fontStretch: '62%'
+    ban-body:
+        fontFamily: 'Archivo'
 rounded:
-  sm: "0.25rem"
-  md: "0.4375rem"
-  lg: "0.625rem"
-  xl: "1rem"
-  2xl: "1.5rem"
-  full: "9999px"
-spacing:
-  gutter: "1rem"
-  row: "0.875rem"
-  header-gap: "2.5rem"
-  section-gap: "5rem"
-  navbar: "5rem"
+    alen: '0.25rem'
+    ban: '0'
 components:
-  nav-capsule:
-    backgroundColor: "{colors.alen-dark-card}"
-    textColor: "{colors.alen-dark-muted-foreground}"
-    rounded: "{rounded.full}"
-    padding: "0.25rem 0.375rem"
-  section-label:
-    textColor: "{colors.alen-dark-muted-foreground}"
-    typography: "{typography.label}"
-  membrane-card:
-    backgroundColor: "{colors.alen-dark-card}"
-    textColor: "{colors.alen-dark-foreground}"
-    rounded: "{rounded.xl}"
-    padding: "0.875rem"
-  text-link:
-    textColor: "{colors.alen-dark-foreground}"
-  text-link-hover:
-    textColor: "{colors.alen-dark-accent}"
-  button-bordered:
-    textColor: "{colors.alen-dark-muted-foreground}"
-    typography: "{typography.data}"
-    rounded: "{rounded.sm}"
-    padding: "0.625rem 1rem"
-  button-bordered-hover:
-    textColor: "{colors.alen-dark-accent}"
-  button-bordered-accent:
-    textColor: "{colors.alen-dark-accent}"
-    typography: "{typography.data}"
-    rounded: "{rounded.sm}"
-    padding: "0.625rem 1rem"
-  keycap:
-    textColor: "{colors.alen-dark-muted-foreground}"
-    typography: "{typography.data}"
-    rounded: "{rounded.md}"
-    size: "1.35rem"
-  ban-stamp:
-    textColor: "{colors.ban-light-accent}"
-    padding: "0.6em 0.85em 0.5em"
-  page-header-title:
-    textColor: "{colors.alen-dark-foreground}"
-    typography: "{typography.headline}"
+    nav:
+        backgroundColor: '{colors.alen-dark-background}'
+        height: '3.25rem'
+    section-heading:
+        typography: '{typography.display}'
+        fontSize: '1.0625rem'
+    original:
+        textColor: '{colors.alen-dark-muted-foreground}'
+        litColor: '{colors.alen-dark-accent}'
+        glyphSize: '0.78rem'
+    row:
+        borderColor: '{colors.alen-dark-border}'
+    ban-sheet:
+        backgroundColor: '{colors.ban-light-paper}'
+        textColor: '{colors.ban-light-ink}'
 ---
 
 # Design System: alen.is
 
 ## Overview
 
-**Creative North Star: "Bioluminescent"**
+**Creative north star: "The original."**
 
-Two people share this site, and each has his own world. Alen is the default. His pages sit in deep blue-green water. The green is alive: it is light coming out of things, not ink printed on a screen. There is fine grain over the water, two faint lights in it (one from the surface, one from below), and plankton that drift on a canvas and light up near the pointer. There are no lines and no grid behind the page. He has one green and no second hue.
+Alen says he is a person and is plainly an alien. So every page on his site is
+a translation, and what he wrote first, in his own script, is printed beside
+the English. That is the whole idea, and it is visible on a settled page with
+nothing moving: a flat, sharp, nearly empty page with a column of small drawn
+glyphs hanging in the margin, and one matte saucer.
 
-Ban is behind `/ban` or `?as=ban`. His north star is a charge sheet, printed, stamped and pinned up: a Victorian police notice more than a horror poster. Flat paper, black ink, oxblood red. Nothing glows, there is no saucer and no plankton. His corners are square and his rules are solid.
+This replaced the "bioluminescent" look of November 2026 (plankton, radial
+lights, glow, Bricolage Grotesque), which Alen rejected on 5 December 2026 as
+"soulless" and "generic and sloppy". What he missed from the older site was
+that it was minimal but had things going on. The lesson taken from that: the
+personality has to be there **at rest**, in the structure of the page, not in
+an entrance animation or an ambient layer.
 
-Both worlds use the same role names, so a component names a role and gets the right look for whoever is in. Each person has a light and a dark palette, which makes four. All of them are in the first block of `src/app/globals.css`. Dark is the default theme.
+**Ban**, the second person, did not build a site. He pasted his over Alen's
+and is proud of it. His pages are Alen's same layouts with the colour let out,
+and on top of them what he stuck on: sheets of paper, label tape, a line of
+marker, one burst of spray paint and a wheel clamp on the saucer.
 
-Confirmed by Alen on 22 November 2026: his side should read as alien, not as a terminal or the Matrix. A cleaner, more minimal restyle was built and reverted on 14 November 2026 because it "takes away the soul". A glossy saucer was rejected as "too shiny".
+Three rules explain most decisions:
 
-**Key Characteristics:**
-- One green for Alen, used as light: halos, lit rims, the cell mark, plankton.
-- One saucer, drawn flat and matte, that lives on the home page and does the page change.
-- One typeface for headings and reading text. Monospace only for data.
-- Soft edges for Alen, square edges for Ban, both from one `--radius` token.
-- One entrance per page. Only live or living things loop.
-- The facts are the same for both people. Only the telling and the look change.
+1. **Alien at rest.** If a screenshot of a page with nothing moving does not
+   show who made it, the page is not done.
+2. **One of each.** One green. One saucer. One script. One surprise per page.
+3. **Flat.** Nothing glows, nothing is blurred, nothing floats that is not
+   actually floating (a dialog, a menu, a toast).
 
 ## Colors
 
-Four palettes with the same roles. Values are the HSL triplets in `src/app/globals.css`, written here as `hsl(...)`.
+Four palettes, same role names, all in the first block of
+`src/app/globals.css`. Components name a role and never a colour.
 
-### Primary
-- **Living green** (`alen-dark-accent`, `alen-light-accent`): Alen's only colour. Link text on hover, the cell mark, the nav underline, the saucer's outline and lights, plankton, focus rings. In the light palette it is dark enough to read as text.
-- **Oxblood and arterial red** (`ban-light-accent`, `ban-dark-accent`): Ban's colour. His stamp, the pen stroke through "Alen", the strike-through on titles, the active nav item.
+### Alen
 
-### Secondary
-- **Gaslight amber** (`ban-light-signal`, `ban-dark-signal`): Ban only. It marks things happening right now: the dot on the current job, a track that is playing. Alen has no second colour. His `--signal` resolves to his accent.
+- **Ground**: near-black with a little green in it (dark), pale grey-green
+  (light). Neutrals are tinted toward the accent, never pure grey.
+- **Accent**: one green, hue about 144 to 150. Bright in the dark
+  (`144 72% 60%`), deep enough to be text on the light ground (`150 80% 26%`).
+- **Signal** (`--signal`): things happening right now (the current job, a track
+  that is playing). For Alen it is the accent.
+- **His script** (`--orig-rest`, `--orig-read`, `--orig-lit`): muted and faint
+  before it is read, a little stronger after, the accent while it is beside
+  what is being read.
 
-### Neutral
-- **Background** (`*-background`): the page. Deep water for Alen in the dark, pale water at noon in the light. Cheap paper for Ban, dried-blood black in the dark.
-- **Foreground** (`*-foreground`): body text and headings. Reading text often sits at 80 to 85 percent of it.
-- **Card** (`*-card`): the fill of anything that floats or holds content, at 72 percent opacity inside a membrane. Also the saucer's hull.
-- **Muted** (`*-muted`): skeletons, bar tracks, image placeholders.
-- **Muted foreground** (`*-muted-foreground`): labels, dates, descriptions, resting nav links.
-- **Border** (`*-border`): row dividers, the keycap, bordered buttons.
-- **Destructive** (`*-destructive`): real status only, such as broken gear or the "no" answer on `/cool`.
-- **Redact** (`ban-light-redact`, `ban-dark-redact`): what Ban's redaction bars are made of. Ink in the light. Red in the dark, because bone bars would flash a dark page white.
+### Ban
 
-### Named Rules
-**The one green rule.** Alen has one green and no second hue. A pink accent was tried and removed on 11 November 2026. If something needs to stand out, it gets more light, not another colour.
+- **Ground**: Alen's page with the colour gone. Concrete grey (light), toner
+  black (dark). No hue.
+- **Accent**: red (`356`). **Signal**: hazard amber, only on things that warn
+  or are live: the clamp, the ticket, the current job.
+- **Paper** (`--paper`, `--ink`, `--paper-back`, and in `styles/ban.css`
+  `--paper-accent`, `--paper-line`, `--signal-fill`): what he pasted on. Paper
+  is the only warm thing on his page.
+- **Under** (`--under-bg`, `--under-accent`): Alen's colours, shown only under
+  a peeled corner.
 
-**The signal rule.** Use `--signal` (`text-signal`, `bg-signal`, `border-signal`) for live state and nothing else. It is the accent for Alen and amber for Ban.
+### Named rules
 
-**The light, not ink rule.** Alen's green shows up as glow, a lit edge or a small lit shape. It is not used for rules, grids or printed lines behind the page.
+- **One green.** Alen has one hue. No yellow, orange, blue, brand colours or
+  rainbow states, including in data (languages on `/coding`, tech on
+  `/building`, streaks on `/listening` are all the one green or no colour).
+  Pictures are pictures: a game cover, the flag on `/bi` and the cat keep
+  their own colours.
+- **Green means his, or live.** Links, his script under the lamp, the saucer,
+  the active nav item, a playing track.
+- **Never red on green** at full strength, except inside a peel.
+- **State is never colour alone.** Earned or not, live or not, in use or not:
+  say it in a word or a mark as well.
+- Body text is at least 4.5:1 in all four palettes.
 
 ## Typography
 
-**Display Font:** Bricolage Grotesque (with system-ui, sans-serif)
-**Body Font:** Bricolage Grotesque (with system-ui, sans-serif)
-**Label/Mono Font:** JetBrains Mono (with ui-monospace, monospace), for data only
-**Signature Font:** Better Signature (`public/fonts/`), for the handwritten name under the about text and nothing else
+| Role    | Alen                       | Ban                      | Class                                  |
+| ------- | -------------------------- | ------------------------ | -------------------------------------- |
+| Display | Unbounded 600              | Archivo 850 at 62% width | `text-display`, `font-display`         |
+| Reading | Atkinson Hyperlegible Next | Archivo                  | `font-mono-ui` (the body default)      |
+| Data    | Martian Mono at 75% width  | Archivo                  | `mono-label`, `font-data`, `font-mono` |
 
-**Character:** One variable family does headings and reading text. Headings sit narrow (width 88) and heavy (weight 720) with tight tracking (-0.028em), which is where the face looks least like anyone else's. Ban swaps the lot: Grenze Gotisch blackletter for an `h1`, Libre Caslon Text for everything else, and the root size goes up to 106.25% because a serif reads smaller.
+Fonts are loaded in `src/app/layout.tsx`; classes read `--font-display`,
+`--font-ui`, `--font-data`, `--display-weight`, `--display-stretch`,
+`--data-stretch`, so one class is right for both people.
 
-Classes read `--font-display`, `--font-ui` and `--font-data`, never a font directly, so the type changes hands when the person does. The Tailwind names are `font-display`, `font-mono-ui` (the reading face; the name is from when Alen's was a monospace) and `font-data`.
-
-### Hierarchy
-- **Display** (720, 3.75rem on a phone, 4.5rem from `sm`, 5.25rem from `lg`, line height 1.02): the home page `h1` only.
-- **Headline** (720, 2.25rem, 3rem from `md`, line height 1.02): the title in the shared page header. Ban's is one step larger (3rem, 3.75rem from `md`).
-- **Title** (720, 1.125rem to 1.25rem): names inside a page, such as a featured project. Uses `.text-display`.
-- **Body** (400, 1rem, line height 1.7, at most 64ch): reading text. The hero sentence is 1.25rem with a snug line height.
-- **Label** (600, 0.7rem, 0.16em tracking, uppercase): `.section-label`, the heading of a section, with the cell mark in front.
-- **Data** (JetBrains Mono, 0.7rem, 0.02em tracking): `.mono-label`. Dates, counts, durations, keys, typed paths. For Ban it becomes italic Caslon at 0.76rem.
-
-### Named Rules
-**The data rule.** Monospace is for things that are measured or typed: dates, counts, keys, code, paths. Reading text and headings are never monospace.
-
-**The masthead rule.** In Ban's mode, blackletter is for an `h1` (or the class `masthead`). Every smaller heading that asks for the display face gets bold Caslon, because blackletter capitals stop being letters below about 30px.
+- **Unbounded is wide.** It runs about a quarter wider than an ordinary face.
+  Page titles are `2rem` to `2.5rem`, the home name tops out at `4.1rem`, and
+  every big word is checked at 390px. Long post titles step down
+  (`writing/title-size.ts`).
+- **Data is for things that are measured or typed**: dates, counts, durations,
+  keys, stacks. Never whole sentences.
+- **Sentence case or lowercase.** Alen's headings are lowercase. No small
+  uppercase letter-spaced labels above headings. The one exception is Ban's
+  label tape, because that is what label tape looks like.
+- Reading text is 16 to 18px at about 1.6; lines stay under about 65
+  characters (posts are held to 34rem).
 
 ## Layout
 
-One centred column. Content pages use a 48rem column (`max-w-3xl`) with a 1rem gutter. Post pages use a narrower 42rem column (`max-w-2xl`). The page starts 5rem down to clear the fixed nav (`--navbar-height`).
+- One column, `max-w-3xl` (48rem), centred, 16px gutters. The nav, the home
+  page and every content page share its edges.
+- **The margin belongs to the script.** A column with `orig-col` gets his
+  original hung outside it on the right from 1180px (`orig-col-wide` for a
+  wider column, from 1500px). Below that, one line of script sits above each
+  heading and paragraph originals are left out. Because it hangs outside the
+  column, no layout has to make room for it.
+- Rows, space and alignment before boxes. A page is a header, then sections
+  separated by space, each with rows separated by one hairline. Cards are rare
+  and never nested.
+- Hairlines are solid, 1px, `border-border`. No dashed or dotted rules, no
+  ghost borders at 40% alpha.
+- Phone first. No sideways scroll anywhere; wide things (code, tables) scroll
+  inside themselves. Touch targets are 44px.
 
-A content page opens with the shared page header, then a body in the shape its content asks for: rows with a divider, a ledger with dates, a grid of covers. On the home page sections are 5rem apart and each starts with a section label. Rows have 0.875rem of padding above and below.
+Each page has its own shape, on the same column:
 
-The home hero is the one composed layout. From `md` up the saucer sits at the top right, the hero is as tall as the ship and its beam (25rem, 26rem from `lg`), the text takes 58% of the width, and the five contact links hang in the beam in one column. On a phone the ship hangs above the name and the links run in a row under the text. Ban's hero has no ship: his links are a row at every size.
+| Page         | Shape                                                                                         |
+| ------------ | --------------------------------------------------------------------------------------------- |
+| `/`          | name left, saucer right with the links in its beam; about, listening, recent writing, contact |
+| `/working`   | dated ledger: when on the left, what on the right (kept as it was)                            |
+| `/building`  | featured projects as full-width plates, everything else as a dense index                      |
+| `/playing`   | a shelf: what he is playing now as one large cover, then walls of covers                      |
+| `/using`     | the desk photo as a plate, then gear as a two-column glossary                                 |
+| `/writing`   | the newest post leads, earlier ones as rows under a year rule                                 |
+| a post       | a reading page: title, standfirst, 34rem measure, each `h2` with its original                 |
+| `/listening` | what is playing as an epigraph, then artists, tracks, recent plays                            |
+| toy pages    | the claim in display type, one small line, his script, one control                            |
 
-Breakpoints are Tailwind's defaults (640px, 768px, 1024px). `hover:` styles only apply where there is a real hover (`future.hoverOnlyWhenSupported` in `tailwind.config.ts`), so a tap never leaves a row stuck in its hover colour.
+## Elevation and depth
 
-## Elevation & Depth
-
-Alen's depth is light, not lift. The page has two fixed layers behind it: two faint radial lights in the accent (6.5% from the top, 4% from below) and static grain at 5% opacity. Things that float get a membrane: a faint ring of the accent on the inside and one soft shadow underneath. Things that are alive get a glow.
-
-Ban's page is flat. His glow tokens are `none`, his membrane has no shadow, and the lights behind the page are off. He keeps the same faint grain. The one shadow he has is the drop shadow under the command bar.
-
-### Shadow Vocabulary
-- **Membrane** (`box-shadow: inset 0 0 0 1px var(--membrane-ring), var(--membrane-shadow)`): the edge of the nav capsule and of cards. The ring is the accent at 14% in the dark and 20% in the light. For Ban the ring is ink at 32% and the shadow is none.
-- **Glow** (`--glow-accent`): the nav underline, the word "alien", the scrollbar thumb on hover.
-- **Strong glow** (`--glow-accent-strong`): `.glow-text` in the dark, used on toy page headings and the active command bar row.
-- **Ship glow** (`drop-shadow(0 0 16px hsl(var(--accent) / 0.42))`): around the saucer.
-- **Cell glow** (`0 0 8px hsl(var(--accent) / 0.4)`): around the cell mark.
-
-### Named Rules
-**The nothing glows on paper rule.** Ban gets no glow and no soft shadow. If an edge needs to show on his page, rule it in ink.
+There is none on the page. Things that really float (dialog, command bar,
+tooltip, toast) get a solid surface, a 1px border and at most one plain
+shadow. No backdrop blur, no glow, no drop shadow on flat things.
 
 ## Shapes
 
-Alen's edges are soft and Ban's are square, and one token decides it. `--radius` is 0.625rem for Alen and 0 for Ban. Every Tailwind radius is a multiple of it (`sm` 0.4, `md` 0.7, `lg` 1, `xl` 1.6, `2xl` 2.4), so Ban is square at every size without an override. The two exceptions are `rounded-full` and the fixed `rounded`, which need `ban:rounded-none` or the override in `globals.css`.
-
-The nav is a full capsule. Cards use `xl`. Small bordered buttons and bar tracks use `sm`. Dots that mark live state are round for Alen and square for Ban.
-
-Row dividers are written `border-dashed` in markup. CSS turns them into dots for Alen, like something left a trail, and into a solid rule for Ban.
-
-Alen's recurring shape is the cell: a ring with a nucleus. It is his mark on section labels, it is the base of his script, and the saucer's dome and pilot repeat it. Ban's recurring shapes are the rule and the bar: a masthead rule, a strike-through, a redaction bar.
+- Alen: `--radius: 0.25rem`. `rounded-sm` on controls and pictures. Round is
+  for things that are round (the pilot in the saucer, a live dot).
+- Ban: square. `--radius: 0`, and `rounded` is squared for him in
+  `styles/ban.css`. His paper is torn, not rounded.
 
 ## Components
 
-### Navigation
-A fixed capsule at the top centre with a membrane edge and a backdrop blur. It holds three links (home, experience, projects), the theme toggle, and a keycap that opens the command bar. On other pages it shows a breadcrumb with a `/` in the accent between parts. The current page has a 1.5px underline in the accent with a glow, shared between links so it slides to the new one. For Ban the capsule is a ruled box, the underline is a 1px line with no glow, and an `alen` button appears that switches back.
+### Navigation (`src/app/ClientLayout.tsx`)
 
-Nothing in the nav moves unless the visitor did something. After scrolling 50px it drops to the home link and the current page and gains a scroll-to-top arrow. Layout moves use one spring (stiffness 500, damping 35).
+A fixed matte bar, the ground colour, with a hairline under it. Top-level
+pages show `alen.is`, `exp`, `projects` with a green rule under the current
+one; deeper pages show a breadcrumb. Home is always in view; on a phone the
+pages in between fold into `…` and the current page ends in an ellipsis if it
+has to. On the right: back to top (only after scrolling), the theme as a word,
+the `/` key for the command bar. Nothing in it moves unless the visitor did
+something. For Ban the names sit on strips of red label tape and there is a
+grey `alen` tag to switch back.
 
-### Page header
-`src/components/ui/page-header.tsx`, on every content page. The title comes first. A small line in the muted colour follows it on the same line and drops under it when there is no room. One sentence goes under, and an optional action sits on the right. Alen's title arrives in his script and turns into English. For Ban the title is his name for the page, the small line holds Alen's title struck out in lower case, and a masthead rule sits over the lot.
+### The original (`src/components/ui/alien-script.tsx`, `src/styles/original.css`)
 
-### Section label and the cell mark
-`.section-label` is a small uppercase label that heads a section. For Alen a cell is drawn in front of it in CSS (`.section-label::before`): a 0.56rem ring with a nucleus, lit from inside. `.cell-mark` is the same shape for use in running text. For Ban the mark is `§` and the label is tracked wider (0.24em).
+His script is 16 drawn glyphs, shipped once as an SVG sprite (`AlienSprite` in
+the root layout) and drawn with `<use>`.
 
-### Membrane
-`.membrane` is the edge of the nav capsule and of cards such as the listening card on the home page. Card fill at 72% opacity, an inset ring, one shadow. For Ban it is a ruled ink box on a near-solid page fill.
+```tsx
+<section className="has-orig">
+    <Original text={paragraph} />      {/* first child of .has-orig */}
+    <p>{paragraph}</p>
+</section>
 
-### Rows
-Lists are rows with a dotted divider (solid for Ban). The row title changes to the accent on hover and nothing else moves. Dates and counts on a row are `.mono-label`.
+<SectionHeading alen="about" ban="The accused" />
+```
 
-### Links
-- **Inline link** (`src/components/ui/link-button.tsx`): medium weight, a 1px underline in the accent at 40%. On hover the text and underline go full accent.
-- **Plain link**: muted or foreground text that changes to the accent on hover, 150ms.
-- **External mark** (`src/components/ui/external-mark.tsx`): a link that leaves the site carries a drawn arrow the size of the text. It is never a typed arrow, because a typed one changes shape with the font.
-- Icons in one row come from one family. The home page's five links are all Tabler outlines.
+- `<Original text kind="p|h|title" />` must be the first child of an element
+  with `has-orig`, inside a column with `orig-col`. `p` is three lines, margin
+  only. `h` is one line above a heading on narrow screens. `title` is the home
+  page's name: always above, always lit.
+- `<SectionHeading>` is a heading with its original. Pass `bare` when the
+  heading sits in a flex row and put `has-orig` and the `<Original>` on the row.
+- `<PageHeader>` and `<EmptyState>` carry their own.
+- The glyphs are a stable hash of the text. They are decoration
+  (`aria-hidden`) and never the only carrier of meaning.
+- Use it on the main blocks of a page: each section heading, the main
+  paragraphs, each big row. Not on every small thing.
+- On arrival the script writes itself in, a glyph at a time, in about a third
+  of a second. The English is already there.
 
-### Buttons
-The bordered button on the toy pages: `.mono-label` text, 0.625rem by 1rem of padding, a 1px border at 60% of the border colour, the `sm` radius. Hover turns the text to the accent and the border to the accent at 50%. The accent version starts with accent text and an accent border at 40% and fills with the accent at 10% on hover. Pressing scales it to 0.97.
+### The reading lamp (`src/components/ui/reading-lamp.tsx`)
 
-### Keycap
-The command bar's trigger is drawn as the key you press: a 1.35rem square `kbd` with a 1px border, the `md` radius and a `/` in the data face.
+Whatever block is in the middle band of the screen has its original lit in the
+accent; blocks already passed stay a little brighter than ones not read yet.
+It answers scrolling, so it works on a phone, and only a colour changes. It
+does not light for Ban: under him Alen's writing is just grey.
 
-### Command bar
-`src/components/ui/command-bar.tsx`, opened with `/` or Ctrl+K. A membrane panel (radius 1.6 times `--radius`, square for Ban) with a soft accent glow behind it. The fixed prefix `alen.is/`, the query and the results are in the data face. The active row has the accent at 10% behind it and a small accent dot in front. Alen's sentence preview starts with the cell mark. It opens in 160ms and closes in 100ms without moving.
+### Page header (`src/components/ui/page-header.tsx`)
 
-### The saucer
-One character with one drawing: `SaucerShip` in `src/components/ui/saucer.tsx`. An outlined hull filled with the card colour, a tinted dome, a pilot, five lights and a soft glow. Flat and matte. The outlines do not scale, so they are the same weight at any size. The small `Saucer` in the same file is its silhouette, for icon sizes (the beam-up button, the empty state).
+Title in the display face, a small plain line after it on the same baseline,
+one sentence under it, an optional action on the right, and its original.
+Props: `eyebrow`, `title`, `banTitle`, `titleExtra`, `children`, `aside`.
 
-It is parked in the home hero with its beam on and the contact links hanging in the beam (`src/components/ui/hero-saucer.tsx`). It bobs 6px over 7 seconds and four motes drift up the sides of the beam. When "person" turns into "alien" a light comes up behind it and the beam brightens.
+### Rows, plates, covers
 
-On the home page that same ship does the page change: it lifts off from its spot, and on the way back it lands on it (`ufoFromHero`, `ufoToHero`, `body.ufo-hero-away` in `src/components/ui/ufo-abduction.tsx`). On other pages the ship arrives from off screen. The page change is 340ms out and 440ms back.
+- **Row**: content between two hairlines. The whole row is the link when it
+  goes somewhere; hover and focus turn its name to the accent and nothing
+  else moves.
+- **Plate** (`/building`, `/using`): a full-width block with a display-face
+  name, plain sentences, a line of data, and clear links.
+- **Cover** (`/playing`, `/listening`): a flat picture with a 1px border and
+  small radius. A missing picture falls back to the name set in type on a flat
+  tile (or the first letters in his script on `/listening`).
 
-**The one saucer rule.** There is one saucer and one drawing of it. It is flat and matte, never glossy, and there is never a second design. A glassy version was rejected by Alen: "too shiny", "looks out of place", and it "doesn't feel right that other UFO is taking this UFO".
+### Links and buttons
 
-### His script and Translate
-Sixteen glyphs drawn from a ring, half a ring, a nucleus and a stem (`src/components/ui/alien-script.tsx`). `Translate` (`src/components/ui/translate.tsx`, CSS only, `.xl-*` rules) makes a heading arrive in the script and turn into English word by word, left to right, once. The English is the real text from the start. It is used for the home `h1` and every page header title. On the home page "person" swaps to "alien" on hover or tap, through a blur with a flash of the script (`src/components/ui/glitch-word.tsx`, `.person-word`). His name is also signed in the script under the handwritten signature.
+- A link in running text is the words ruled under in the accent
+  (`LinkButton`). The rule is always there, so a link does not depend on
+  colour or hover to be found.
+- Buttons are flat with a 1px border; the primary one is filled with the
+  accent. Hover, focus-visible, active and disabled are all drawn. A button
+  says what it does.
+- External links carry a small drawn arrow (`ExternalMark`).
 
-### Plankton
-`Plankton` in `src/components/ui/alien-ambience.tsx`. Between 22 and 64 motes drift slowly upward on one canvas. Motes within 150px of the pointer light up and fade over about 900ms. Nothing follows the pointer. The loop stops after 30 idle seconds and on a hidden tab. Alen only.
+### Command bar (`src/components/ui/command-bar.tsx`)
 
-### Image reveal
-`src/components/ui/beam-image.tsx`, once per image. Alen: the picture is beamed down behind a soft edge with one line of light riding it, 650ms. Ban: a bar is pulled off it sideways, 460ms.
+Opened with `/`. A flat ruled panel on a flat scrim, headed "alen is …" in the
+display face. Rows are plain, the active one marked by an accent edge. Key
+hints are drawn as keys. It is not a terminal: no prompt characters.
 
-### Empty state
-`src/components/ui/empty-state.tsx`. Alen: the small saucer hovers over the spot with a beam, above one line in the data face. Ban: a blank ruled line, the way an empty entry is left on a form.
+### The saucer (`src/components/ui/saucer.tsx`, `hero-saucer.tsx`, `styles/hero.css`)
 
-### Ban's masthead, pen stroke and stamp (provisional)
-Alen has not seen these three yet, and the stamp's words are the builder's.
-- **Masthead rule**: a 3px rule over a 1px rule above the title on every page (`.hero::before`, `.page-header::before`).
-- **Pen stroke**: on the home page "Alen" is crossed out with a drawn stroke in his red, heavier where it starts, drawn across in 280ms (`.struck-drawn`). Smaller titles get the tidy line-through (`.struck`).
-- **Stamp**: a rubber stamp reading "Not sorry" comes down on the corner of the home masthead (`src/components/ui/ban-stamp.tsx`, `.ban-stamp`). Double border, uppercase, rotated 8 degrees, rough edges and patchy ink from an SVG filter. It lands in 140ms and stops dead.
+One saucer, one drawing, flat and matte: a dome with the pilot in it (a cell:
+a ring with a nucleus), a lens hull, five pill lights, an emitter. Stroke and
+flat fills only. It appears small in the nav, large on the home page with the
+contact links standing in its beam (two flat cones), and it is what carries a
+page away on a page change. Do not draw a second saucer.
 
-His page change is redaction bars drawn across the page and pulled off the new one (290ms on, 420ms off). Changing person is a hard diagonal cut across the page (620ms).
+- **"person"**: the word on the home page (`glitch-word.tsx`). Pointing at it,
+  focusing it or tapping it steps it through two frames of his script into
+  "alien", and the ship leans toward the word while it shows.
+- **`clamped`**: the same ship after Ban got to it. Grey, lights out, an amber
+  wheel clamp on the rim and a ticket: "Parked in my spot."
 
-### Motion grammar
-- Things arrive on `--ease-out` and move on screen on `--ease-in-out`. Tailwind's `ease-out` and `ease-in-out` classes map to them.
-- One entrance per page: the page fade (320ms, 8px) on a direct load, or the saucer's beam or Ban's redaction after a navigation in the site. Streamed sections resolve with `StreamFade` (300ms).
-- Only live or living things loop: the ship's bob, the motes, the plankton, the equalizer while a track plays, the beacon on the current job.
-- Nothing types itself in and nothing has a blinking cursor, the toy pages included. A small line that turns up after the page has (a status on `/alien`, the late caption on `/bi`, the current page's name in the nav) surfaces out of a blur in 260ms (`.surface-in`, `.crumb-in`), or arrives in his script through `Translate`.
-- Press feedback is a `scale` between 0.94 and 0.99: smaller targets shrink more.
-- Reduced motion collapses everything to its end state. The plankton draw one still frame.
+### Image reveal (`src/components/ui/beam-image.tsx`, `styles/image-reveal.css`)
+
+A picture waits as a flat tile. When it has loaded, a sheet the colour of the
+tile with one line of his glyphs on its edge slides off it, once, in under
+half a second. Cached pictures and reduced motion skip it, and a picture is
+never left hidden if the script does not run. Ban's version pulls a bar off
+sideways.
+
+### Empty and error states (`src/components/ui/empty-state.tsx`)
+
+One line of his script, then plain words, left-aligned, no box and no icon.
+An empty state says what will be there. An error says what happened and what
+still works ("github isn't answering right now. the profile link above still
+works.").
+
+### Ban's paste-up (`src/styles/ban.css`, `ban-sheet.tsx`, `ban-marks.tsx`)
+
+- **Sheet** (`<BanSheet seed under corner>`): an opaque sheet of paper with
+  torn top and bottom edges and a slight lean, different for every `seed` and
+  the same on every render. Used for every page header, and for "about" and
+  "contact" on his home page.
+- **Peel**: each sheet has a dog-eared corner that is a real button ("See what
+  Alen had here"). Hover, focus or a tap folds it back to show Alen's word for
+  the thing, in his green and his type. It is never the only way to read
+  anything.
+- **Tape**: his nav names on red embossed label tape.
+- **Spray** (`<Sprayed>`): "Alen" sprayed out, once, on the home page.
+- **Marker** (`<Marker>`): a hand-drawn line under a sentence Ban added. Never
+  under a fact (a name, a date, a number, a link). Once or twice a page.
+- **Tear-off tabs**: his contact section is a flyer whose foot is cut into
+  tabs, one link each, one already taken.
+- **Strength**: medium. On an inner page the takeover is the taped nav and the
+  header sheet. The content rows stay Alen's layout in grey and fully
+  readable: a recruiter can still read `/working` in twenty seconds as Ban.
+
+### Motion
+
+- Text renders at once. No staggered entrances, no fade-up on scroll, no hover
+  lift.
+- Motion answers something the visitor did, lasts 120 to 250ms, and moves
+  only `transform` and `opacity`. Curves are `--ease-out` and `--ease-in-out`.
+- The things that move by themselves: the script writing itself in on
+  arrival, the saucer hovering on the home page, and a live signal (the
+  current job's dot, the bars beside a playing track).
+- **Page change, Alen**: the saucer comes down, takes the page up its beam and
+  sets the next one down (`ufo-abduction.tsx`, `styles/abduction.css`).
+- **Page change, Ban**: one rip. A torn paper edge crosses the screen between
+  the old page and the new one in about 170ms.
+- **Changing person**: the new person's page is cut in across the old one on a
+  diagonal (`switchPersona`).
+- `prefers-reduced-motion` turns all of it into instant changes.
 
 ## Do's and Don'ts
 
-### Do:
-- **Do** name a role (`bg-card`, `text-accent`, `border-border`) and let the palette decide the value. Write a new green as `hsl(var(--accent) / …)`.
-- **Do** use `.membrane` for the edge of anything that floats or holds content.
-- **Do** write dividers as `border-dashed` so they come out dotted for Alen and solid for Ban.
-- **Do** build radius from the Tailwind scale so Ban stays square. Add `ban:rounded-none` to `rounded-full` and `rounded`.
-- **Do** put dates, counts, keys and paths in `font-data` or `.mono-label`.
-- **Do** use `Translate` for a page's title and `PageHeader` for its header.
-- **Do** mark a link that leaves the site with `ExternalMark`.
-- **Do** keep icons in one row from one family.
-- **Do** give every data view a loading, an empty and an error state, and keep the visible focus ring (1px, 2px offset).
+### Do
 
-### Don't:
-- **Don't** add a second hue to Alen's side. The pink was removed.
-- **Don't** draw a grid, rules or lines behind Alen's pages.
-- **Don't** make the saucer glossy or glassy, and don't draw a second design of it. Alen's words for the glossy one: "too shiny", "looks out of place".
-- **Don't** set reading text or headings in monospace. Alen's side should not read as a terminal.
-- **Don't** give Ban a glow, a soft shadow, a saucer or plankton.
-- **Don't** move anything in the nav unless the visitor did something.
-- **Don't** add stat chips, counters or HUD readouts.
-- **Don't** type an arrow after a link.
-- **Don't** loop an animation that is not reporting something live or alive.
-- **Don't** strip the personality for a cleaner look. That was built and reverted.
+- Put his script beside the main blocks of any new page.
+- Give every new page its own shape on the shared column.
+- Say state in words. Use the data face for the numbers.
+- Check a new page as Alen and as Ban, light and dark, at 390px and 1280px.
+- Keep each area's CSS in its own file under `src/styles/` (they are imported
+  in order in `src/app/layout.tsx`); keep `globals.css` for tokens, base and
+  shared utilities.
+
+### Don't
+
+- No glow, blur panels, gradients as decoration, grain, plankton, scanlines or
+  corner brackets.
+- No terminal or HUD costume: `// labels`, `status:`, file-name captions,
+  bracketed text, meters, stat chips, counters.
+- No second hue for Alen. No second alien alphabet (the old Unicode one is
+  gone; there is only the drawn script).
+- No dashed rules. No cards inside cards. No icons in tinted squares.
+- No numbering things that are not a sequence.
+- No entrance choreography. If something needs an animation to have a
+  personality, it does not have one yet.
+- Don't mark a fact with Ban's marker, and don't hide a fact under his paper.
 
 ## Two people
 
@@ -385,7 +421,9 @@ either.
 ```tsx
 import { Persona, OnlyAlen, OnlyBan } from '@/components/persona'
 
-<p><Persona alen="Where I've worked, newest first." ban="Everyone who has paid me. They got their money's worth." /></p>
+;<p>
+    <Persona alen="Where I've worked, newest first." ban="Everyone who has paid me. They got their money's worth." />
+</p>
 ```
 
 `<Persona>` renders both versions and CSS shows one. It works in server and
@@ -401,11 +439,10 @@ client components and never flashes. Rules:
   the content is block level.
 - `ban:` and `alen:` are Tailwind variants for per-person styling on one
   element: `text-left ban:text-center`.
-- `PageHeader` takes `banTitle`. While Ban is in, his title replaces Alen's and
-  Alen's sits after it on the same line, struck out. That strike-through (class
-  `struck`) is Ban's mark, the way the cell is Alen's. Use it for titles and
-  nowhere else. On the home page the same mark is drawn by hand
-  (`struck-drawn`).
+- `PageHeader` takes `banTitle`. While Ban is in, the header becomes a sheet of
+  his paper with his title set like a poster and Alen's title small and struck
+  out above it, so the page still says what it is. The strike (class `struck`)
+  is for titles and nowhere else.
 - CMS content: `asBanExperiences`, `asBanProjects`, `asBanPersonalInfo` in
   `src/lib/ban-content.ts` lay Ban's overlay (`src/data/ban/*.json`, keyed by
   id) over Alen's rows. Ban only overrides the telling, never the facts.
@@ -414,42 +451,30 @@ client components and never flashes. Rules:
 
 ### Ban, the brief
 
-**Subject.** The same engineer with the politeness removed. Where Alen's site
-is deep water with something glowing in it, Ban's is a charge sheet: something
-printed, stamped and pinned up. The reference is a Victorian police notice
-more than a horror poster.
+**Subject.** The same engineer with the politeness removed. He did not design
+anything: he took Alen's site, drained it, and stuck his own things on top.
+The reference is a wall that has been fly-posted, not a horror poster.
 
-| | Alen | Ban |
-|---|---|---|
-| World | deep water, lit from inside | charge sheet, printed |
-| Accent | living green | oxblood on paper, arterial red in the dark |
-| Signal ("live") | the accent | gaslight amber |
-| Display type | Bricolage Grotesque, narrow and heavy | Grenze Gotisch (blackletter), `h1` only |
-| Body type | Bricolage Grotesque | Libre Caslon Text, root size up 6% |
-| Data | JetBrains Mono | italic Caslon marginalia |
-| Labels | the cell, uppercase | `§`, uppercase |
-| Rules | dotted | solid |
-| Corners | soft | square |
-| Glow | on the accent | none, nothing glows on paper |
-| Ambient | plankton, two faint lights, grain | none: a flat page with the same faint grain |
-| Home hero | the saucer, with the links in its beam | a masthead rule, a pen stroke and a stamp |
-| Page change | saucer abducts the page | the page is redacted, bars on then off |
-| Image reveal | beamed down, soft, vertical | uncensored, hard, sideways |
-| Selecting text | green highlight | solid ink, a redaction |
-| Mark | the cell | ~~strike-through~~ |
+|                 | Alen                                      | Ban                                                    |
+| --------------- | ----------------------------------------- | ------------------------------------------------------ |
+| World           | a flat page with his script in the margin | the same page, drained grey, pasted over               |
+| Accent          | one green                                 | red                                                    |
+| Signal ("live") | the accent                                | hazard amber                                           |
+| Display type    | Unbounded                                 | Archivo, condensed and heavy                           |
+| Body type       | Atkinson Hyperlegible Next                | Archivo                                                |
+| Data            | Martian Mono, condensed                   | Archivo                                                |
+| Corners         | small radius                              | square; paper is torn                                  |
+| Page header     | title with its original                   | a torn sheet, his title as a poster, Alen's struck out |
+| Nav             | words on a matte bar                      | the same bar, his names on label tape                  |
+| Home hero       | the saucer, with the links in its beam    | "Alen" sprayed out, the saucer clamped and ticketed    |
+| Contact         | a sentence with links                     | a flyer with tear-off tabs                             |
+| His script      | lights up as you read                     | grey, never lit; shows green under a peel              |
+| Page change     | saucer abducts the page                   | one fast rip                                           |
+| Image reveal    | a line of script slides off               | a bar pulled off sideways                              |
+| Mark            | the cell                                  | marker under his own boasts                            |
 
-Blackletter capitals stop being letters below about 30px, so in Ban's mode
-`.text-display` is blackletter only on an `h1` (or with the class `masthead`)
-and bold Caslon everywhere else. One capital is weak at any size: the
-blackletter "I" can read as a "D" or a "J". Ban talks in the first person, so
-prefer an `h1` that does not open with "I" when another line is as good (his
-hero is "~~Alen~~ Ban."). It is a preference, not a rule: `/cool` says "I am
-cool." because Alen chose it over the alternative. Body text is Caslon and can
-start however it likes.
-
-Most of this is carried by tokens and a block of overrides under `BAN` in
-`src/app/globals.css`, so a page gets Ban's look without being touched. What a
-page owes him is his words.
+Most of this is carried by tokens and by `src/styles/ban.css`, so a page gets
+Ban's look without being touched. What a page owes him is his words.
 
 ### The two voices
 
@@ -483,20 +508,20 @@ fill in a survey." Rules for him:
 
 ### What Ban calls the pages
 
-| Route | Alen | Ban |
-|---|---|---|
-| `/` nav label | alen.is | ban.is |
-| `/working` | Experience | Record |
-| `/building` | Projects | Schemes |
-| `/using` | Gear | Weapons |
-| `/listening` | Listening | Noise |
-| `/playing` | Playing | Wins |
-| `/writing` | Writing | Statements |
-| `/coding` | Coding | Proof |
-| `/meeting` | Meeting | A word |
-| `/sharing` | Sharing | Loot |
-| `/lifting` | Lifting | Training |
-| `/thankful` | Thankful | Debts |
+| Route         | Alen       | Ban        |
+| ------------- | ---------- | ---------- |
+| `/` nav label | alen.is    | ban.is     |
+| `/working`    | Experience | Record     |
+| `/building`   | Projects   | Schemes    |
+| `/using`      | Gear       | Weapons    |
+| `/listening`  | Listening  | Noise      |
+| `/playing`    | Playing    | Wins       |
+| `/writing`    | Writing    | Statements |
+| `/coding`     | Coding     | Proof      |
+| `/meeting`    | Meeting    | A word     |
+| `/sharing`    | Sharing    | Loot       |
+| `/lifting`    | Lifting    | Training   |
+| `/thankful`   | Thankful   | Debts      |
 
 ### Adjective pages answer differently
 
