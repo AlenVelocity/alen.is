@@ -1,5 +1,6 @@
 import type React from 'react'
-import { Bricolage_Grotesque, JetBrains_Mono, Grenze_Gotisch, Libre_Caslon_Text } from 'next/font/google'
+import { Gabarito, Mochiy_Pop_One, Shantell_Sans, Dela_Gothic_One, Archivo, JetBrains_Mono } from 'next/font/google'
+import localFont from 'next/font/local'
 import ClientLayout from './ClientLayout'
 import { PERSONA_BOOT_SCRIPT } from '@/lib/persona'
 import { TRPCReactProvider } from '@/trpc/react'
@@ -8,39 +9,46 @@ import { PostHogProvider } from '@/components/posthog-provider'
 import { Databuddy } from '@databuddy/sdk'
 import { Analytics } from '@vercel/analytics/next'
 import './globals.css'
+import '@/styles/legacy.css'
+import '@/styles/stickers.css'
 
-// Alen's type: one family for headings and reading text. The optical-size axis
-// gives the big sizes their odd, grown shapes and keeps the small sizes plain;
-// the width axis lets headings sit a little narrow.
-const bricolage = Bricolage_Grotesque({
-    variable: '--font-bricolage',
-    subsets: ['latin'],
-    axes: ['opsz', 'wdth']
+// Alen's lettering: the round pop face of his old "Alen Velocity" logo.
+// next/font only ships its Latin; the few katakana the site prints come from
+// a subset cut from Google Fonts (src/fonts/mochiy-kana.woff2).
+const mochiy = Mochiy_Pop_One({ variable: '--font-mochiy', subsets: ['latin'], weight: '400' })
+const mochiyKana = localFont({
+    variable: '--font-mochiy-kana',
+    src: '../fonts/mochiy-kana.woff2',
+    display: 'swap'
 })
 
-// Monospace is for data only now: dates, counts, code, keys.
-const jetbrainsMono = JetBrains_Mono({
-    variable: '--font-jetbrains-mono',
+// Reading text, for both of them: round, plain, good at small sizes
+const gabarito = Gabarito({ variable: '--font-gabarito', subsets: ['latin'] })
+
+// The handwriting in the margin
+const shantell = Shantell_Sans({
+    variable: '--font-shantell',
     subsets: ['latin'],
-    weight: ['400', '500', '600', '700']
+    axes: ['BNCE', 'INFM']
 })
 
-// Ban's type: a blackletter masthead over a Caslon body. Not preloaded, so
-// nobody downloads them until Ban is actually in.
-const banDisplay = Grenze_Gotisch({
-    variable: '--font-ban-display',
-    subsets: ['latin'],
-    weight: ['500', '600', '700'],
+// Code blocks in posts
+const jetbrainsMono = JetBrains_Mono({ variable: '--font-jetbrains-mono', subsets: ['latin'], weight: ['400', '600'] })
+
+// Ban's: the hard, square counterpart of Alen's round face, and a narrow
+// grotesk for his text. Not preloaded: nobody needs them until he is in.
+const dela = Dela_Gothic_One({ variable: '--font-dela', subsets: ['latin'], weight: '400', preload: false })
+const delaKana = localFont({
+    variable: '--font-dela-kana',
+    src: '../fonts/dela-kana.woff2',
+    display: 'swap',
     preload: false
 })
+const archivo = Archivo({ variable: '--font-archivo', subsets: ['latin'], axes: ['wdth'], preload: false })
 
-const banText = Libre_Caslon_Text({
-    variable: '--font-ban-text',
-    subsets: ['latin'],
-    weight: ['400', '700'],
-    style: ['normal', 'italic'],
-    preload: false
-})
+const FONT_VARIABLES = [mochiy, mochiyKana, gabarito, shantell, jetbrainsMono, dela, delaKana, archivo]
+    .map((f) => f.variable)
+    .join(' ')
 
 export const metadata = {
     title: {
@@ -106,26 +114,17 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         // The font variables sit on <html>, not <body>: globals.css builds
         // --font-display / --font-ui out of them on :root, and a custom property
         // can only see variables defined on its own element or above it
-        <html
-            lang="en"
-            suppressHydrationWarning
-            data-scroll-behavior="smooth"
-            className={`${bricolage.variable} ${jetbrainsMono.variable} ${banDisplay.variable} ${banText.variable}`}
-        >
+        <html lang="en" suppressHydrationWarning data-scroll-behavior="smooth" className={FONT_VARIABLES}>
             <head>
                 {/* Decides who is in (Alen or Ban) before anything paints. See lib/persona.ts.
                     In <head>, not <body>: posthog-js inserts its loader before the first
                     script in <body>, which would land in front of this one mid-hydration. */}
                 <script dangerouslySetInnerHTML={{ __html: PERSONA_BOOT_SCRIPT }} />
             </head>
-            <body className="font-mono-ui">
-                {/* Images ship hidden so they can beam in; without JavaScript they just show */}
-                <noscript>
-                    <style>{`.beam-image img { opacity: 1 !important; }`}</style>
-                </noscript>
+            <body>
                 <PostHogProvider>
                     <TRPCReactProvider>
-                        <ThemeProvider attribute="class" defaultTheme="dark" enableSystem disableTransitionOnChange>
+                        <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
                             <ClientLayout>{children}</ClientLayout>
                         </ThemeProvider>
                     </TRPCReactProvider>

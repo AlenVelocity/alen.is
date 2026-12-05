@@ -40,11 +40,7 @@ export function DiscordCopy({ username, className, children }: DiscordCopyProps)
         <button
             type="button"
             onClick={handleCopyToClipboard}
-            className={cn(
-                'font-medium text-foreground underline decoration-accent/40 decoration-1 underline-offset-4 hover:decoration-accent hover:text-accent transition-colors duration-200 cursor-pointer',
-                copied && 'text-accent decoration-accent',
-                className
-            )}
+            className={cn('ink-link cursor-pointer', copied && 'text-[hsl(var(--accent))]', className)}
         >
             {children || username}
         </button>

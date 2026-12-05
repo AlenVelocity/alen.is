@@ -1,0 +1,2381 @@
+/* The look before the December 2026 overhaul. Pages still on it import
+   nothing from here by name; it goes once the last of them has moved. */
+
+/* ─── Fonts ──────────────────────────────────────────────────────────── */
+@font-face {
+    font-family: 'Better Signature';
+    src:
+        url('/fonts/Better Signature Font.otf') format('opentype'),
+        url('/fonts/Better Signature Font.ttf') format('truetype');
+    font-weight: normal;
+    font-style: normal;
+    font-display: block;
+}
+
+.signature-text {
+    font-family: 'Better Signature', cursive;
+}
+
+/* ─── Color Scheme ─────────────────────────────────────────────────────
+   Four palettes: Alen and Ban, each in light and dark. Roles are the same
+   in all four, so components only ever name a role.
+
+   --accent  the person's colour. Alen's green, Ban's red.
+   --signal  things happening right now: the nav cursor, the current job,
+             a track that is playing. For Alen it is simply the accent (he
+             has one colour and "live" is one of the things green means).
+             For Ban it is gaslight amber, the only thing on his page that
+             is not ink or red.
+   ──────────────────────────────────────────────────────────────────── */
+
+/* ─── Base ───────────────────────────────────────────────────────────── */
+html {
+    --navbar-height: 5rem;
+    scroll-behavior: smooth;
+    scrollbar-gutter: stable;
+}
+
+/* ─── Scrollbar ──────────────────────────────────────────────────────── */
+::-webkit-scrollbar {
+    width: 3px;
+    height: 3px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background: hsl(var(--accent) / 0.3);
+    border-radius: var(--radius);
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--accent) / 0.6);
+    box-shadow: var(--glow-accent);
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   KEYFRAMES
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* Signature cursor */
+@keyframes signatureCursorMove {
+    0% {
+        right: 100%;
+    }
+
+    100% {
+        right: -5%;
+        opacity: 0;
+    }
+}
+
+/* Music bars. Every bar is full height and is scaled from its foot: a scale
+   costs nothing per frame, where animating the height re-laid-out the row for
+   as long as a track played. Each bar's resting scale is its first keyframe,
+   so under reduced motion it stands still instead of collapsing to nothing. */
+@keyframes musicBar1 {
+    0%,
+    100% {
+        transform: scaleY(0.5);
+    }
+
+    50% {
+        transform: scaleY(0.833);
+    }
+}
+
+@keyframes musicBar2 {
+    0%,
+    100% {
+        transform: scaleY(0.667);
+    }
+
+    50% {
+        transform: scaleY(0.333);
+    }
+}
+
+@keyframes musicBar3 {
+    0%,
+    100% {
+        transform: scaleY(0.333);
+    }
+
+    50% {
+        transform: scaleY(1);
+    }
+}
+
+@keyframes musicBar4 {
+    0%,
+    100% {
+        transform: scaleY(0.833);
+    }
+
+    50% {
+        transform: scaleY(0.5);
+    }
+}
+
+.animate-music-bar-1,
+.animate-music-bar-2,
+.animate-music-bar-3,
+.animate-music-bar-4 {
+    height: 1.5rem;
+    transform-origin: bottom;
+}
+
+.animate-music-bar-1 {
+    transform: scaleY(0.5);
+    animation: musicBar1 1s ease-in-out infinite;
+}
+
+.animate-music-bar-2 {
+    transform: scaleY(0.667);
+    animation: musicBar2 1.2s ease-in-out infinite;
+}
+
+.animate-music-bar-3 {
+    transform: scaleY(0.333);
+    animation: musicBar3 0.8s ease-in-out infinite;
+}
+
+.animate-music-bar-4 {
+    transform: scaleY(0.833);
+    animation: musicBar4 1.5s ease-in-out infinite;
+}
+
+/* Fade in up: the two-step entrance on the toy pages. Same distance and
+   curve as the page's own entrance, so the two read as one move. */
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Page entrance on a direct load. Ends on transform `none` so nothing lingers
+   that would turn the page into a containing block for position:fixed children.
+   No blur: blurring a whole page costs a full-screen filter pass for a fade
+   nobody would miss. */
+@keyframes pageIn {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+/* Spin */
+@keyframes spin-slow {
+    from {
+        transform: rotate(0deg);
+    }
+
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* Scale for view transitions */
+@keyframes scale {
+    0% {
+        mask-size: 0;
+    }
+
+    10% {
+        mask-size: 20vmax;
+    }
+
+    90% {
+        mask-size: 30vmax;
+    }
+
+    100% {
+        mask-size: 80vmax;
+    }
+}
+
+/* Flicker — rapid blink */
+@keyframes flicker {
+    0%,
+    19%,
+    21%,
+    23%,
+    25%,
+    54%,
+    56%,
+    100% {
+        opacity: 1;
+    }
+
+    20%,
+    24%,
+    55% {
+        opacity: 0.4;
+    }
+
+    22% {
+        opacity: 0.7;
+    }
+}
+
+/* Glow pulse: the beacon on something live (the current job). The big glow
+   is drawn once on a layer of its own and only its opacity moves; animating
+   the box-shadow itself repainted it on every frame, forever. */
+@keyframes pulseGlow {
+    50% {
+        opacity: 1;
+    }
+}
+
+.no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   ANIMATION CLASSES
+   ═══════════════════════════════════════════════════════════════════════ */
+.animate-fade-in-up {
+    animation: fadeInUp 0.25s var(--ease-out) forwards;
+}
+
+.animate-page-in {
+    animation: pageIn 0.32s var(--ease-out) both;
+}
+
+/* In the utilities layer so Tailwind can make variants of it: it is used as
+   `alen:animate-pulse-glow`, and a class outside a layer gets no variants, so
+   Alen's beacon never actually pulsed. */
+
+.animate-pulse-glow {
+    position: relative;
+    box-shadow: 0 0 6px hsl(var(--signal) / 0.4);
+}
+
+.animate-pulse-glow::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    opacity: 0;
+    box-shadow:
+        0 0 20px hsl(var(--signal) / 0.7),
+        0 0 40px hsl(var(--signal) / 0.2);
+    animation: pulseGlow 2s ease-in-out infinite;
+}
+
+/* Stagger delays */
+.stagger-1 {
+    animation-delay: 0.04s;
+}
+
+.stagger-2 {
+    animation-delay: 0.1s;
+}
+
+/* ─── View Transitions ───────────────────────────────────────────────── */
+::view-transition-new(root) {
+    mask: url('/ufosheens.png') center / 0 no-repeat;
+    animation: scale 0.6s;
+}
+
+::view-transition-old(root) {
+    animation: scale 0.6s;
+}
+
+/* Changing person (lib/persona.ts sets data-vt for the length of it). The old
+   page holds still and the new one is cut in across it on a diagonal, hard
+   edged: a tear, where the theme toggle is a soft mask. */
+@keyframes personaTear {
+    from {
+        clip-path: polygon(0 0, 0 0, -28% 100%, -28% 100%);
+    }
+
+    to {
+        clip-path: polygon(0 0, 128% 0, 100% 100%, -28% 100%);
+    }
+}
+
+html[data-vt='persona']::view-transition-old(root) {
+    animation: none;
+}
+
+html[data-vt='persona']::view-transition-new(root) {
+    mask: none;
+    animation: personaTear 0.62s cubic-bezier(0.7, 0, 0.2, 1) both;
+}
+
+/* Ban's light/dark toggle is the same cut, quicker. The saucer-shaped mask
+   above is Alen's. */
+html[data-persona='ban']:not([data-vt])::view-transition-old(root) {
+    animation: none;
+}
+
+html[data-persona='ban']:not([data-vt])::view-transition-new(root) {
+    mask: none;
+    animation: personaTear 0.45s cubic-bezier(0.7, 0, 0.2, 1) both;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   BACKGROUND LAYERS
+   Alen's page is deep water: a little light coming down from the surface and
+   a little coming up from below, with grain over both. No lines of any kind.
+   The plankton that drift in it are a canvas (components/ui/alien-ambience).
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* Layer 1: the light in the water. Kept under 7% so it never bands, and the
+   grain sits on top of it to break up what banding there is. */
+body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -2;
+    pointer-events: none;
+    background:
+        radial-gradient(120% 55% at 50% -12%, hsl(var(--accent) / 0.065), transparent 62%),
+        radial-gradient(80% 45% at 50% 112%, hsl(var(--accent) / 0.04), transparent 68%);
+}
+
+/* Layer 2: static grain. The tile is drawn at its own size on purpose: an
+   SVG with no width or height is stretched to fit the window, and stretched
+   noise lines up into a regular grid of dots. It is also desaturated, so it
+   reads as grain and not as coloured speckle. */
+body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' width='256' height='256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+    background-size: 256px 256px;
+    opacity: 0.05;
+    pointer-events: none;
+}
+
+/* Ban has no water and no light in it: his page is flat, with the same faint
+   grain Alen's has. A heavier grain and a red glow from the top were tried and
+   read as dirt on a large screen (the noise tile is coloured and repeats every
+   256px, and a 9% gradient bands across 1900px). */
+html[data-persona='ban'] body::before {
+    background: none;
+}
+
+/* ─── Scanlines on hover ─────────────────────────────────────────────── */
+.scanline-hover {
+    position: relative;
+    overflow: hidden;
+}
+
+.scanline-hover::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 2px,
+        hsl(var(--accent) / 0.025) 2px,
+        hsl(var(--accent) / 0.025) 3px
+    );
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+    z-index: 1;
+}
+
+/* Only where there is a real hover: on a touch screen it stuck after a tap */
+@media (hover: hover) and (pointer: fine) {
+    .scanline-hover:hover::before {
+        opacity: 1;
+    }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   UTILITY CLASSES
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* Section label */
+.section-label {
+    font-family: var(--font-ui);
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: hsl(var(--muted-foreground));
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+}
+
+.section-label::before {
+    content: var(--label-mark);
+    color: hsl(var(--accent));
+    font-weight: 700;
+}
+
+/* Alen's mark is a cell: a ring with a nucleus, lit from inside. It stands
+   where `//` used to. `.cell-mark` is the same thing for use in running text. */
+html:not([data-persona='ban']) .section-label::before,
+.cell-mark {
+    content: '';
+    display: inline-block;
+    flex: none;
+    width: 0.56rem;
+    height: 0.56rem;
+    border-radius: 50%;
+    background: radial-gradient(circle, hsl(var(--accent)) 0 1.4px, transparent 2px);
+    box-shadow:
+        inset 0 0 0 1.5px hsl(var(--accent)),
+        0 0 8px hsl(var(--accent) / 0.4);
+}
+
+/* A soft thing with an edge: the nav, a card, the command bar. For Alen the
+   edge is a faint ring of light on the inside; for Ban it is a ruled line. */
+.membrane {
+    background: hsl(var(--card) / 0.72);
+    box-shadow:
+        inset 0 0 0 1px var(--membrane-ring),
+        var(--membrane-shadow);
+}
+
+/* Rules between rows. Alen's are a line of dots, like something left a trail;
+   Ban's are ruled solid (see BAN below). */
+html:not([data-persona='ban']) .border-dashed {
+    border-style: dotted;
+}
+
+/* Glowing accent text */
+.glow-text {
+    color: hsl(var(--accent));
+    text-shadow: var(--glow-accent);
+}
+
+.dark .glow-text {
+    text-shadow: var(--glow-accent-strong);
+}
+
+/* Paper shadow */
+.paper-shadow {
+    box-shadow:
+        0 1px 2px hsl(var(--foreground) / 0.04),
+        0 4px 16px hsl(var(--foreground) / 0.03);
+}
+
+.dark .paper-shadow {
+    box-shadow:
+        0 1px 3px rgba(0, 0, 0, 0.4),
+        0 4px 16px rgba(0, 0, 0, 0.3);
+}
+
+/* Typography. Every class goes through --font-display / --font-ui, so the
+   whole site changes hands when the person does. */
+
+/* Small print for things that are measured: a date, a count, a duration */
+.mono-label {
+    font-family: var(--font-data);
+    font-size: 0.7rem;
+    letter-spacing: 0.02em;
+}
+
+.text-display {
+    font-family: var(--font-display);
+    font-weight: var(--display-weight);
+    line-height: 1.02;
+    letter-spacing: var(--display-tracking);
+    text-wrap: balance;
+}
+
+/* Alen's headings sit a little narrow, which is where the face looks least
+   like anyone else's */
+html:not([data-persona='ban']) .text-display {
+    font-variation-settings: 'wdth' 88;
+}
+
+.font-display {
+    font-family: var(--font-display);
+}
+
+.font-mono-ui {
+    font-family: var(--font-ui);
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   BAN
+   Everything Alen's side does with a terminal, Ban's does with print: a
+   blackletter masthead, a Caslon body, solid rules, square corners, no glow.
+   These are the overrides that tokens alone cannot carry.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* A serif reads smaller than the mono at the same size, so the whole scale
+   steps up with the root. Every size on the site is in rem. */
+html[data-persona='ban'] {
+    font-size: 106.25%;
+}
+
+html[data-persona='ban'] body {
+    font-feature-settings: 'onum', 'liga';
+}
+
+html[data-persona='ban'] h1,
+html[data-persona='ban'] h2,
+html[data-persona='ban'] h3,
+html[data-persona='ban'] h4 {
+    letter-spacing: 0;
+}
+
+/* Blackletter is a masthead face: its capitals stop being letters below about
+   30px. So only the page's h1 (and anything marked .masthead) gets it; every
+   smaller heading that asks for the display face gets bold Caslon. */
+html[data-persona='ban'] .text-display {
+    font-family: var(--font-ui);
+    font-weight: 700;
+    line-height: 1.15;
+}
+
+html[data-persona='ban'] h1.text-display,
+html[data-persona='ban'] .text-display.masthead {
+    font-family: var(--font-display);
+    font-weight: var(--display-weight);
+    line-height: 1;
+}
+
+/* Marginalia, where Alen has terminal labels */
+html[data-persona='ban'] .mono-label {
+    font-size: 0.76rem;
+    font-style: italic;
+    letter-spacing: 0.01em;
+}
+
+html[data-persona='ban'] .section-label {
+    font-size: 0.68rem;
+    font-style: normal;
+    letter-spacing: 0.24em;
+}
+
+/* Rules are ruled, not dashed */
+html[data-persona='ban'] .border-dashed {
+    border-style: solid;
+}
+
+/* No phosphor: nothing glows on paper */
+html[data-persona='ban'] .glow-text {
+    text-shadow: none;
+}
+
+html[data-persona='ban'] .scanline-hover::before {
+    display: none;
+}
+
+/* `rounded` is a fixed 4px that the radius token cannot reach. Square it here
+   so pages do not each have to say ban:rounded-none. */
+html[data-persona='ban'] .rounded {
+    border-radius: 0;
+}
+
+/* Where Alen has a soft glowing edge, Ban has a ruled one */
+html[data-persona='ban'] .membrane {
+    background: hsl(var(--background) / 0.94);
+}
+
+/* Selecting text is a redaction */
+html[data-persona='ban'] ::selection {
+    background: hsl(var(--foreground));
+    color: hsl(var(--background));
+}
+
+/* Ban showing through on Alen's side: his word, in his type and his red, while
+   everything around it is still Alen's. Used on /ban and /evil only. The
+   colours are his accents written out, because his tokens are not in scope. */
+.ban-slip {
+    font-family: var(--font-ban-display), serif;
+    font-weight: 600;
+    letter-spacing: 0;
+    color: hsl(356 82% 37%);
+}
+
+.dark .ban-slip {
+    color: hsl(356 88% 57%);
+}
+
+/* Struck out: the word Alen had here, under the one Ban put in its place */
+.struck {
+    text-decoration: line-through;
+    text-decoration-color: hsl(var(--accent));
+    text-decoration-thickness: 0.09em;
+}
+
+/* ─── Ban's home page ─────────────────────────────────────────────────────
+   Where Alen's hero has light and a ship, Ban's has what a printed sheet has:
+   a masthead rule over the name, the name he crossed out by hand, and his
+   stamp across the corner. It arrives in that order: the page, the pen, the
+   stamp. */
+
+/* The masthead: a heavy rule and a fine one over the name, a fine one under
+   the lot */
+html[data-persona='ban'] .hero {
+    padding-top: 2.5rem;
+    padding-bottom: 2.25rem;
+    border-bottom: 1px solid hsl(var(--foreground) / 0.3);
+}
+
+/* Every other page of his opens under the same rule (.page-header is the
+   shared header in components/ui/page-header.tsx) */
+html[data-persona='ban'] .page-header {
+    position: relative;
+    padding-top: 2.25rem;
+}
+
+html[data-persona='ban'] .hero::before,
+html[data-persona='ban'] .page-header::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 7px;
+    border-top: 3px solid hsl(var(--foreground));
+    border-bottom: 1px solid hsl(var(--foreground));
+}
+
+/* "Alen", crossed out. Not the tidy line-through the small titles get
+   (.struck): this one is a stroke of the pen, heavier where it starts and
+   lifting off at the end, and it is drawn across as you watch. The stroke is
+   a mask, so it takes his red from the token. */
+.struck-drawn {
+    position: relative;
+    display: inline-block;
+}
+
+.struck-drawn::after {
+    content: '';
+    position: absolute;
+    left: -4%;
+    right: -6%;
+    top: 44%;
+    height: 0.3em;
+    background: hsl(var(--accent));
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 12' preserveAspectRatio='none'%3E%3Cpath d='M0 7.5C18 4 40 8.5 62 5.5S92 3 100 4.5L100 7C90 6 78 8.5 60 9S22 6.5 0 10Z'/%3E%3C/svg%3E")
+        center / 100% 100% no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 12' preserveAspectRatio='none'%3E%3Cpath d='M0 7.5C18 4 40 8.5 62 5.5S92 3 100 4.5L100 7C90 6 78 8.5 60 9S22 6.5 0 10Z'/%3E%3C/svg%3E")
+        center / 100% 100% no-repeat;
+    transform: rotate(-2.5deg);
+    animation: strikeDraw 280ms var(--ease-out) 380ms both;
+}
+
+@keyframes strikeDraw {
+    from {
+        clip-path: inset(-40% 100% -40% 0);
+    }
+
+    to {
+        clip-path: inset(-40% 0 -40% 0);
+    }
+}
+
+/* The stamp (components/ui/ban-stamp.tsx). It comes down fast and stops dead:
+   easing in, no settle, because that is how a stamp lands. */
+.ban-stamp {
+    position: absolute;
+    right: -0.25rem;
+    top: 1.5rem;
+    pointer-events: none;
+    transform: rotate(-8deg);
+    animation: stampDown 140ms cubic-bezier(0.55, 0, 1, 0.45) 700ms both;
+}
+
+.ban-stamp-mark {
+    padding: 0.6em 0.85em 0.5em;
+    border: 2.5px solid currentColor;
+    outline: 1px solid currentColor;
+    outline-offset: 3px;
+    font-family: var(--font-ui);
+    font-size: 0.72rem;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: hsl(var(--accent));
+    opacity: 0.9;
+    filter: url(#ban-stamp-ink);
+}
+
+/* On paper, ink soaks in and what is under it shows through */
+html[data-persona='ban']:not(.dark) .ban-stamp-mark {
+    mix-blend-mode: multiply;
+}
+
+@media (min-width: 768px) {
+    .ban-stamp {
+        right: 1.5rem;
+        top: 2.75rem;
+    }
+
+    .ban-stamp-mark {
+        border-width: 3.5px;
+        outline-width: 1.5px;
+        outline-offset: 4px;
+        font-size: 1.25rem;
+    }
+}
+
+@keyframes stampDown {
+    from {
+        opacity: 0;
+        transform: rotate(-8deg) scale(1.7);
+    }
+
+    to {
+        opacity: 1;
+        transform: rotate(-8deg) scale(1);
+    }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   UFO ABDUCTION (Konami code easter egg — see components/ui/konami-ufo.tsx)
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* Saucer flight path */
+@keyframes ufoArrive {
+    from {
+        transform: translate(-60vw, -18vh) rotate(-10deg);
+        opacity: 0;
+    }
+
+    to {
+        transform: translate(-50%, 0) rotate(0deg);
+        opacity: 1;
+    }
+}
+
+@keyframes ufoDepart {
+    from {
+        transform: translate(-50%, 0) rotate(0deg);
+        opacity: 1;
+    }
+
+    to {
+        transform: translate(60vw, -30vh) rotate(12deg);
+        opacity: 0;
+    }
+}
+
+/* On the home page the ship does not arrive from off screen: it is already
+   there, parked in the hero. It lifts off from that spot to the top of the
+   screen, and on the way back it comes down and parks on it. --hero-dx/dy are
+   the distance between the two spots (centre to centre) and --hero-scale is
+   how much bigger it is drawn in the hero; ufo-abduction.tsx measures them. */
+@keyframes ufoFromHero {
+    from {
+        transform: translate(calc(-50% + var(--hero-dx)), var(--hero-dy)) scale(var(--hero-scale));
+    }
+
+    to {
+        transform: translate(-50%, 0) scale(1);
+    }
+}
+
+@keyframes ufoToHero {
+    from {
+        transform: translate(-50%, 0) scale(1);
+    }
+
+    to {
+        transform: translate(calc(-50% + var(--hero-dx)), var(--hero-dy)) scale(var(--hero-scale));
+    }
+}
+
+@keyframes ufoBob {
+    0%,
+    100% {
+        transform: translate(-50%, 0);
+    }
+
+    50% {
+        transform: translate(-50%, -8px);
+    }
+}
+
+/* Tractor beam unfurls downward from the hull, then shimmers */
+@keyframes beamDrop {
+    from {
+        transform: translateX(-50%) scaleY(0);
+        opacity: 0;
+    }
+
+    to {
+        transform: translateX(-50%) scaleY(1);
+        opacity: 1;
+    }
+}
+
+@keyframes beamFlicker {
+    0%,
+    100% {
+        opacity: 1;
+    }
+
+    50% {
+        opacity: 0.75;
+    }
+}
+
+/* Beam switching off after delivering the new page (warp-in phase) */
+@keyframes beamRetract {
+    from {
+        transform: translateX(-50%) scaleY(1);
+        opacity: 1;
+    }
+
+    to {
+        transform: translateX(-50%) scaleY(0);
+        opacity: 0;
+    }
+}
+
+/* One page piece getting sucked up the tractor beam. Each piece gets its own
+   --abduct-dx/--abduct-dy (vector to the beam axis / saucer mouth) and
+   --abduct-spin/--abduct-wobble, set inline by the KonamiUfo component.
+   Choreography: cartoon anticipation (recoil away from the beam), yank onto
+   the beam axis while shrinking enough to fit inside the light cone, then
+   ride the beam straight up into the hull. */
+@keyframes abductPiece {
+    0% {
+        transform: translate(0, 0) rotate(0deg) scale(1);
+        opacity: 1;
+        filter: blur(0);
+    }
+
+    /* Anticipation: a slight lean against the pull before letting go */
+    14% {
+        transform: translate(calc(var(--abduct-dx) * -0.02), 5px) rotate(var(--abduct-wobble)) scale(1.01);
+        opacity: 1;
+    }
+
+    /* Drawn sideways onto the beam axis, shrunk to fit inside the cone */
+    52% {
+        transform: translate(var(--abduct-dx), calc(var(--abduct-dy) * 0.45)) rotate(calc(var(--abduct-spin) * 0.45))
+            scale(0.42);
+        opacity: 1;
+        filter: blur(0.5px);
+    }
+
+    /* Riding the beam up — stays on the axis, spiraling and vanishing into the mouth */
+    100% {
+        transform: translate(var(--abduct-dx), var(--abduct-dy)) rotate(var(--abduct-spin)) scale(0.02);
+        opacity: 0;
+        filter: blur(2px);
+    }
+}
+
+/* …and is beamed back down afterwards. Stretched tall as it leaves the hull,
+   settling to its own shape on the ground: the beam's pull in reverse. */
+@keyframes abductReturn {
+    from {
+        transform: translateY(-22px) scale(0.985, 1.03);
+        opacity: 0;
+    }
+
+    55% {
+        opacity: 1;
+    }
+
+    to {
+        transform: none;
+        opacity: 1;
+    }
+}
+
+/* Saucer gulp once the content is fully consumed — a restrained squash & settle */
+@keyframes ufoSwallow {
+    0% {
+        transform: translate(-50%, 0) scale(1, 1);
+    }
+
+    35% {
+        transform: translate(-50%, 2px) scale(1.06, 0.93);
+    }
+
+    65% {
+        transform: translate(-50%, -2px) scale(0.97, 1.04);
+    }
+
+    100% {
+        transform: translate(-50%, 0) scale(1, 1);
+    }
+}
+
+/* Phase classes toggled on <body> by the KonamiUfo component. The piece
+   animations themselves are applied inline per element (see abductPiece). */
+body.ufo-abduct main {
+    pointer-events: none;
+}
+
+/* Animate main's children, never main itself: a transform/filter on main would
+   make it the containing block for every position:fixed descendant (the
+   adjective stage, /alien's shader) and they'd jump for the length of the
+   return. The adjective stage is itself fixed, so the same goes one level down. */
+body.ufo-return main > :not(.adjective-stage),
+body.ufo-return .adjective-stage > * {
+    transform-origin: 50% 0;
+    animation: abductReturn 0.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Once a warp has happened, pages arrive by beam, so the plain entrance stays off.
+   The class is never removed; a direct load is the only time the entrance plays. */
+body.ufo-navigated .animate-page-in {
+    animation: none;
+}
+
+/* The current page's name in the nav (components/ui/typed-crumb.tsx). After
+   a page change it surfaces out of a blur. Not on a direct load, where
+   nothing in the nav should move. */
+@keyframes crumbIn {
+    from {
+        opacity: 0;
+        filter: blur(4px);
+    }
+
+    to {
+        opacity: 1;
+        filter: none;
+    }
+}
+
+body.ufo-navigated .crumb-in {
+    animation: crumbIn 260ms var(--ease-out) both;
+}
+
+/* The same entrance for any small line of words that turns up after the page
+   has (a status on /alien, the late caption on /bi). It is what typing a line
+   in letter by letter used to be for. */
+.surface-in {
+    animation: crumbIn 260ms var(--ease-out) both;
+}
+
+/* The same goes for the toy pages' own two-step entrance, which was running
+   on top of the beam (down 22px while it went up 14px). `.opacity-0` keeps
+   this off the places that use the class to show a change of state. */
+body.ufo-navigated .animate-fade-in-up.opacity-0 {
+    animation: none;
+    opacity: 1;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   REDACTION — Ban's page change (see components/ui/ufo-abduction.tsx)
+   No saucer. Black bars are drawn across the page that is leaving, the route
+   changes underneath them, and they are pulled off the page that arrived.
+   ═══════════════════════════════════════════════════════════════════════ */
+@keyframes redactOn {
+    from {
+        transform: scaleX(0);
+    }
+
+    to {
+        transform: scaleX(1);
+    }
+}
+
+@keyframes redactOff {
+    from {
+        transform: scaleX(1);
+    }
+
+    to {
+        transform: scaleX(0);
+    }
+}
+
+.redact-bar {
+    position: absolute;
+    background: hsl(var(--redact, var(--foreground)));
+    transform: scaleX(0);
+    transform-origin: 0 50%;
+    animation: redactOn 0.17s cubic-bezier(0.6, 0, 0.3, 1) forwards;
+}
+
+.redact-bar[data-off] {
+    transform: scaleX(1);
+    transform-origin: 100% 50%;
+    animation: redactOff 0.24s cubic-bezier(0.6, 0, 0.3, 1) forwards;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   IMAGE REVEAL (components/ui/beam-image.tsx)
+   Alen: the picture is beamed down. A soft edge travels top to bottom with a
+   line of light riding it, and the picture settles from very slightly large.
+   Ban: the picture is uncensored. A black bar is pulled off it sideways.
+   Both run once, the first time the image is loaded and on screen.
+   ═══════════════════════════════════════════════════════════════════════ */
+.beam-image {
+    overflow: hidden;
+}
+
+.beam-image[data-phase='hidden'] img {
+    opacity: 0;
+}
+
+/* The mask is 2.2 times the height of the picture: opaque for the first
+   picture-height, then a feathered edge a fifth of a picture tall, then clear.
+   Sliding it from its clear end to its opaque end walks that edge from just
+   above the picture to just below it, so the wipe uses the whole animation. */
+@keyframes beamReveal {
+    from {
+        -webkit-mask-position: 0 100%;
+        mask-position: 0 100%;
+        transform: scale(1.035);
+    }
+
+    to {
+        -webkit-mask-position: 0 0;
+        mask-position: 0 0;
+        transform: none;
+    }
+}
+
+/* The line of light is the bottom edge of a picture-sized layer. The mask's
+   leading edge travels 1.2 picture-heights, so the layer does too: from
+   fully above the picture to a fifth below it. */
+@keyframes beamLine {
+    from {
+        transform: translateY(-100%);
+    }
+
+    to {
+        transform: translateY(20%);
+    }
+}
+
+.beam-image[data-phase='beaming'] img {
+    -webkit-mask-image: linear-gradient(to bottom, #000 45.45%, transparent 54.55%);
+    mask-image: linear-gradient(to bottom, #000 45.45%, transparent 54.55%);
+    -webkit-mask-size: 100% 220%;
+    mask-size: 100% 220%;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    animation: beamReveal 0.65s cubic-bezier(0.33, 1, 0.68, 1) both;
+}
+
+.beam-image[data-phase='beaming']::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(
+        to bottom,
+        transparent calc(100% - 44px),
+        hsl(var(--accent) / 0.16) calc(100% - 2px),
+        hsl(var(--accent) / 0.85) calc(100% - 1px)
+    );
+    animation: beamLine 0.65s cubic-bezier(0.33, 1, 0.68, 1) both;
+}
+
+@keyframes uncensor {
+    from {
+        clip-path: inset(0 100% 0 0);
+    }
+
+    to {
+        clip-path: inset(0 0 0 0);
+    }
+}
+
+@keyframes censorBarOff {
+    from {
+        clip-path: inset(0 0 0 0);
+    }
+
+    to {
+        clip-path: inset(0 0 0 100%);
+    }
+}
+
+html[data-persona='ban'] .beam-image[data-phase='hidden']::after,
+html[data-persona='ban'] .beam-image[data-phase='beaming']::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: hsl(var(--redact, var(--foreground)));
+    animation: none;
+}
+
+html[data-persona='ban'] .beam-image[data-phase='beaming'] img {
+    -webkit-mask-image: none;
+    mask-image: none;
+    animation: uncensor 0.46s cubic-bezier(0.7, 0, 0.2, 1) both;
+}
+
+html[data-persona='ban'] .beam-image[data-phase='beaming']::after {
+    animation: censorBarOff 0.46s cubic-bezier(0.7, 0, 0.2, 1) both;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   /drowning — the abduction's underwater sibling (see drowning/descent.tsx)
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* The page letting go. Same idea as abductPiece, opposite direction and no
+   beam to keep things tidy: a moment of buoyancy, then a swaying fall into
+   the dark. Each piece gets --sink-dy (distance to below the fold),
+   --sink-dx/--sink-sway (lateral drift) and --sink-spin/--sink-tilt inline. */
+@keyframes sinkPiece {
+    0% {
+        transform: translate(0, 0) rotate(0deg);
+        opacity: 1;
+        filter: blur(0);
+    }
+
+    /* Buoyancy: it hangs, and lifts slightly, before it believes what is happening */
+    14% {
+        transform: translate(0, -9px) rotate(var(--sink-tilt));
+        opacity: 1;
+    }
+
+    /* Swaying down through the water column */
+    45% {
+        transform: translate(var(--sink-sway), calc(var(--sink-dy) * 0.32)) rotate(calc(var(--sink-spin) * 0.5));
+        opacity: 0.8;
+        filter: blur(1px);
+    }
+
+    72% {
+        transform: translate(calc(var(--sink-sway) * -0.6), calc(var(--sink-dy) * 0.66))
+            rotate(calc(var(--sink-spin) * 0.8));
+        opacity: 0.45;
+        filter: blur(2px);
+    }
+
+    100% {
+        transform: translate(var(--sink-dx), var(--sink-dy)) rotate(var(--sink-spin));
+        opacity: 0;
+        filter: blur(4px);
+    }
+}
+
+/* Bubbles going the other way */
+@keyframes bubbleRise {
+    0% {
+        transform: translateY(0) translateX(0);
+        opacity: 0;
+    }
+
+    12% {
+        opacity: 0.7;
+    }
+
+    100% {
+        transform: translateY(-102vh) translateX(14px);
+        opacity: 0;
+    }
+}
+
+/* ─── One keyframe per creature ──────────────────────────────────────────
+   Every beat of the bridge gets its own motion, because being bitten by a
+   shark and being strangled by an octopus are not the same event. Each one
+   starts and ends offscreen via --strike-x/--strike-y (set per beat, in
+   vmin) and is handed the beat's duration inline, so slowing the gauntlet
+   down slows every creature with it. Shared easing lives on the element;
+   the character is all in the percentages. */
+
+/* Scuttles up, snips twice, scuttles off the far side */
+@keyframes crabScuttle {
+    0% {
+        transform: translate(var(--strike-x), var(--strike-y)) scale(0.8);
+        opacity: 0;
+    }
+    18% {
+        transform: translate(calc(var(--strike-x) - 6vmin), calc(var(--strike-y) * 0.3)) scale(1);
+        opacity: 1;
+    }
+    32% {
+        transform: translate(3vmin, 2vmin) scale(1);
+    }
+    40% {
+        transform: translate(0, 1vmin) scale(1.12);
+    }
+    48% {
+        transform: translate(0.6vmin, 1vmin) scale(1);
+    }
+    56% {
+        transform: translate(-0.4vmin, 1vmin) scale(1.12);
+    }
+    66% {
+        transform: translate(0, 1vmin) scale(1);
+        opacity: 1;
+    }
+    100% {
+        transform: translate(calc(var(--strike-x) * -1), var(--strike-y)) scale(0.8);
+        opacity: 0;
+    }
+}
+
+/* Glides in, opens up, and squeezes */
+@keyframes octopusWrap {
+    0% {
+        transform: translate(var(--strike-x), var(--strike-y)) scale(0.7) rotate(-8deg);
+        opacity: 0;
+    }
+    26% {
+        transform: translate(0, 0) scale(1.15) rotate(0deg);
+        opacity: 1;
+    }
+    40% {
+        transform: translate(0, 0) scale(1.5);
+    }
+    52% {
+        transform: translate(0, 0) scale(1.3);
+    }
+    64% {
+        transform: translate(0, 0) scale(1.5);
+    }
+    78% {
+        transform: translate(0, 0) scale(1.32);
+        opacity: 1;
+    }
+    100% {
+        transform: translate(calc(var(--strike-x) * 0.5), calc(var(--strike-y) * 0.5)) scale(0.9);
+        opacity: 0;
+    }
+}
+
+/* Straight through and out the other side. No hesitation. */
+@keyframes sharkPass {
+    0% {
+        transform: translate(var(--strike-x), var(--strike-y)) scale(1);
+        opacity: 0;
+    }
+    12% {
+        opacity: 1;
+    }
+    50% {
+        transform: translate(0, 0) scale(1.05);
+        opacity: 1;
+    }
+    88% {
+        opacity: 1;
+    }
+    100% {
+        transform: translate(calc(var(--strike-x) * -1), calc(var(--strike-y) * -1)) scale(1);
+        opacity: 0;
+    }
+}
+
+/* Drifts down, pulsing its bell, entirely uninterested */
+@keyframes jellyfishDrift {
+    0% {
+        transform: translate(var(--strike-x), var(--strike-y)) scale(0.9);
+        opacity: 0;
+    }
+    15% {
+        opacity: 0.9;
+    }
+    30% {
+        transform: translate(calc(var(--strike-x) * 0.4), calc(var(--strike-y) * 0.4)) scale(1.1);
+    }
+    45% {
+        transform: translate(calc(var(--strike-x) * 0.15), calc(var(--strike-y) * 0.15)) scale(0.94);
+    }
+    58% {
+        transform: translate(0, 0) scale(1.12);
+        opacity: 1;
+    }
+    72% {
+        transform: translate(0, 2vmin) scale(0.96);
+    }
+    100% {
+        transform: translate(calc(var(--strike-x) * -0.3), calc(var(--strike-y) * -1)) scale(1);
+        opacity: 0;
+    }
+}
+
+/* Does not attack. Just is there, and flares when stood on. */
+@keyframes urchinSettle {
+    0% {
+        transform: translate(var(--strike-x), var(--strike-y)) scale(0.85);
+        opacity: 0;
+    }
+    30% {
+        transform: translate(0, 1vmin) scale(1);
+        opacity: 1;
+    }
+    44% {
+        transform: translate(0, 1vmin) scale(1.2);
+    }
+    56% {
+        transform: translate(0, 1vmin) scale(1.02);
+    }
+    70% {
+        transform: translate(0, 1vmin) scale(1.08);
+        opacity: 1;
+    }
+    100% {
+        transform: translate(calc(var(--strike-x) * 0.4), var(--strike-y)) scale(0.9);
+        opacity: 0;
+    }
+}
+
+/* One thrust, dead stop, withdraw the way it came */
+@keyframes marlinLance {
+    0% {
+        transform: translate(var(--strike-x), var(--strike-y)) scale(1);
+        opacity: 0;
+    }
+    8% {
+        opacity: 1;
+    }
+    26% {
+        transform: translate(0, 0) scale(1);
+        opacity: 1;
+    }
+    34% {
+        transform: translate(calc(var(--strike-x) * -0.06), 0) scale(1.03);
+    }
+    48% {
+        transform: translate(0, 0) scale(1);
+        opacity: 1;
+    }
+    100% {
+        transform: translate(var(--strike-x), var(--strike-y)) scale(0.95);
+        opacity: 0;
+    }
+}
+
+/* Arrives, then works back and forth */
+@keyframes sawfishSaw {
+    0% {
+        transform: translate(var(--strike-x), var(--strike-y)) scale(0.9);
+        opacity: 0;
+    }
+    22% {
+        transform: translate(0, 0) scale(1);
+        opacity: 1;
+    }
+    32% {
+        transform: translate(3vmin, 0) scale(1);
+    }
+    40% {
+        transform: translate(-2vmin, 0) scale(1);
+    }
+    48% {
+        transform: translate(3vmin, 0) scale(1);
+    }
+    56% {
+        transform: translate(-2vmin, 0) scale(1);
+    }
+    64% {
+        transform: translate(2.5vmin, 0) scale(1);
+    }
+    74% {
+        transform: translate(0, 0) scale(1);
+        opacity: 1;
+    }
+    100% {
+        transform: translate(var(--strike-x), var(--strike-y)) scale(0.9);
+        opacity: 0;
+    }
+}
+
+/* Not a creature so much as a situation: it spins up and takes the frame */
+@keyframes charybdisSpin {
+    0% {
+        transform: translate(var(--strike-x), var(--strike-y)) scale(0.4) rotate(0deg);
+        opacity: 0;
+    }
+    25% {
+        transform: translate(0, 0) scale(0.9) rotate(180deg);
+        opacity: 1;
+    }
+    55% {
+        transform: translate(0, 0) scale(1.6) rotate(520deg);
+        opacity: 1;
+    }
+    80% {
+        transform: translate(0, 0) scale(2.1) rotate(760deg);
+        opacity: 0.6;
+    }
+    100% {
+        transform: translate(0, 0) scale(2.6) rotate(900deg);
+        opacity: 0;
+    }
+}
+
+/* Winds up, connects once, flops off */
+@keyframes bassSlap {
+    0% {
+        transform: translate(var(--strike-x), var(--strike-y)) scale(0.9) rotate(0deg);
+        opacity: 0;
+    }
+    34% {
+        transform: translate(calc(var(--strike-x) * 0.18), 0) scale(1) rotate(-6deg);
+        opacity: 1;
+    }
+    44% {
+        transform: translate(calc(var(--strike-x) * 0.24), 0) scale(1) rotate(-28deg);
+    }
+    52% {
+        transform: translate(0, 0) scale(1.1) rotate(20deg);
+    }
+    64% {
+        transform: translate(calc(var(--strike-x) * 0.12), 1vmin) scale(1) rotate(4deg);
+        opacity: 1;
+    }
+    100% {
+        transform: translate(var(--strike-x), 6vmin) scale(0.9) rotate(-10deg);
+        opacity: 0;
+    }
+}
+
+/* Clean line in, clean line out — the tidiest thing down here */
+@keyframes sturgeonSlice {
+    0% {
+        transform: translate(var(--strike-x), var(--strike-y)) scale(1);
+        opacity: 0;
+    }
+    16% {
+        opacity: 1;
+    }
+    44% {
+        transform: translate(0, 0) scale(1);
+    }
+    56% {
+        transform: translate(calc(var(--strike-x) * -0.18), calc(var(--strike-y) * -0.18)) scale(1.03);
+        opacity: 1;
+    }
+    100% {
+        transform: translate(calc(var(--strike-x) * -1), calc(var(--strike-y) * -1)) scale(1);
+        opacity: 0;
+    }
+}
+
+/* Whatever a Charp is, it does not move in straight lines */
+@keyframes charpDart {
+    0% {
+        transform: translate(var(--strike-x), var(--strike-y)) scale(0.8);
+        opacity: 0;
+    }
+    14% {
+        transform: translate(calc(var(--strike-x) + 10vmin), calc(var(--strike-y) * 0.7)) scale(0.9);
+        opacity: 1;
+    }
+    26% {
+        transform: translate(-8vmin, calc(var(--strike-y) * 0.45)) scale(1);
+    }
+    38% {
+        transform: translate(7vmin, calc(var(--strike-y) * 0.2)) scale(1);
+    }
+    50% {
+        transform: translate(0, 0) scale(1.12);
+    }
+    60% {
+        transform: translate(-6vmin, 2vmin) scale(1);
+    }
+    74% {
+        transform: translate(5vmin, -1vmin) scale(0.95);
+        opacity: 1;
+    }
+    100% {
+        transform: translate(calc(var(--strike-x) * -1.2), calc(var(--strike-y) * 0.8)) scale(0.8);
+        opacity: 0;
+    }
+}
+
+/* Bobs up and comes down again. Three times. */
+@keyframes hippocampusStomp {
+    0% {
+        transform: translate(var(--strike-x), var(--strike-y)) scale(0.85);
+        opacity: 0;
+    }
+    22% {
+        transform: translate(0, -6vmin) scale(1);
+        opacity: 1;
+    }
+    34% {
+        transform: translate(0, 1vmin) scale(1.06);
+    }
+    46% {
+        transform: translate(0, -4vmin) scale(1);
+    }
+    56% {
+        transform: translate(0, 1vmin) scale(1.06);
+    }
+    66% {
+        transform: translate(0, -3vmin) scale(1);
+    }
+    76% {
+        transform: translate(0, 1vmin) scale(1.04);
+        opacity: 1;
+    }
+    100% {
+        transform: translate(calc(var(--strike-x) * 0.8), -8vmin) scale(0.85);
+        opacity: 0;
+    }
+}
+
+/* Slow, heavy, and telegraphed. Lands anyway. */
+@keyframes knuckleheadSmash {
+    0% {
+        transform: translate(var(--strike-x), var(--strike-y)) scale(0.8);
+        opacity: 0;
+    }
+    34% {
+        transform: translate(0, 12vmin) scale(1);
+        opacity: 1;
+    }
+    46% {
+        transform: translate(0, 15vmin) scale(1.02);
+    }
+    56% {
+        transform: translate(0, 0) scale(1.25);
+    }
+    70% {
+        transform: translate(0, 3vmin) scale(1.06);
+        opacity: 1;
+    }
+    100% {
+        transform: translate(calc(var(--strike-x) * 0.6), var(--strike-y)) scale(0.85);
+        opacity: 0;
+    }
+}
+
+/* Creeps in and throbs. Nothing about this looks healthy. */
+@keyframes scufferThrob {
+    0% {
+        transform: translate(var(--strike-x), var(--strike-y)) scale(0.8);
+        opacity: 0;
+    }
+    28% {
+        transform: translate(0, 0) scale(1);
+        opacity: 1;
+    }
+    40% {
+        transform: translate(0, 0) scale(1.22);
+    }
+    50% {
+        transform: translate(0, 0) scale(0.96);
+    }
+    60% {
+        transform: translate(0, 0) scale(1.2);
+    }
+    70% {
+        transform: translate(0, 0) scale(0.98);
+    }
+    82% {
+        transform: translate(0, 0) scale(1.12);
+        opacity: 0.8;
+    }
+    100% {
+        transform: translate(calc(var(--strike-x) * 0.5), calc(var(--strike-y) * 0.5)) scale(0.9);
+        opacity: 0;
+    }
+}
+
+/* Vibrates and flickers, because it is somehow on fire */
+@keyframes slavugBurn {
+    0% {
+        transform: translate(var(--strike-x), var(--strike-y)) scale(0.85);
+        opacity: 0;
+    }
+    26% {
+        transform: translate(0, 0) scale(1);
+        opacity: 1;
+    }
+    34% {
+        transform: translate(0.8vmin, -0.5vmin) scale(1.07);
+        opacity: 0.75;
+    }
+    41% {
+        transform: translate(-0.7vmin, 0.5vmin) scale(1);
+        opacity: 1;
+    }
+    48% {
+        transform: translate(0.6vmin, 0.4vmin) scale(1.08);
+        opacity: 0.7;
+    }
+    55% {
+        transform: translate(-0.6vmin, -0.4vmin) scale(1);
+        opacity: 1;
+    }
+    62% {
+        transform: translate(0.5vmin, 0.3vmin) scale(1.06);
+        opacity: 0.85;
+    }
+    72% {
+        transform: translate(0, 0) scale(1);
+        opacity: 1;
+    }
+    100% {
+        transform: translate(calc(var(--strike-x) * 0.7), 0) scale(0.9);
+        opacity: 0;
+    }
+}
+
+/* The last one, and the only one that finishes the job. It swims in from the
+   right, mouth already opening, scoops the figure up as it passes, shuts, and
+   keeps going. Runs over two and a half beats (speed 2.4) so all three moves
+   have room. */
+@keyframes whaleSwallow {
+    0% {
+        transform: translate(var(--strike-x), var(--strike-y)) scale(1.1);
+        opacity: 0;
+    }
+    10% {
+        opacity: 1;
+    }
+    /* Mouth reaches the figure */
+    45% {
+        transform: translate(7vmin, 0) scale(1.35);
+        opacity: 1;
+    }
+    /* Closed around it, still moving */
+    64% {
+        transform: translate(-6vmin, 0) scale(1.4);
+        opacity: 1;
+    }
+    100% {
+        transform: translate(calc(var(--strike-x) * -1.15), calc(var(--strike-y) * -1)) scale(1.3);
+        opacity: 0;
+    }
+}
+
+/* The jaw, hinged at the back of the mouth. Open on approach, shut on contact,
+   one small settle afterwards. Duration comes from --strike-ms so it stays in
+   step with the whale carrying it. */
+/* Angles are negative because the jaw hangs to the LEFT of its hinge and SVG
+   rotates clockwise on positive values — which would lift the snout up into
+   the head. Negative drops it open. */
+@keyframes whaleJaw {
+    0%,
+    18% {
+        transform: rotate(0deg);
+    }
+    38% {
+        transform: rotate(-22deg);
+    }
+    /* Widest exactly as the figure goes in */
+    56% {
+        transform: rotate(-27deg);
+    }
+    /* Shut */
+    66% {
+        transform: rotate(-1deg);
+    }
+    74% {
+        transform: rotate(-5deg);
+    }
+    100% {
+        transform: rotate(0deg);
+    }
+}
+
+/* ─── …and five ways of taking it ───────────────────────────────────────── */
+
+/* Default: knocked back along the axis it was hit from */
+@keyframes figureHit {
+    0% {
+        transform: translate(0, 0) rotate(0deg);
+    }
+    22% {
+        transform: translate(var(--hit-x), var(--hit-y)) rotate(var(--hit-r));
+    }
+    52% {
+        transform: translate(calc(var(--hit-x) * -0.35), calc(var(--hit-y) * -0.2)) rotate(calc(var(--hit-r) * -0.45));
+    }
+    100% {
+        transform: translate(0, 0) rotate(0deg);
+    }
+}
+
+/* Compressed — octopus, whirlpool, whale */
+@keyframes figureSqueeze {
+    0% {
+        transform: scale(1, 1);
+    }
+    30% {
+        transform: scale(0.9, 1.07);
+    }
+    55% {
+        transform: scale(0.76, 1.14);
+    }
+    78% {
+        transform: scale(0.87, 1.05);
+    }
+    100% {
+        transform: scale(1, 1);
+    }
+}
+
+/* Rattled — sawing, stinging, burning, and whatever the Charp is doing */
+@keyframes figureShake {
+    0%,
+    100% {
+        transform: translate(0, 0) rotate(0deg);
+    }
+    15% {
+        transform: translate(-3px, 1px) rotate(-3deg);
+    }
+    28% {
+        transform: translate(3px, -1px) rotate(3deg);
+    }
+    40% {
+        transform: translate(-3px, 0) rotate(-2deg);
+    }
+    52% {
+        transform: translate(2px, 1px) rotate(2deg);
+    }
+    66% {
+        transform: translate(-2px, 0) rotate(-1deg);
+    }
+    82% {
+        transform: translate(1px, 0) rotate(0deg);
+    }
+}
+
+/* Flattened — anything that arrives from directly underneath */
+@keyframes figureCrumple {
+    0% {
+        transform: translateY(0) scaleY(1);
+    }
+    20% {
+        transform: translateY(10px) scaleY(0.88);
+    }
+    45% {
+        transform: translateY(-7px) scaleY(1.08);
+    }
+    70% {
+        transform: translateY(3px) scaleY(0.97);
+    }
+    100% {
+        transform: translateY(0) scaleY(1);
+    }
+}
+
+/* Swallowed — shoved by the snout, dragged into the mouth, gone before it shuts */
+@keyframes figureEaten {
+    /* Treading water, unaware */
+    0%,
+    26% {
+        transform: translate(0, 0) scale(1, 1) rotate(0deg);
+        opacity: 1;
+    }
+
+    /* The pull starts. Dragged toward the mouth coming in from the right, and
+       stretched along the pull — the wide-then-thin scale is what sells suction. */
+    40% {
+        transform: translate(10px, -2px) scale(1.14, 0.88) rotate(9deg);
+        opacity: 1;
+    }
+
+    /* Off the spot entirely, tumbling in */
+    52% {
+        transform: translate(23px, 3px) scale(1.28, 0.68) rotate(21deg);
+        opacity: 1;
+    }
+
+    /* Inside. Now it travels with the whale and starts down the throat,
+       shrinking fast — the jaw is already on its way shut. */
+    60% {
+        transform: translate(4px, 8px) scale(0.6, 0.6) rotate(-16deg);
+        opacity: 0.9;
+    }
+
+    /* Gone before the jaw closes at 66% */
+    66% {
+        transform: translate(-16px, 11px) scale(0.2, 0.2) rotate(-38deg);
+        opacity: 0;
+    }
+    100% {
+        transform: translate(-16px, 11px) scale(0.2, 0.2) rotate(-38deg);
+        opacity: 0;
+    }
+}
+
+/* A hand-drawn sprite strip, stepped one frame at a time. --sprite-travel is
+   the full width of the sheet, set inline from the frame count. */
+@keyframes spriteStrip {
+    from {
+        background-position: 0 0;
+    }
+    to {
+        background-position: var(--sprite-travel) 0;
+    }
+}
+
+/* Contact sheet only. A creature's moving parts run once per strike, which on
+   a still page means they play at load and then sit at their resting frame.
+   Here there is no strike to carry them, so let them loop. */
+.sprite-loop * {
+    animation-iteration-count: infinite !important;
+}
+
+/* Creature name / aside, flashed for the length of one beat */
+@keyframes captionFlash {
+    0% {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+
+    22%,
+    78% {
+        opacity: 1;
+        transform: translateY(0);
+    }
+
+    100% {
+        opacity: 0.35;
+        transform: translateY(0);
+    }
+}
+
+.animate-caption {
+    animation: captionFlash 640ms ease-out both;
+}
+
+/* Swallowed */
+@keyframes blackout {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+.animate-blackout {
+    animation: blackout 500ms ease-in both;
+}
+/* ─── Modern shimmer skeletons ───────────────────────────────────────────
+   Loading placeholders use a smooth gradient sweep instead of glyph static.
+   The shimmer runs diagonally across a translucent bar for a premium feel. */
+
+@keyframes skeletonShimmer {
+    0% {
+        background-position: -200% 0;
+    }
+
+    100% {
+        background-position: 200% 0;
+    }
+}
+
+.skeleton-shimmer {
+    background: linear-gradient(
+        100deg,
+        hsl(var(--muted) / 0.35) 0%,
+        hsl(var(--muted) / 0.55) 40%,
+        hsl(var(--accent) / 0.08) 50%,
+        hsl(var(--muted) / 0.55) 60%,
+        hsl(var(--muted) / 0.35) 100%
+    );
+    background-size: 200% 100%;
+    animation: skeletonShimmer 2s ease-in-out infinite;
+}
+
+/* Streamed-in content tuning into focus — replaces the hard skeleton→content pop.
+   Applied automatically by the StreamFade wrapper component. */
+@keyframes signalResolve {
+    from {
+        opacity: 0;
+        transform: translateY(4px);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+.animate-signal-resolve {
+    animation: signalResolve 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   ALIEN SCRIPT (components/ui/translate.tsx, alien-script.tsx)
+   A heading arrives written in his script and turns into English, a word at
+   a time, left to right. The English is the real text and is in the page
+   from the start; the glyphs are a layer over it that dissolves. Runs once.
+   ═══════════════════════════════════════════════════════════════════════ */
+.xl-word {
+    position: relative;
+    display: inline-block;
+    white-space: nowrap;
+}
+
+/* The mask is two and a half words wide: solid for the first two fifths, then
+   a soft edge, then clear. Sliding it from its clear end to its solid end
+   walks that edge across the word from left to right. The padding gives
+   descenders and overshoot room, so the mask does not shave them. */
+.xl-text {
+    display: inline-block;
+    padding: 0.16em 0.06em;
+    margin: -0.16em -0.06em;
+    -webkit-mask-image: linear-gradient(90deg, #000 42%, transparent 58%);
+    mask-image: linear-gradient(90deg, #000 42%, transparent 58%);
+    -webkit-mask-size: 250% 100%;
+    mask-size: 250% 100%;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    animation: xlTextIn var(--xl-dur, 460ms) var(--ease-out) var(--xl-at, 0ms) both;
+}
+
+@keyframes xlTextIn {
+    from {
+        -webkit-mask-position: 100% 0;
+        mask-position: 100% 0;
+        filter: blur(5px);
+    }
+
+    to {
+        -webkit-mask-position: 0 0;
+        mask-position: 0 0;
+        filter: none;
+    }
+}
+
+.xl-glyphs {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    color: hsl(var(--accent));
+    pointer-events: none;
+}
+
+.xl-glyphs svg {
+    flex: none;
+    width: 0.5em;
+    height: 0.5em;
+    overflow: visible;
+    filter: drop-shadow(0 0 0.09em hsl(var(--accent) / 0.7));
+    animation: xlGlyphOut 260ms var(--ease-out) var(--xl-at, 0ms) both;
+}
+
+@keyframes xlGlyphOut {
+    from {
+        opacity: 1;
+        transform: none;
+    }
+
+    to {
+        opacity: 0;
+        transform: scale(0.6);
+    }
+}
+
+/* "person" on the home page, which is "alien" when you look closely
+   (components/ui/glitch-word.tsx). The two words swap through a blur, with a
+   flash of his script in between. Transitions, not keyframes, so a quick
+   in-and-out reverses from wherever it had got to. */
+.person-word {
+    position: relative;
+    display: inline-block;
+    cursor: pointer;
+}
+
+/* A dotted line under it, the way a word with a translation is marked. On the
+   words themselves: a decoration does not reach an inline-block child. */
+.person-word-human,
+.person-word-alien {
+    text-decoration: underline dotted hsl(var(--accent) / 0.6);
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 0.3em;
+}
+
+.person-word > span {
+    transition:
+        opacity 180ms var(--ease-out),
+        filter 180ms var(--ease-out);
+}
+
+.person-word-human {
+    display: inline-block;
+}
+
+.person-word-alien {
+    position: absolute;
+    left: 0;
+    top: 0;
+    opacity: 0;
+    filter: blur(4px);
+    color: hsl(var(--accent));
+    text-shadow: var(--glow-accent);
+}
+
+.person-word[data-alien='true'] .person-word-human {
+    opacity: 0;
+    filter: blur(4px);
+}
+
+/* The word arriving waits for the one leaving to get out of the way */
+.person-word[data-alien='true'] .person-word-alien {
+    opacity: 1;
+    filter: none;
+    transition-delay: 130ms;
+}
+
+.person-word[data-alien='false'] .person-word-human {
+    transition-delay: 130ms;
+}
+
+.person-word-glyphs {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    color: hsl(var(--accent));
+    opacity: 0;
+    pointer-events: none;
+}
+
+.person-word-glyphs svg {
+    width: 0.8em;
+    height: 0.8em;
+    flex: none;
+}
+
+.person-word-glyphs[data-flash] {
+    animation: glyphFlash 360ms var(--ease-out);
+}
+
+@keyframes glyphFlash {
+    0%,
+    100% {
+        opacity: 0;
+        filter: blur(3px);
+    }
+
+    40% {
+        opacity: 1;
+        filter: none;
+    }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   THE SHIP ON THE HOME PAGE (components/ui/hero-saucer.tsx)
+   The same ship that changes the page, parked at the top right of the hero
+   with its beam on and the links in it. Two things move, both slowly: it
+   bobs, and motes drift up the beam.
+   The sizes live on .hero because the links are laid out inside the beam and
+   need the same numbers. The ship is 130 by 64, so its hull ends 0.41 of its
+   width down from its top.
+   ═══════════════════════════════════════════════════════════════════════ */
+.hero {
+    --saucer-w: 8.5rem;
+    --saucer-right: 0rem;
+    --beam-h: 7rem;
+}
+
+/* On a phone the ship hangs above the name, so Alen's hero starts lower */
+html:not([data-persona='ban']) .hero {
+    padding-top: 6.25rem;
+}
+
+/* Light behind the name: a pool of the accent in the water, as if the name
+   were giving some off. It belongs to the hero and scrolls away with it. The
+   grain is drawn into it and the whole thing is faded out by a mask, so it
+   neither bands nor shows an edge. */
+html:not([data-persona='ban']) .hero::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    left: -35%;
+    top: 4%;
+    width: 150%;
+    height: 96%;
+    pointer-events: none;
+    background:
+        url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' width='256' height='256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E"),
+        hsl(var(--accent) / var(--pool, 0.07));
+    -webkit-mask-image: radial-gradient(closest-side, #000 12%, transparent);
+    mask-image: radial-gradient(closest-side, #000 12%, transparent);
+}
+
+.dark .hero {
+    --pool: 0.13;
+}
+
+@media (min-width: 768px) {
+    .hero {
+        --saucer-w: 14rem;
+        --saucer-right: 0.75rem;
+        --beam-h: 17rem;
+    }
+
+    /* From here up the ship sits beside the name, and the hero is as tall as
+       the ship and its beam, with the words centred against them */
+    html:not([data-persona='ban']) .hero {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        min-height: 25rem;
+        margin-bottom: 3.5rem;
+        padding-top: 0;
+        padding-bottom: 2.5rem;
+    }
+
+    html:not([data-persona='ban']) .hero-copy {
+        max-width: 58%;
+    }
+
+    html:not([data-persona='ban']) .hero::before {
+        left: -22%;
+        top: -18%;
+        width: 92%;
+        height: 132%;
+    }
+
+    /* The links hang in the beam, one under another. The list is centred on
+       the ship as a block and its rows start on one line, so the icons make
+       a column. */
+    html:not([data-persona='ban']) .hero-links {
+        position: absolute;
+        top: calc(var(--saucer-w) * 0.41 + 2.25rem);
+        right: var(--saucer-right);
+        width: var(--saucer-w);
+        margin-top: 0;
+        display: grid;
+        justify-content: center;
+        justify-items: start;
+    }
+}
+
+@media (min-width: 1024px) {
+    .hero {
+        --saucer-w: 16rem;
+        --saucer-right: -4rem;
+        --beam-h: 18rem;
+    }
+
+    html:not([data-persona='ban']) .hero {
+        min-height: 26rem;
+    }
+}
+
+.hero-saucer {
+    position: absolute;
+    top: 0;
+    right: var(--saucer-right);
+    width: var(--saucer-w);
+    pointer-events: none;
+    animation: saucerBob 7s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+@keyframes saucerBob {
+    0%,
+    100% {
+        transform: translateY(0);
+    }
+
+    50% {
+        transform: translateY(-6px);
+    }
+}
+
+.hero-saucer-ship {
+    position: relative;
+}
+
+/* The beam starts inside the hull, which is solid and hides where it begins */
+.hero-saucer-beam {
+    position: absolute;
+    left: 50%;
+    top: calc(var(--saucer-w) * 0.33);
+    width: 150%;
+    height: var(--beam-h);
+    transform: translateX(-50%);
+    filter: blur(5px);
+    opacity: 0.85;
+    transition: opacity 400ms var(--ease-out);
+}
+
+.hero-saucer-beam > div {
+    width: 100%;
+    height: 100%;
+    clip-path: polygon(36% 0, 64% 0, 100% 100%, 0 100%);
+    background: linear-gradient(to bottom, hsl(var(--accent) / 0.22), hsl(var(--accent) / 0.07) 58%, transparent);
+}
+
+/* Motes being drawn up the beam. Each one climbs along one side of the cone,
+   starting wide and closing in as the cone narrows, so none of them ever
+   crosses the column of links in the middle (a bright speck beside a label
+   reads as punctuation). They are soft, like the plankton, not points.
+   Constant speed: they are drifting, not arriving. Under reduced motion they
+   stay at their first frame, unseen. */
+.hero-saucer-motes {
+    position: absolute;
+    left: 50%;
+    top: calc(var(--saucer-w) * 0.33);
+    width: 0;
+    height: var(--beam-h);
+    transition: opacity 400ms var(--ease-out);
+}
+
+.hero-saucer-motes span {
+    --side: 1;
+    position: absolute;
+    left: 0;
+    bottom: 12%;
+    width: 5px;
+    height: 5px;
+    margin-left: -2.5px;
+    border-radius: 50%;
+    background: radial-gradient(circle, hsl(var(--accent) / 0.9), hsl(var(--accent) / 0.25) 55%, transparent 72%);
+    opacity: 0;
+    animation: moteRise 9s linear infinite;
+}
+
+.hero-saucer-motes span:nth-child(1) {
+    animation-duration: 8.5s;
+    animation-delay: -1.2s;
+}
+
+.hero-saucer-motes span:nth-child(2) {
+    --side: -1;
+    animation-duration: 10.5s;
+    animation-delay: -5.4s;
+}
+
+.hero-saucer-motes span:nth-child(3) {
+    animation-duration: 7.6s;
+    animation-delay: -4.6s;
+}
+
+.hero-saucer-motes span:nth-child(4) {
+    --side: -1;
+    animation-duration: 9.4s;
+    animation-delay: -8s;
+}
+
+/* From 58% of the ship's width out from the centre line, at the foot of the
+   beam, to 34% near the top: inside the cone's edge the whole way, and outside
+   the links */
+@keyframes moteRise {
+    0% {
+        transform: translate(calc(var(--saucer-w) * 0.58 * var(--side)), 0) scale(0.6);
+        opacity: 0;
+    }
+
+    20% {
+        opacity: 0.55;
+    }
+
+    75% {
+        opacity: 0.4;
+    }
+
+    100% {
+        transform: translate(calc(var(--saucer-w) * 0.34 * var(--side)), calc(var(--beam-h) * -0.66)) scale(1);
+        opacity: 0;
+    }
+}
+
+/* The ship notices when "person" gives itself away: a light comes up behind
+   it and the beam brightens */
+.hero-saucer-flare {
+    position: absolute;
+    left: 50%;
+    top: calc(var(--saucer-w) * 0.27);
+    width: 170%;
+    aspect-ratio: 2.4;
+    transform: translate(-50%, -50%);
+    background: radial-gradient(closest-side, hsl(var(--accent) / 0.26), transparent);
+    opacity: 0;
+    transition: opacity 400ms var(--ease-out);
+}
+
+.hero:has(.person-word[data-alien='true']) .hero-saucer-flare,
+.hero:has(.person-word[data-alien='true']) .hero-saucer-beam {
+    opacity: 1;
+}
+
+html:not(.dark) .hero-saucer-flare {
+    background: radial-gradient(closest-side, hsl(var(--accent) / 0.14), transparent);
+}
+
+/* While the page is changing, the ship is out: the page-change layer draws it
+   flying, starting from exactly where this one sits and ending back on it.
+   So this copy steps aside for as long as that takes. `ufo-abduct` covers the
+   first frame of a page that has just arrived, before the script has run. The
+   ship goes at once (the flying one is already in its place); the beam and
+   the motes fade, and fade back in when it has landed. */
+body.ufo-hero-away .hero-saucer-ship,
+body.ufo-abduct .hero-saucer-ship {
+    opacity: 0;
+}
+
+body.ufo-hero-away .hero-saucer-beam,
+body.ufo-abduct .hero-saucer-beam,
+body.ufo-hero-away .hero-saucer-motes,
+body.ufo-abduct .hero-saucer-motes,
+body.ufo-hero-away .hero-saucer-flare,
+body.ufo-abduct .hero-saucer-flare {
+    opacity: 0;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   ACCESSIBILITY & POLISH
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* Selected text in the accent, at a quarter strength so the words stay readable */
+::selection {
+    background: hsl(var(--accent) / 0.25);
+    color: hsl(var(--foreground));
+}
+
+/* Visible, glowing focus ring for keyboard navigation */
+:focus-visible {
+    outline: 1px solid hsl(var(--ring));
+    outline-offset: 2px;
+    border-radius: calc(var(--radius) * 0.4);
+}
+
+/* Honor prefers-reduced-motion: collapse all animation/transition to a single
+   frame. fill-mode:forwards animations still land on their final state, so
+   fade-in content stays visible. Decorative overlays are removed outright. */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-delay: 0s !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+
+    html {
+        scroll-behavior: auto;
+    }
+
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+        animation: none !important;
+    }
+}
+
+/* Thin progress sweep used by the management search box */
+@keyframes shimmer {
+    from {
+        transform: translateX(-100%);
+    }
+
+    to {
+        transform: translateX(400%);
+    }
+}

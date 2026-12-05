@@ -1,0 +1,409 @@
+/* ─── Stickers ──────────────────────────────────────────────────────────────
+   A sticker is a picture with a die-cut border (baked into the file) and a
+   shadow (here, so it can lift). Every sticker has two sides: Alen's on the
+   front, Ban's reprint on the back. Letting Ban in turns them all over.
+   See components/sticker/. */
+
+:where(.sticker) {
+    position: relative;
+    display: inline-block;
+    touch-action: auto;
+    user-select: none;
+    -webkit-user-select: none;
+    perspective: 900px;
+}
+
+.sticker[data-drag='on'] {
+    cursor: grab;
+}
+
+.sticker[data-dragging='true'] {
+    cursor: grabbing;
+    z-index: 40;
+}
+
+.sticker-flip {
+    position: relative;
+    display: grid;
+    transform-style: preserve-3d;
+}
+
+.sticker-face {
+    grid-area: 1 / 1;
+    width: 100%;
+    height: auto;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    filter: var(--sticker-shadow);
+    transition:
+        filter 200ms var(--ease-out),
+        translate 200ms var(--ease-out);
+    -webkit-user-drag: none;
+    pointer-events: none;
+}
+
+.sticker-face[data-side='back'] {
+    transform: rotateY(180deg);
+    object-fit: contain;
+    height: 100%;
+}
+
+/* Text faces (lettering, labels) sit in the same grid cell */
+div.sticker-face {
+    filter: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .sticker[data-drag='on']:hover .sticker-face {
+        translate: 0 -2px;
+        filter: var(--sticker-lift);
+    }
+}
+
+.sticker[data-dragging='true'] .sticker-face {
+    filter: var(--sticker-lift);
+}
+
+html[data-persona='ban'] .sticker-flip {
+    transform: rotateY(180deg);
+}
+
+/* Only animate the turn while a switch is happening. On a page load Ban's
+   stickers are simply already turned. Each sticker waits its turn
+   (--flip-delay, set from its position on the page) so they go over one by
+   one, like someone working down the sheet. */
+html.flipping .sticker-flip {
+    transition: transform 720ms var(--ease-in-out);
+    transition-delay: var(--flip-delay, 0ms);
+}
+
+html.flipping body {
+    transition-delay: 260ms;
+}
+
+/* ─── Lettering stickers (text faces) ─────────────────────────────────── */
+.lettering-face {
+    grid-area: 1 / 1;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+}
+
+.lettering-face[data-side='back'] {
+    transform: rotateY(180deg);
+}
+
+/* While Alen is in, the back face takes no room (and the reverse), so a
+   long Ban line can't stretch Alen's heading. The flip itself only needs
+   both faces during the turn. */
+html:not([data-persona='ban']):not(.flipping) .lettering-face[data-side='back'],
+html[data-persona='ban']:not(.flipping) .lettering-face[data-side='front'] {
+    visibility: hidden;
+    height: 0;
+    overflow: hidden;
+}
+
+/* The back face is mirrored in the DOM, so screen readers only get the side
+   that is up: aria-hidden is swapped in CSS-free markup by <Persona>. */
+
+/* ─── Peel: a label stuck over a word ─────────────────────────────────── */
+.peel {
+    position: relative;
+    display: inline-grid;
+    vertical-align: baseline;
+}
+
+.peel > * {
+    grid-area: 1 / 1;
+}
+
+.peel-under {
+    color: hsl(var(--accent));
+    font-weight: 700;
+}
+
+.peel-label {
+    position: relative;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 0.32em;
+    margin: -0.08em -0.32em;
+    border-radius: 0.3em;
+    background: hsl(var(--card));
+    color: hsl(var(--foreground));
+    box-shadow:
+        0 0 0 1px hsl(var(--border)),
+        0 1px 1px rgb(20 26 38 / 0.12),
+        0 3px 6px rgb(20 26 38 / 0.08);
+    cursor: grab;
+    touch-action: none;
+    white-space: nowrap;
+}
+
+.peel-label:active {
+    cursor: grabbing;
+}
+
+/* A folded-up corner that says "this comes off" */
+.peel-label::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 0.55em;
+    height: 0.55em;
+    border-bottom-right-radius: 0.3em;
+    background: linear-gradient(315deg, hsl(var(--background)) 50%, hsl(var(--muted)) 50%);
+    box-shadow: -1px -1px 2px rgb(20 26 38 / 0.1);
+    transition:
+        width 180ms var(--ease-out),
+        height 180ms var(--ease-out);
+}
+
+@media (hover: hover) {
+    .peel-label:hover::after {
+        width: 0.85em;
+        height: 0.85em;
+    }
+}
+
+/* ─── Notes in the margin ─────────────────────────────────────────────── */
+:where(.note) {
+    position: relative;
+    display: inline-flex;
+    gap: 0.25rem;
+    font-size: 1.05rem;
+    pointer-events: none;
+}
+
+.note svg path {
+    fill: none;
+    stroke: hsl(var(--hand));
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+}
+
+.note .note-text {
+    opacity: 0;
+    translate: 0 2px;
+}
+
+/* Written when it scrolls into view: the words appear, then the arrow is
+   drawn from the words to the thing */
+.note[data-seen='true'] .note-text {
+    opacity: 1;
+    translate: 0 0;
+    transition:
+        opacity 260ms var(--ease-out),
+        translate 260ms var(--ease-out);
+}
+
+.note[data-seen='true'] svg path {
+    stroke-dashoffset: 0;
+    transition: stroke-dashoffset 520ms var(--ease-in-out) 180ms;
+}
+
+.note[data-seen='true'] svg path + path {
+    transition-delay: 640ms;
+    transition-duration: 160ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .note .note-text {
+        opacity: 1;
+        translate: 0 0;
+    }
+
+    .note svg path {
+        stroke-dashoffset: 0;
+    }
+}
+
+/* Ban's notes are not written beside things, they are written over them */
+html[data-persona='ban'] .note svg path {
+    stroke-width: 2.8;
+}
+
+/* ─── Nav ──────────────────────────────────────────────────────────────── */
+.nav-mark .lettering {
+    -webkit-text-stroke-width: 0.26em;
+}
+
+.nav-underline path {
+    fill: none;
+    stroke: hsl(var(--mint));
+    stroke-width: 2.6;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: drawLine 420ms var(--ease-out) 80ms forwards;
+}
+
+@keyframes drawLine {
+    to {
+        stroke-dashoffset: 0;
+    }
+}
+
+/* ─── Arrival ─────────────────────────────────────────────────────────────
+   A page settles onto the sheet: the content comes up 6px as it fades in.
+   CSS, so it starts at first paint and never waits for hydration. */
+.page-in {
+    animation: pageIn 320ms var(--ease-out) both;
+}
+
+@keyframes pageIn {
+    from {
+        opacity: 0;
+        translate: 0 6px;
+    }
+}
+
+/* A sticker pressed onto the sheet as the page arrives */
+.slap-in {
+    animation: slapIn 420ms var(--ease-slap) both;
+    animation-delay: var(--slap-delay, 60ms);
+}
+
+@keyframes slapIn {
+    from {
+        opacity: 0;
+        scale: 1.18;
+        rotate: var(--slap-from, 0deg);
+    }
+    60% {
+        opacity: 1;
+    }
+}
+
+/* ─── Home ─────────────────────────────────────────────────────────────── */
+.home-hero {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    padding-top: 1.5rem;
+}
+
+.home-hero-stickers {
+    position: relative;
+    height: 214px;
+    order: -1;
+    margin-bottom: 0.5rem;
+}
+
+@media (min-width: 768px) {
+    .home-hero {
+        grid-template-columns: minmax(0, 1fr) minmax(300px, 400px);
+        gap: 2rem;
+        padding-top: 4rem;
+        align-items: center;
+    }
+
+    .home-hero-stickers {
+        order: 0;
+        height: 400px;
+        margin: 0;
+    }
+}
+
+/* The sticker cluster is drawn in a fixed box and the box is placed, so the
+   notes always land on the sticker they're about */
+.hero-stickers {
+    position: absolute;
+    right: 0;
+    top: 0;
+    width: 300px;
+    height: 214px;
+}
+
+.hero-alien {
+    right: 6px;
+    top: 0;
+    width: 132px !important;
+}
+
+.hero-otter {
+    right: 128px;
+    top: 74px;
+    width: 86px !important;
+}
+
+.hero-note-otter {
+    right: 150px;
+    top: 160px;
+    font-size: 1.1rem;
+}
+
+.hero-note-alien {
+    display: none !important;
+}
+
+@media (min-width: 768px) {
+    .hero-stickers {
+        width: 390px;
+        height: 400px;
+        top: 50%;
+        translate: 0 -50%;
+    }
+
+    .hero-alien {
+        right: 0;
+        top: 18px;
+        width: 250px !important;
+    }
+
+    .hero-otter {
+        right: 236px;
+        top: 150px;
+        width: 140px !important;
+    }
+
+    .hero-note-otter {
+        right: 280px;
+        top: 296px;
+        font-size: 1.25rem;
+    }
+
+    .hero-note-alien {
+        display: inline-flex !important;
+        right: 70px;
+        top: 300px;
+        font-size: 1.25rem;
+    }
+}
+
+/* Yellow Watermelons: the green turned yellow. White stays white under a
+   hue shift, so the die-cut edge survives. */
+.hero-alien .alien-face {
+    transition:
+        filter 380ms var(--ease-out),
+        translate 200ms var(--ease-out);
+}
+
+.hero-alien.is-yellow .alien-face {
+    filter: var(--sticker-shadow) hue-rotate(-58deg) saturate(1.5) brightness(1.08);
+}
+
+/* Ban's title: Alen's name with a red line through it */
+.ban-struck {
+    position: relative;
+    color: hsl(var(--foreground) / 0.35);
+    margin-right: 0.25em;
+}
+
+.ban-struck::after {
+    content: '';
+    position: absolute;
+    left: -4%;
+    right: -4%;
+    top: 52%;
+    height: 0.12em;
+    background: hsl(var(--accent));
+    rotate: -4deg;
+    border-radius: 2px;
+}

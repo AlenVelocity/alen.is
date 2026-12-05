@@ -54,24 +54,28 @@ export function syncPersona(): boolean {
 }
 
 /**
- * Switch with the tear: the new person's page is cut in across the old one.
- * Uses the View Transitions API, keyed off <html data-vt="persona"> so it gets
- * its own keyframes (the theme toggle uses the default ones). Falls back to an
- * instant switch without the API or under reduced motion.
+ * Switch with the takeover: every sticker on the page turns over to the
+ * other person's side, one after another, and the sheet changes colour under
+ * them. html.flipping turns the CSS transitions on for the length of it (see
+ * styles/stickers.css); without it a page simply loads already turned.
+ * Instant under reduced motion.
  */
+export const FLIP_MS = 1500
+
 export function switchPersona(persona: Persona) {
     if (getPersona() === persona) return
     const root = document.documentElement
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    if (!document.startViewTransition || reduce) {
+    if (reduce) {
         setPersona(persona)
         return
     }
-    root.dataset.vt = 'persona'
-    const transition = document.startViewTransition(() => setPersona(persona))
-    transition.finished.finally(() => {
-        delete root.dataset.vt
+    root.classList.add('flipping')
+    // Let the class land first so the transition has a start state
+    requestAnimationFrame(() => {
+        requestAnimationFrame(() => setPersona(persona))
     })
+    window.setTimeout(() => root.classList.remove('flipping'), FLIP_MS)
 }
 
 /**
