@@ -102,7 +102,7 @@ export default async function Home() {
                             alen={personalInfo.hero_title}
                             ban={struck(banInfo.hero_title)}
                             tilt={-1.5}
-                            flipOrder={2}
+                            flipOrder={0}
                         />
                     </h1>
 

@@ -86,7 +86,9 @@ export function Sticker({
                     height={height}
                     alt=""
                     draggable={false}
-                    loading="lazy"
+                    // Loaded with the front, so it is there the moment Ban turns it over
+                    loading={priority ? 'eager' : 'lazy'}
+                    fetchPriority="low"
                     decoding="async"
                 />
             </div>

@@ -60,7 +60,7 @@ export function syncPersona(): boolean {
  * styles/stickers.css); without it a page simply loads already turned.
  * Instant under reduced motion.
  */
-export const FLIP_MS = 1500
+export const FLIP_MS = 1200
 
 export function switchPersona(persona: Persona) {
     if (getPersona() === persona) return

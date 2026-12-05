@@ -11,6 +11,7 @@ import { Toaster } from '@/components/ui/sonner'
 import { posthog } from '@/components/posthog-provider'
 import { CommandBar, openCommandBar } from '@/components/ui/command-bar'
 import { DrownTrigger } from '@/components/ui/drown-trigger'
+import { Lettering } from '@/components/sticker/lettering'
 import { Persona, OnlyBan } from '@/components/persona'
 import { usePersona } from '@/hooks/use-persona'
 import { switchPersona } from '@/lib/persona'
@@ -81,9 +82,7 @@ function Navigation() {
                     className="nav-mark mr-auto -ml-1 px-1 py-1 text-[1.35rem] sm:text-[1.5rem] transition-transform duration-200 ease-[var(--ease-slap)] hover:-rotate-2 hover:scale-[1.04] active:scale-95"
                     aria-label="alen.is, home"
                 >
-                    <span className="lettering" data-as-face="alen">
-                        <Persona alen="alen.is" ban="ban.is" />
-                    </span>
+                    <Lettering alen="alen.is" ban="ban.is" />
                 </Link>
 
                 {NAV_ITEMS.map((item) => {

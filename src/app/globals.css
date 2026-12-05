@@ -45,6 +45,12 @@
         --radius: 0.75rem;
 
         --mint: 167 100% 38%;
+        /* Each side of a lettering sticker keeps its own person's look, even
+           mid-turn when the page tokens have already switched (stickers.css) */
+        --alen-ink: 167 100% 38%;
+        --alen-vinyl: 0 0% 100%;
+        --ban-ink: 357 78% 52%;
+        --ban-vinyl: 0 7% 4%;
         --mint-hi: 156 77% 54%;
         --gold: 44 100% 55%;
         --hand: 167 100% 26%;
@@ -90,6 +96,8 @@
         --ring: 156 80% 57%;
 
         --mint: 159 78% 50%;
+        --alen-ink: 159 78% 50%;
+        --ban-ink: 358 100% 60%;
         --mint-hi: 156 85% 62%;
         --hand: 156 80% 62%;
         --sticker-shadow: drop-shadow(0 1px 1px rgb(2 4 16 / 0.5)) drop-shadow(0 8px 14px rgb(2 4 16 / 0.45));

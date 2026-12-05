@@ -68,17 +68,83 @@ html[data-persona='ban'] .sticker-flip {
     transform: rotateY(180deg);
 }
 
-/* Only animate the turn while a switch is happening. On a page load Ban's
-   stickers are simply already turned. Each sticker waits its turn
-   (--flip-delay, set from its position on the page) so they go over one by
-   one, like someone working down the sheet. */
-html.flipping .sticker-flip {
-    transition: transform 720ms var(--ease-in-out);
-    transition-delay: var(--flip-delay, 0ms);
+/* Which side is up is decided by visibility, never by backface-visibility
+   alone: WebKit ignores backface-visibility on a face that has a filter (and
+   every face has the sticker shadow), which showed Alen's side through Ban's
+   for a moment in Safari. At rest only the side that is up is visible. */
+html:not([data-persona='ban']) .sticker-face[data-side='back'],
+html[data-persona='ban'] .sticker-face[data-side='front'] {
+    visibility: hidden;
 }
 
+/* ─── The turn ────────────────────────────────────────────────────────────
+   Only animated while a switch is happening (html.flipping, set by
+   switchPersona); on a page load Ban's stickers are simply already turned.
+   Each sticker waits its turn (--flip-delay, from its order on the page), so
+   they go over one by one like someone working down the sheet. A turn is
+   one physical motion: the sticker lifts off the sheet, turns over, and is
+   pressed back down with a small overshoot. The sides swap at the exact
+   half-way point, when the sticker is edge-on. */
+:root {
+    --flip-ms: 640ms;
+    --flip-half: 320ms;
+}
+
+html.flipping .sticker-flip {
+    transition: transform var(--flip-ms) cubic-bezier(0.65, 0, 0.35, 1) var(--flip-delay, 0ms);
+    animation: stickerLift var(--flip-ms) linear var(--flip-delay, 0ms) both;
+}
+
+html.flipping .sticker-face {
+    transition:
+        filter 200ms var(--ease-out),
+        translate 200ms var(--ease-out),
+        visibility 0s linear calc(var(--flip-delay, 0ms) + var(--flip-half));
+}
+
+@keyframes stickerLift {
+    0% {
+        scale: 1;
+        translate: 0 0;
+        animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1);
+    }
+
+    45% {
+        scale: 1.1;
+        translate: 0 -6px;
+        animation-timing-function: cubic-bezier(0.32, 0, 0.67, 0);
+    }
+
+    82% {
+        scale: 0.97;
+        translate: 0 0;
+        animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1);
+    }
+
+    100% {
+        scale: 1;
+        translate: 0 0;
+    }
+}
+
+/* The sheet changes colour under the stickers once the first is half over */
 html.flipping body {
-    transition-delay: 260ms;
+    transition-delay: 200ms;
+}
+
+/* The words change with the person. They are swapped by CSS in one frame,
+   so the new person's words come in like fresh ink instead of snapping. */
+html.flipping
+    :is(main, header)
+    :is(p, h2, h3, ul, ol, dl, figcaption, nav a:not(.nav-mark), .label, .data, .note-text) {
+    animation: inkIn 380ms var(--ease-out) 120ms both;
+}
+
+@keyframes inkIn {
+    from {
+        opacity: 0;
+        translate: 0 3px;
+    }
 }
 
 /* ─── Lettering stickers (text faces) ─────────────────────────────────── */
@@ -92,16 +158,38 @@ html.flipping body {
     transform: rotateY(180deg);
 }
 
-/* While Alen is in, the back face takes no room (and the reverse), so a
-   long Ban line can't stretch Alen's heading. The flip itself only needs
-   both faces during the turn. */
-html:not([data-persona='ban']):not(.flipping) .lettering-face[data-side='back'],
-html[data-persona='ban']:not(.flipping) .lettering-face[data-side='front'] {
+/* Each side is printed in its own person's type and colours, whoever is in.
+   The page's tokens switch the moment the takeover starts; without this the
+   side still facing you would turn into Ban's lettering before it turned. */
+.sticker-flip > .lettering-face[data-side='front'] {
+    font-family: var(--font-mochiy), var(--font-mochiy-kana), system-ui, sans-serif;
+    letter-spacing: -0.01em;
+    color: hsl(var(--alen-ink));
+    -webkit-text-stroke: 0.22em hsl(var(--alen-vinyl));
+}
+
+.sticker-flip > .lettering-face[data-side='back'] {
+    font-family: var(--font-dela), var(--font-dela-kana), Impact, sans-serif;
+    letter-spacing: -0.02em;
+    color: hsl(var(--ban-ink));
+    -webkit-text-stroke: 0.16em hsl(var(--ban-vinyl));
+}
+
+/* The side that is down takes no room (font-size 0 shrinks the text and its
+   em-sized border to nothing), so a long Ban line can't stretch Alen's
+   heading. Font-size, unlike position or display, can be switched by a
+   delayed transition, so during a turn the heading changes size exactly when
+   it is edge-on, once, instead of jumping at the start and the end. */
+html:not([data-persona='ban']) .lettering-face[data-side='back'],
+html[data-persona='ban'] .lettering-face[data-side='front'] {
     visibility: hidden;
-    position: absolute;
-    width: 0;
-    height: 0;
-    overflow: hidden;
+    font-size: 0;
+}
+
+html.flipping .lettering-face {
+    transition:
+        visibility 0s linear calc(var(--flip-delay, 0ms) + var(--flip-half)),
+        font-size 0s linear calc(var(--flip-delay, 0ms) + var(--flip-half));
 }
 
 /* The back face is mirrored in the DOM, so screen readers only get the side
@@ -231,8 +319,12 @@ html[data-persona='ban'] .note svg path {
 }
 
 /* ─── Nav ──────────────────────────────────────────────────────────────── */
-.nav-mark .lettering {
+.nav-mark .sticker-flip > .lettering-face[data-side='front'] {
     -webkit-text-stroke-width: 0.26em;
+}
+
+.nav-mark .sticker-flip > .lettering-face[data-side='back'] {
+    -webkit-text-stroke-width: 0.2em;
 }
 
 .nav-underline path {
@@ -395,6 +487,43 @@ html[data-persona='ban'] .note svg path {
 .hero-alien.is-yellow[data-dragging='true'] .alien-face,
 .hero-alien.is-yellow[data-drag='on']:hover .alien-face {
     filter: var(--sticker-lift) hue-rotate(-38deg) saturate(1.5) brightness(1.12);
+}
+
+/* While the saucer has it, the alien rides above everything on the page */
+.hero-alien.is-carried {
+    z-index: 45;
+}
+
+.hero-alien.is-carried .sticker-face {
+    filter: var(--sticker-lift);
+}
+
+/* The saucer that fetches a thrown sticker (hero-stickers.tsx) */
+.saucer-face {
+    display: block;
+    width: 100%;
+    height: auto;
+    filter: var(--sticker-lift);
+}
+
+/* Its beam: a soft cone of the person's colour, fading to nothing */
+.saucer-beam {
+    position: absolute;
+    left: 50%;
+    width: 150%;
+    height: 220px;
+    margin-left: -75%;
+    transform-origin: 50% 0;
+    clip-path: polygon(38% 0, 62% 0, 100% 100%, 0 100%);
+    /* Faint and gone by the sticker's middle: the beam sits above the page,
+       so anything stronger would paint over the sticker it is carrying */
+    background: linear-gradient(to bottom, hsl(var(--mint) / 0.3), hsl(var(--mint) / 0.08) 45%, transparent 75%);
+    filter: blur(3px);
+}
+/* Inside Ban's lettering the strike-through is his, whoever is in (it
+   stays red while the sticker turns back to Alen) */
+.lettering-face[data-side='back'] .ban-struck::after {
+    background: hsl(var(--ban-ink));
 }
 
 /* Ban's title: Alen's name with a red line through it */
