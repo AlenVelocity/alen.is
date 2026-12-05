@@ -145,7 +145,7 @@ export function ProjectRow({ project, banDescription, details }: ProjectRowProps
 }
 
 interface FeaturedProps extends ProjectRowProps {
-    /** Which way its screenshot leans. Alternates down the list. */
+    /** Which way its screenshot leans, and which side it sits on. Alternates down the list. */
     lean: 1 | -1
 }
 
@@ -154,8 +154,17 @@ interface FeaturedProps extends ProjectRowProps {
  * one, a screenshot stuck in the margin beside it like a sticker.
  */
 export function FeaturedProject({ project, banDescription, details, lean }: FeaturedProps) {
+    const left = Boolean(project.image) && lean === -1
     return (
-        <article className="group relative grid gap-x-12 gap-y-5 pb-7 lg:grid-cols-[minmax(0,46rem)_1fr]">
+        <article
+            className={cn(
+                'group relative grid gap-x-12 gap-y-5 pb-7',
+                // On a wide screen the pictures take turns on either side, so the
+                // list reads as stickers stuck around it rather than a column of
+                // thumbnails. The words keep the same width either way.
+                left ? 'lg:grid-cols-[1fr_minmax(0,46rem)]' : 'lg:grid-cols-[minmax(0,46rem)_1fr]'
+            )}
+        >
             {/* The hairline runs under the words only, so the margin stays the screenshot's */}
             <div className="min-w-0 border-t border-border/70 pt-6">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
@@ -176,7 +185,7 @@ export function FeaturedProject({ project, banDescription, details, lean }: Feat
             </div>
 
             {project.image && (
-                <div className="flex justify-center lg:block">
+                <div className={cn('flex justify-center', left ? 'lg:order-first lg:justify-end' : 'lg:block')}>
                     {/* Content, not decoration: a picture of the thing, given the sticker's edge */}
                     <Image
                         src={project.image}
