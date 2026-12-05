@@ -6,6 +6,8 @@ import { unstable_rethrow } from 'next/navigation'
 import { constructMetadata } from '@/lib/metadata'
 import { BeamImage } from '@/components/ui/beam-image'
 import { Persona } from '@/components/persona'
+import { Original } from '@/components/ui/alien-script'
+import { ToyPage } from '../_components/toy'
 
 export const metadata: Metadata = constructMetadata({
     title: 'cool',
@@ -20,7 +22,9 @@ export const metadata: Metadata = constructMetadata({
  * statement and the poll under it is a formality (see CoolPoll for what he
  * makes of the count).
  *
- * Two entrance steps: the exhibit, then the question and the poll.
+ * The page is the question and the two answers. The exhibit sits beside the
+ * question at the question's own height, and the answers take the full width
+ * of the column under both.
  */
 export default async function Cool() {
     // The count is the one thing here that can fail. Without it the page still
@@ -32,57 +36,50 @@ export default async function Cool() {
     })
 
     return (
-        <div className="flex flex-col items-center justify-center gap-8 px-4 py-8 min-h-full w-full">
-            <p
-                className="mono-label text-muted-foreground/80 alen:tracking-[0.25em] animate-fade-in-up opacity-0 stagger-1"
-                style={{ animationFillMode: 'forwards' }}
-            >
-                <Persona alen="be honest" ban={<span className="struck">am I cool?</span>} />
-            </p>
+        <ToyPage>
+            <div className="has-orig flex flex-wrap items-end justify-between gap-x-5 mb-8 sm:mb-10">
+                <Original text="am i cool be honest" kind="h" className="basis-full" />
+                <header className="min-w-0">
+                    <h1 className="text-display text-[3.4rem] sm:text-[5.5rem] md:text-[6.75rem] leading-[0.98] ban:text-[4.5rem] ban:sm:text-[7rem] ban:md:text-[8.5rem] ban:leading-[0.9]">
+                        <Persona
+                            alen={
+                                <>
+                                    am I<br />
+                                    cool?
+                                </>
+                            }
+                            ban={
+                                <>
+                                    I am
+                                    <br />
+                                    cool.
+                                </>
+                            }
+                        />
+                    </h1>
+                    <p className="mt-3 text-muted-foreground">
+                        <Persona alen="be honest" ban={<span className="struck">am I cool?</span>} />
+                    </p>
+                </header>
 
-            {/* Polaroid. `rotate` is its own property, so it does not fight the entrance's transform */}
-            <div
-                className="animate-fade-in-up opacity-0 stagger-1"
-                style={{ animationFillMode: 'forwards', rotate: '-2.5deg' }}
-            >
-                <div
-                    className="bg-card border border-border/60 p-3 pb-8 relative overflow-hidden scanline-hover"
-                    style={{ boxShadow: '4px 4px 0 hsl(var(--border))' }}
-                >
-                    {/* Corner brackets */}
-                    <div className="absolute top-0 left-0 w-5 h-5 border-t border-l border-accent/50" />
-                    <div className="absolute top-0 right-0 w-5 h-5 border-t border-r border-accent/50" />
-                    <div className="absolute bottom-0 left-0 w-5 h-5 border-b border-l border-accent/50" />
-                    <div className="absolute bottom-0 right-0 w-5 h-5 border-b border-r border-accent/50" />
-
-                    <div className="relative w-[200px] h-[200px] mx-auto">
+                {/* The exhibit: flat, square, and not him */}
+                <figure className="shrink-0 w-[7.25rem] sm:w-44 md:w-52">
+                    <div className="relative aspect-square overflow-hidden rounded-sm bg-muted">
                         <BeamImage
                             src="/images/rinu-cool.webp"
                             alt="rinu in sunglasses"
-                            sizes="200px"
+                            sizes="(min-width: 768px) 208px, (min-width: 640px) 176px, 116px"
                             className="object-cover"
                             priority
                         />
                     </div>
-                    <p className="text-center mono-label text-muted-foreground/80 mt-4">
-                        <Persona alen="exhibit_A.jpg" ban="Exhibit A. That's not him." />
-                    </p>
-                </div>
+                    <figcaption className="mt-2 mono-label text-muted-foreground">
+                        <Persona alen="exhibit a" ban="Exhibit A. That's not him." />
+                    </figcaption>
+                </figure>
             </div>
 
-            <h1
-                className="text-display text-3xl ban:text-4xl text-center animate-fade-in-up opacity-0 stagger-2"
-                style={{ rotate: '0.5deg', animationFillMode: 'forwards' }}
-            >
-                <Persona alen="am I cool?" ban="I am cool." />
-            </h1>
-
-            <div
-                className="w-full max-w-xs animate-fade-in-up opacity-0 stagger-2"
-                style={{ animationFillMode: 'forwards' }}
-            >
-                <CoolPoll initialData={initialPollData} />
-            </div>
-        </div>
+            <CoolPoll initialData={initialPollData} />
+        </ToyPage>
     )
 }

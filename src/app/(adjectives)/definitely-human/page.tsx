@@ -1,9 +1,9 @@
 import Link from 'next/link'
 import { Metadata } from 'next'
-import { CenteredPage } from '@/components/ui/centered-page'
 import { constructMetadata } from '@/lib/metadata'
 import { Persona, OnlyBan } from '@/components/persona'
-import { cn } from '@/lib/utils'
+import { Original } from '@/components/ui/alien-script'
+import { ToyPage, ToyTitle, Slip, TOY_BUTTON } from '../_components/toy'
 
 export const metadata: Metadata = constructMetadata({
     title: 'definitely human',
@@ -14,83 +14,76 @@ export const metadata: Metadata = constructMetadata({
     openGraph: { description: 'Alen is definitely human. Trust me.' }
 })
 
-/** Reassuring facts that get progressively less reassuring */
-const CREDENTIALS = [
-    'drinks water',
-    'has a favourite persona character',
-    'has human friends',
-    'experiences the emotion',
-    'likes klance',
-    'has the normal amount of blood',
-    'photosynthesizes to sumika songs'
+/**
+ * Reassuring facts that get progressively less reassuring. `slip` is a word he
+ * began in his own script and crossed out before the English one that follows
+ * it (see Slip). He caught two. He did not catch "photosynthesizes".
+ */
+const CREDENTIALS: { text: string; slip?: { before: string; nearly: string } }[] = [
+    { text: 'drinks water' },
+    { text: 'has a favourite persona character' },
+    { text: 'has human friends', slip: { before: 'human', nearly: 'local' } },
+    { text: 'experiences the emotion' },
+    { text: 'likes klance' },
+    { text: 'has the normal amount of blood', slip: { before: 'blood', nearly: 'fluid' } },
+    { text: 'photosynthesizes to sumika songs' }
 ]
-
-// Pressing it shrinks it a touch. That is the `scale` property and not a transform,
-// because the entrance animation keeps hold of `transform` after it ends
-const LINK =
-    'mono-label inline-flex items-center px-4 py-2.5 border border-border/60 rounded-sm text-muted-foreground hover:text-accent hover:border-accent/50 transition-[color,background-color,border-color,scale] duration-150 active:[scale:0.97]'
 
 /**
  * Second stop of /human, /definitely-human, /alien. Alen doubles down with a
- * list. Ban answered once already, so he leaves the list up and reviews it.
- *
- * Two entrance steps: the verdict, then everything under it.
+ * list, ticked off with his own mark. Ban answered once already, so he leaves
+ * the list up and reviews it.
  */
 export default function DefinitelyHuman() {
     return (
-        <CenteredPage>
-            <div className="flex flex-col items-center gap-7 text-center">
-                <p
-                    className="mono-label text-muted-foreground/80 alen:tracking-[0.25em] animate-fade-in-up opacity-0 stagger-1"
-                    style={{ animationFillMode: 'forwards' }}
-                >
-                    <Persona alen="captcha, second attempt" ban={<span className="struck">trust me</span>} />
+        <ToyPage>
+            <ToyTitle
+                original="trust me"
+                small={<Persona alen="captcha, second attempt" ban={<span className="struck">trust me</span>} />}
+            >
+                <Persona alen="trust me" ban="Once was enough." />
+            </ToyTitle>
+
+            <OnlyBan as="div">
+                <p className="text-lg text-foreground/85 leading-normal max-w-[36ch] mb-6">
+                    He wrote this list himself. Nobody who drinks water writes it down.
                 </p>
+            </OnlyBan>
 
-                <h1
-                    className="text-display text-4xl md:text-6xl animate-fade-in-up opacity-0 stagger-1"
-                    style={{ animationFillMode: 'forwards' }}
-                >
-                    <Persona alen="trust me" ban="Once was enough." />
-                </h1>
-
-                <OnlyBan as="div">
-                    <p
-                        className="text-sm text-muted-foreground max-w-sm animate-fade-in-up opacity-0 stagger-2"
-                        style={{ animationFillMode: 'forwards' }}
-                    >
-                        He wrote this list himself. Nobody who drinks water writes it down.
-                    </p>
-                </OnlyBan>
-
-                {/* The list is Alen's in both modes: it is what Ban is talking about */}
-                <ul
-                    className="flex flex-col gap-1.5 animate-fade-in-up opacity-0 stagger-2"
-                    style={{ animationFillMode: 'forwards' }}
-                >
-                    {CREDENTIALS.map((line) => (
-                        <li key={line} className="mono-label text-muted-foreground/80 flex items-center gap-2">
-                            <span className="text-accent/60">✓</span>
-                            {line}
-                        </li>
-                    ))}
+            {/* The list is Alen's in both modes: it is what Ban is talking about */}
+            <div className="has-orig mb-8">
+                <Original text={CREDENTIALS.map((line) => line.text).join(' ')} lines={5} />
+                <ul className="max-w-md border-t border-border">
+                    {CREDENTIALS.map(({ text, slip }) => {
+                        const at = slip ? text.indexOf(slip.before) : -1
+                        return (
+                            <li key={text} className="flex items-baseline gap-3 border-b border-border py-2.5">
+                                <span className="cell-mark ban:grayscale translate-y-px" aria-hidden="true" />
+                                <span>
+                                    {slip && at >= 0 ? (
+                                        <>
+                                            {text.slice(0, at)}
+                                            <Slip text={slip.nearly} />
+                                            {text.slice(at)}
+                                        </>
+                                    ) : (
+                                        text
+                                    )}
+                                </span>
+                            </li>
+                        )
+                    })}
                 </ul>
+            </div>
 
-                <Link
-                    href="/alien"
-                    className={cn(LINK, 'animate-fade-in-up opacity-0 stagger-2')}
-                    style={{ animationFillMode: 'forwards' }}
-                >
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                <Link href="/alien" className={TOY_BUTTON}>
                     <Persona alen="still not convinced?" ban="It gets worse" />
                 </Link>
-
-                <p
-                    className="mono-label text-muted-foreground/25 ban:text-muted-foreground/60 animate-fade-in-up opacity-0 stagger-2"
-                    style={{ animationFillMode: 'forwards' }}
-                >
+                <p className="text-sm text-muted-foreground">
                     <Persona alen="(do not press it pls)" ban="(Press it.)" />
                 </p>
             </div>
-        </CenteredPage>
+        </ToyPage>
     )
 }

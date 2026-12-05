@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 
 // The page itself is a client component (it is a canvas), so its title lives here.
-// Not indexed: this is where every missing address ends up.
+// Not indexed: it is a toy, and the 404 page links here.
 export const metadata: Metadata = {
     title: 'lost',
     description: 'Alen is lost. Nothing here.',

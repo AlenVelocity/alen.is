@@ -3,19 +3,23 @@
 import { useEffect, useRef, useState, useCallback, useImperativeHandle, forwardRef } from 'react'
 import Link from 'next/link'
 import { useTheme } from 'next-themes'
-import { FiArrowRight } from 'react-icons/fi'
-import { TbDice5, TbPlayerPause, TbPlayerPlay, TbX } from 'react-icons/tb'
+import { TbChevronDown } from 'react-icons/tb'
 import { cn } from '@/lib/utils'
-import { motion, AnimatePresence } from 'framer-motion'
 import { posthog } from '@/components/posthog-provider'
-import { Persona, OnlyBan } from '@/components/persona'
+import { Persona, OnlyAlen, OnlyBan } from '@/components/persona'
+import { Original } from '@/components/ui/alien-script'
+import { Saucer } from '@/components/ui/saucer'
 import { PERSONA_EVENT, switchPersona } from '@/lib/persona'
 
 /**
- * /lost, where a missing page ends up (not-found.tsx redirects here). It is
+ * /lost, which the 404 page links to (not-found.tsx). It is
  * an interactive Conway's Game of Life drawn in whichever palette is in use:
  * draw cells (or seed a random soup), hit run, and watch the colony evolve.
- * The HUD tracks generation and population like a probe telemetry readout.
+ *
+ * The board is the page. The chrome is two matte bars, the same bar as the
+ * site's nav (which this page hides): one across the top with the way home,
+ * one across the bottom with the three controls and the count. While the
+ * colony runs the top one gets out of the way.
  */
 
 const CELL_SIZE = 16
@@ -169,7 +173,7 @@ const GameOfLife = forwardRef<
         })
         ctx.fill()
 
-        // Telemetry readout for the HUD
+        // The count for the bottom bar
         onStatsRef.current(generationRef.current, countPopulation(grid))
     }, [gridRef])
 
@@ -356,23 +360,17 @@ const GameOfLife = forwardRef<
     )
 })
 
-function CollapsedNav({ onExpand }: { onExpand: () => void }) {
-    return (
-        <motion.button
-            initial={{ x: -100, opacity: 0 }}
-            animate={{ x: 0, opacity: 1 }}
-            exit={{ x: -100, opacity: 0 }}
-            transition={{ type: 'spring', stiffness: 400, damping: 30 }}
-            onClick={onExpand}
-            className="fixed left-4 top-4 z-50 px-2 py-1.5 rounded-sm bg-background/90 backdrop-blur-md border border-border/60 font-mono-ui text-xs text-muted-foreground hover:text-accent transition-colors"
-            aria-label="Expand navigation"
-        >
-            <FiArrowRight className="w-3.5 h-3.5" />
-        </motion.button>
-    )
-}
+/** A word in one of the bars: the same size and behaviour as the site nav's own */
+const BAR_BUTTON =
+    'inline-flex items-center h-11 px-2 text-[0.9rem] whitespace-nowrap text-muted-foreground hover:text-foreground transition-[color,scale] duration-150 ease-out active:[scale:0.96]'
 
-function ExpandedNav({ isPlaying }: { isPlaying: boolean }) {
+/**
+ * The top bar: the site nav's bar, rebuilt here because the real one is not on
+ * this page. The saucer, the address, the theme, and (for Ban) the way back.
+ * While the colony runs it slides up out of the way and leaves a small tab
+ * that brings it back.
+ */
+function TopBar({ hidden, onShow }: { hidden: boolean; onShow: () => void }) {
     const { resolvedTheme: theme, setTheme } = useTheme()
     const [mounted, setMounted] = useState(false)
 
@@ -380,61 +378,80 @@ function ExpandedNav({ isPlaying }: { isPlaying: boolean }) {
         setMounted(true)
     }, [])
 
-    const toggleTheme = () => {
-        setTheme(theme === 'dark' ? 'light' : 'dark')
-    }
-
     return (
-        <motion.header
-            initial={isPlaying ? { opacity: 1 } : false}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ type: 'spring', stiffness: 400, damping: 30 }}
-            className="fixed top-4 left-1/2 -translate-x-1/2 z-50"
-        >
-            {/* The same capsule as the site nav (a ruled box for Ban), since this page hides that one */}
-            <nav className="membrane flex items-center gap-0 px-1.5 py-1 rounded-full ban:rounded-none backdrop-blur-md">
-                <Link
-                    href="/"
-                    className="px-3 py-1.5 text-[0.82rem] font-mono-ui text-muted-foreground hover:text-foreground transition-colors duration-150"
-                >
-                    <span className="font-semibold">
-                        <Persona alen="alen.is" ban="ban.is" />
-                    </span>
-                    <span className="text-accent/70 mx-2">/</span>
-                    <span className="text-accent">lost</span>
-                </Link>
-
-                <div className="w-px h-3.5 bg-border mx-1.5" />
-
-                {mounted ? (
-                    <button
-                        onClick={toggleTheme}
-                        className="px-2 py-1.5 text-[0.82rem] font-mono-ui text-muted-foreground hover:text-foreground transition-[color,scale] duration-150 ease-out active:[scale:0.96] whitespace-nowrap"
-                        aria-label="Toggle theme"
-                    >
-                        {theme === 'dark' ? 'light' : 'dark'}
-                    </button>
-                ) : (
-                    <div className="px-2 py-1.5 text-[0.82rem] opacity-0 select-none">dark</div>
+        <>
+            <header
+                // `inert` while it is away: nothing off screen should take the keyboard
+                inert={hidden}
+                className={cn(
+                    // site-nav, nav-link, nav-name, nav-back-*: the site nav's own class names,
+                    // so whatever Ban sticks on that bar (styles/ban.css) is stuck on this one too
+                    'site-nav fixed top-0 inset-x-0 z-50 bg-background border-b border-border transition-transform duration-200 ease-out',
+                    hidden && '-translate-y-full'
                 )}
-
-                {/* The site nav is hidden on this page, so the way back from Ban is offered here too */}
-                <OnlyBan>
-                    <button
-                        onClick={() => {
-                            switchPersona('alen')
-                            posthog.capture('persona_switch', { to: 'alen', from: 'lost' })
-                        }}
-                        className="px-2 py-1.5 text-xs font-mono-ui text-muted-foreground hover:text-accent transition-colors duration-150 whitespace-nowrap"
-                        aria-label="Switch back to Alen"
-                        title="let alen back in"
+            >
+                <div className="mx-auto flex h-[3.25rem] max-w-3xl items-center gap-2 px-4 text-[0.9rem]">
+                    <Link
+                        href="/"
+                        className="nav-link flex h-[3.25rem] items-center gap-2 font-semibold text-foreground whitespace-nowrap"
                     >
-                        [alen]
-                    </button>
-                </OnlyBan>
-            </nav>
-        </motion.header>
+                        <OnlyAlen>
+                            <Saucer className="w-6 text-accent" />
+                        </OnlyAlen>
+                        <span className="nav-name">
+                            <Persona alen="alen.is" ban="ban.is" />
+                        </span>
+                    </Link>
+                    <span className="text-accent/80" aria-hidden="true">
+                        /
+                    </span>
+                    <span className="text-accent" aria-current="page">
+                        lost
+                    </span>
+
+                    <div className="ml-auto flex shrink-0 items-center gap-1">
+                        {/* The site nav is hidden on this page, so the way back from Ban is offered here too */}
+                        <OnlyBan>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    switchPersona('alen')
+                                    posthog.capture('persona_switch', { to: 'alen', from: 'lost' })
+                                }}
+                                className={cn('nav-back-alen', BAR_BUTTON)}
+                                aria-label="Switch back to Alen"
+                                title="Let Alen back in"
+                            >
+                                <span className="nav-back-tag">alen</span>
+                            </button>
+                        </OnlyBan>
+                        <button
+                            type="button"
+                            onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+                            className={cn(BAR_BUTTON, !mounted && 'opacity-0 pointer-events-none')}
+                            aria-label="Toggle theme"
+                        >
+                            {/* Gated on `mounted`: the server cannot know the theme */}
+                            {mounted && theme === 'light' ? 'dark' : 'light'}
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            {/* What is left of the bar while the colony runs: a tab in the corner */}
+            <button
+                type="button"
+                onClick={onShow}
+                inert={!hidden}
+                className={cn(
+                    'fixed left-4 top-0 z-40 grid h-11 w-11 place-items-center rounded-b-sm border border-t-0 border-border bg-background text-muted-foreground hover:text-accent transition-[color,opacity] duration-150 ease-out',
+                    hidden ? 'opacity-100 delay-150' : 'opacity-0 pointer-events-none'
+                )}
+                aria-label="Show the bar"
+            >
+                <TbChevronDown className="w-4 h-4" aria-hidden="true" />
+            </button>
+        </>
     )
 }
 
@@ -480,7 +497,7 @@ export default function Lost() {
         setIsNavCollapsed(false)
     }
 
-    /** Spray a random soup across the whole grid — instant chaos, no drawing required */
+    /** Spray a random soup across the whole grid: instant chaos, no drawing required */
     const handleSeed = () => {
         const grid = gridRef.current
         if (!grid) return
@@ -521,99 +538,78 @@ export default function Lost() {
                 onStats={handleStats}
             />
 
-            <AnimatePresence mode="wait">
-                {isNavCollapsed ? (
-                    <CollapsedNav key="collapsed" onExpand={() => setIsNavCollapsed(false)} />
-                ) : (
-                    <ExpandedNav key="expanded" isPlaying={isPlaying} />
-                )}
-            </AnimatePresence>
+            <TopBar hidden={isNavCollapsed} onShow={() => setIsNavCollapsed(false)} />
 
-            {/* initial={false}: on arrival the words are simply there. They are in the
-                server's HTML, and an entrance would keep them hidden until the script had
-                loaded. They still rise in when "clear" brings them back. */}
-            <AnimatePresence initial={false}>
-                {showQuote && (
-                    <motion.div
-                        initial={{ opacity: 0, y: 20 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        // Gone quickly and without moving: they leave because the visitor
-                        // has started drawing on the canvas underneath
-                        exit={{ opacity: 0, transition: { duration: 0.15 } }}
-                        transition={{ duration: 0.5 }}
-                        className="fixed inset-0 z-10 flex flex-col items-center justify-center pointer-events-none"
-                    >
-                        <div className="text-center px-4 max-w-lg">
-                            <p className="mono-label text-muted-foreground/80 mb-6">
-                                <Persona alen="404. nothing here" ban="No page here. I checked." />
-                            </p>
-                            <p className="text-display text-2xl md:text-3xl mb-3">
+            {/* The words. They are in the server's HTML and simply there on arrival, in the
+                page's own column. They go the moment the visitor starts on the board
+                underneath (which they never block: no pointer events), and "clear" brings
+                them back. */}
+            {showQuote && (
+                <div className="fixed inset-x-0 top-[3.25rem] bottom-14 z-10 flex items-center pointer-events-none">
+                    <div className="orig-col mx-auto w-full max-w-3xl px-4 pb-[6vh]">
+                        <div className="has-orig mb-6">
+                            <Original text="not all those who wander are lost" kind="h" />
+                            <h1 className="text-display text-[1.7rem] sm:text-4xl md:text-[2.9rem] max-w-[17ch] ban:text-5xl ban:sm:text-6xl ban:md:text-7xl">
                                 <Persona
                                     alen={<>&ldquo;Not all those who wander are lost.&rdquo;</>}
                                     ban="He's lost. I know exactly where I am."
                                 />
-                            </p>
+                            </h1>
                             {/* Ban quotes nobody, so his line stands without a name under it */}
-                            <p className="mono-label text-muted-foreground/80 mb-10">
-                                <Persona alen="j.r.r. tolkien" ban={null} />
-                            </p>
-                            <p className="mono-label text-muted-foreground">
+                            <OnlyAlen as="div">
+                                <p className="mt-3 text-sm text-muted-foreground">j.r.r. tolkien</p>
+                            </OnlyAlen>
+                        </div>
+                        <div className="has-orig">
+                            <Original text="404 nothing here this is conways game of life draw some cells or press seed" />
+                            <p className="text-foreground/85 leading-normal max-w-[40ch]">
+                                <Persona alen="404. nothing here" ban="No page here. I checked." />
+                                <br />
                                 <Persona
                                     alen="this is conway's game of life. draw some cells, or press seed"
                                     ban="This is Conway's Game of Life. Draw cells or press seed. I'm not cleaning up after them."
                                 />
                             </p>
                         </div>
-                    </motion.div>
-                )}
-            </AnimatePresence>
+                    </div>
+                </div>
+            )}
 
-            {/* Telemetry HUD */}
-            <div
-                className="fixed bottom-4 left-4 z-50 hidden sm:flex items-center gap-2 mono-label text-muted-foreground/80 select-none"
-                aria-live="off"
-            >
-                {/* A running simulation is live, so the readout takes the signal colour */}
-                <span className={cn('tabular-nums', isPlaying && 'text-signal')}>
-                    {isPlaying ? <Persona alen="running" ban="loose" /> : <Persona alen="paused" ban="caught" />}
-                </span>
-                <span className="tabular-nums">gen {String(stats.gen).padStart(4, '0')}</span>
-                <span className="text-accent/40">·</span>
-                <span className="tabular-nums">pop {String(stats.pop).padStart(4, '0')}</span>
-            </div>
+            {/* The bottom bar: the three controls, and the count. One row of words on a
+                matte bar; the one that runs the thing is in the accent. */}
+            <div className="fixed bottom-0 inset-x-0 z-50 bg-background border-t border-border">
+                <div className="mx-auto flex h-14 max-w-3xl items-center gap-1 px-4">
+                    <button
+                        type="button"
+                        onClick={isPlaying ? handlePause : handlePlay}
+                        className="inline-flex items-center justify-center h-9 min-w-[4.75rem] ban:min-w-[5.25rem] px-3.5 mr-1 text-[0.9rem] font-medium whitespace-nowrap rounded-sm border border-accent text-accent hover:bg-accent hover:text-accent-foreground transition-[color,background-color,scale] duration-150 ease-out active:[scale:0.97] relative after:absolute after:-inset-y-1 after:inset-x-0"
+                    >
+                        {isPlaying ? <Persona alen="pause" ban="catch" /> : <Persona alen="run" ban="let go" />}
+                    </button>
+                    <button type="button" onClick={handleSeed} className={BAR_BUTTON}>
+                        seed
+                    </button>
+                    <button type="button" onClick={handleClear} className={BAR_BUTTON}>
+                        <Persona alen="clear" ban="wipe" />
+                    </button>
 
-            {/* Controls */}
-            <div className="membrane fixed bottom-4 left-1/2 -translate-x-1/2 z-50 flex items-center gap-1 px-1.5 py-1.5 rounded-full ban:rounded-none backdrop-blur-md">
-                <button
-                    onClick={isPlaying ? handlePause : handlePlay}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-[0.82rem] font-medium font-mono-ui whitespace-nowrap bg-accent/10 text-accent hover:bg-accent/20 rounded-full ban:rounded-none transition-[color,background-color,scale] duration-150 ease-out active:[scale:0.97]"
-                >
-                    {isPlaying ? (
-                        <>
-                            <TbPlayerPause className="w-3.5 h-3.5" aria-hidden="true" />
-                            <Persona alen="pause" ban="catch" />
-                        </>
-                    ) : (
-                        <>
-                            <TbPlayerPlay className="w-3.5 h-3.5" aria-hidden="true" />
-                            <Persona alen="run" ban="let go" />
-                        </>
-                    )}
-                </button>
-                <button
-                    onClick={handleSeed}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[0.82rem] font-mono-ui whitespace-nowrap text-muted-foreground hover:text-foreground rounded-full ban:rounded-none transition-[color,scale] duration-150 ease-out active:[scale:0.97]"
-                >
-                    <TbDice5 className="w-3.5 h-3.5" aria-hidden="true" />
-                    seed
-                </button>
-                <button
-                    onClick={handleClear}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[0.82rem] font-mono-ui whitespace-nowrap text-muted-foreground hover:text-destructive rounded-full ban:rounded-none transition-[color,scale] duration-150 ease-out active:[scale:0.97]"
-                >
-                    <TbX className="w-3.5 h-3.5" aria-hidden="true" />
-                    <Persona alen="clear" ban="wipe" />
-                </button>
+                    {/* The count. A running colony is live, so its word takes the signal colour.
+                        Not announced: it changes eight times a second. */}
+                    <p
+                        className="ml-auto flex items-baseline gap-x-2.5 mono-label text-muted-foreground select-none"
+                        aria-live="off"
+                    >
+                        <span className={cn('max-[420px]:hidden', isPlaying && 'text-signal')}>
+                            {isPlaying ? (
+                                <Persona alen="running" ban="loose" />
+                            ) : (
+                                <Persona alen="paused" ban="caught" />
+                            )}
+                        </span>
+                        <span>gen {stats.gen}</span>
+                        <span>pop {stats.pop}</span>
+                    </p>
+                </div>
             </div>
         </div>
     )
