@@ -9,7 +9,7 @@ export const metadata: Metadata = constructMetadata({
     title: 'definitely human',
     description: 'Alen is definitely human. Trust me.',
     slug: 'definitely-human',
-    image: '/api/og?is=definitely%20human',
+    image: '/api/og/?is=definitely%20human',
     ogTitle: 'Alen is definitely human',
     openGraph: { description: 'Alen is definitely human. Trust me.' }
 })

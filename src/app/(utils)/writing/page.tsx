@@ -12,7 +12,7 @@ export const metadata: Metadata = {
     openGraph: {
         title: 'Alen is Writing',
         description: 'Posts about things I built, and what went wrong on the way.',
-        images: [{ url: '/api/og?is=writing', width: 1200, height: 630, alt: 'alen is writing' }]
+        images: [{ url: '/api/og/?is=writing', width: 1200, height: 630, alt: 'alen is writing' }]
     },
     alternates: { canonical: '/writing' }
 }

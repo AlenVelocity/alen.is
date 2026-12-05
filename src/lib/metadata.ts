@@ -30,7 +30,10 @@ export function constructMetadata({
 }: MetadataProps): Metadata {
     const canonical = noCanonical ? undefined : `/${slug || ''}`
     const finalOgTitle = ogTitle || title
-    const finalImage = image || (slug ? `/api/og?is=${slug}` : '/opengraph-image')
+    // The slash before the query matters: with trailingSlash on, /api/og?is=…
+    // answers with a redirect, and WhatsApp's crawler adds the query a second
+    // time when it follows one (?is=writing?is=writing)
+    const finalImage = image || (slug ? `/api/og/?is=${slug}` : '/opengraph-image')
 
     return {
         title,
