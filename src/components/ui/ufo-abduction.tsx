@@ -26,12 +26,13 @@ import { SaucerShip, SHIP_H, SHIP_W } from './saucer'
  *
  * The shredding splits <main> into content blocks and gives each one CSS vars
  * (--abduct-dx/--abduct-dy) pointing at the beam axis / saucer mouth; the
- * shared abductPiece keyframe rides them up the cone (see globals.css).
+ * shared abductPiece keyframe rides them up the cone (see styles/abduction.css).
  *
- * While Ban is in there is no saucer. Navigation is a redaction instead: black
- * bars are drawn over the leaving page, the route changes underneath, and the
- * bars are pulled off the page that arrived. Same interception, same timers,
- * different show (see REDACTION in globals.css).
+ * While Ban is in there is no saucer. He has clamped it. Navigation is a rip
+ * instead: the leaving page is torn off in one pull and the next one is under
+ * it. Same interception, different show: a view transition, drawn entirely in
+ * CSS (see THE RIP in styles/ban.css), so this file only starts it and tells it
+ * when the new page has rendered.
  */
 
 const KONAMI = [
@@ -57,13 +58,12 @@ const WARP_OUT_MS = 340
 /** Enter phase duration — must outlast the 0.4s abductReturn animation */
 const WARP_IN_MS = 440
 
-/** Ban's redaction: bars on, then the route changes; bars off once it has rendered */
-const REDACT_OUT_MS = 290
-const REDACT_IN_MS = 420
-/** A block taller than this is struck out line by line instead of as one slab */
-const REDACT_LINE_PX = 26
-const REDACT_GAP_PX = 9
-const REDACT_MAX_BARS = 64
+/**
+ * Ban's rip holds the old page still until the new one has rendered, then
+ * tears across in about 165ms (the keyframes' length, in styles/ban.css). If
+ * the new page has not turned up after this long, it stops waiting.
+ */
+const RIP_WAIT_MS = 3000
 
 /**
  * The trip between the ship's spot at the top of the screen and the ship
@@ -115,54 +115,8 @@ function restingBox(el: HTMLElement) {
 /** The saucer's phases. Announced on UFO_PHASE_EVENT so /alien's shader can follow along. */
 export type Phase = 'idle' | 'arrive' | 'beam' | 'swallow' | 'depart' | 'warp-out' | 'warp-in'
 
-/** Everything this component can be showing: the saucer's phases, plus Ban's redaction */
-type ShowPhase = Phase | 'redact-out' | 'redact-in'
-
-/** One black bar of a redaction, in viewport pixels */
-interface RedactBar {
-    x: number
-    y: number
-    w: number
-    h: number
-    /** Seconds before this bar moves, on and off alike */
-    delay: number
-}
-
-/**
- * Bars for whatever of the page is on screen. Short pieces get one bar each;
- * tall ones (a paragraph, a list) get a stack of lines with ragged right ends,
- * which is what a struck-out paragraph looks like.
- */
-function collectBars(main: HTMLElement): RedactBar[] {
-    const viewport = window.innerHeight
-    const bars: RedactBar[] = []
-    for (const el of collectPieces(main)) {
-        const rect = el.getBoundingClientRect()
-        if (rect.bottom < 0 || rect.top > viewport) continue
-        if (rect.height <= REDACT_LINE_PX * 2.5) {
-            bars.push({ x: rect.left, y: rect.top, w: rect.width, h: rect.height, delay: 0 })
-            continue
-        }
-        for (let y = rect.top; y + REDACT_LINE_PX / 2 < rect.bottom; y += REDACT_LINE_PX + REDACT_GAP_PX) {
-            if (y > viewport || y + REDACT_LINE_PX < 0) continue
-            bars.push({
-                x: rect.left,
-                y,
-                w: rect.width * (0.7 + Math.random() * 0.3),
-                h: Math.min(REDACT_LINE_PX, rect.bottom - y),
-                delay: 0
-            })
-        }
-    }
-    bars.sort((a, b) => a.y - b.y)
-    const kept = bars.slice(0, REDACT_MAX_BARS)
-    // Top to bottom, the whole stack inside 110ms however many bars there are
-    const step = Math.min(0.012, 0.11 / Math.max(kept.length, 1))
-    kept.forEach((bar, i) => {
-        bar.delay = i * step
-    })
-    return kept
-}
+/** Everything this component can be doing: the saucer's phases, plus Ban's rip, which it does not draw */
+type ShowPhase = Phase | 'rip'
 
 /** Who asked for the abduction — each source gets its own pacing */
 export type AbductionSource = 'konami' | 'alien_page'
@@ -291,7 +245,8 @@ export function UfoAbduction() {
     const warpTargetRef = useRef('')
     /** Whether the warp in progress has already asked the router for its page */
     const warpPushedRef = useRef(false)
-    const [bars, setBars] = useState<RedactBar[]>([])
+    /** Lets go of the page Ban's rip is holding still. Set while one is waiting for its route. */
+    const ripReadyRef = useRef<(() => void) | null>(null)
     /** Pacing of the abduction currently on screen — read during render for the arrival speed */
     const timingRef = useRef<AbductionTiming>(ABDUCTION_TIMINGS.konami)
     /** Set while the ship is leaving from, or heading back to, its spot in the home page's hero */
@@ -302,8 +257,8 @@ export function UfoAbduction() {
     const changePhase = useCallback((p: ShowPhase) => {
         phaseRef.current = p
         setPhase(p)
-        // A redaction has no saucer in it, so listeners for the saucer hear nothing
-        if (p !== 'redact-out' && p !== 'redact-in') {
+        // A rip has no saucer in it, so listeners for the saucer hear nothing
+        if (p !== 'rip') {
             window.dispatchEvent(new CustomEvent<Phase>(UFO_PHASE_EVENT, { detail: p }))
         }
     }, [])
@@ -329,6 +284,41 @@ export function UfoAbduction() {
         piecesRef.current = []
     }, [])
 
+    /* ── Ban's page change: the rip ─────────────────────────────────────── */
+
+    const ripTo = useCallback(
+        (href: string) => {
+            // Stays for the session, as after a warp: pages no longer play the CSS entrance
+            document.body.classList.add('ufo-navigated')
+            router.prefetch(href)
+            // No view transitions in this browser: the page just changes
+            if (!document.startViewTransition) {
+                router.push(href)
+                return
+            }
+            const root = document.documentElement
+            changePhase('rip')
+            root.dataset.vt = 'rip'
+            // The browser holds a picture of the old page until this promise settles,
+            // which is when the new route has rendered (the pathname effect below)
+            const transition = document.startViewTransition(
+                () =>
+                    new Promise<void>((resolve) => {
+                        ripReadyRef.current = resolve
+                        router.push(href)
+                        at(RIP_WAIT_MS, resolve)
+                    })
+            )
+            const settle = () => {
+                ripReadyRef.current = null
+                if (root.dataset.vt === 'rip') delete root.dataset.vt
+                if (phaseRef.current === 'rip') changePhase('idle')
+            }
+            transition.finished.then(settle, settle)
+        },
+        [router, changePhase, at]
+    )
+
     /* ── Flavor 1: navigation warp ──────────────────────────────────────── */
 
     const warpTo = useCallback(
@@ -339,7 +329,7 @@ export function UfoAbduction() {
             // Another link while the page is still leaving: the last click wins. Until the
             // router has been asked, only the destination changes and the show carries on.
             // After that, ask again and the newer request takes over, as it always did.
-            if (phaseRef.current === 'warp-out' || phaseRef.current === 'redact-out') {
+            if (phaseRef.current === 'warp-out') {
                 if (warpPushedRef.current) {
                     router.push(href)
                 } else {
@@ -357,69 +347,65 @@ export function UfoAbduction() {
             const ban = getPersona() === 'ban'
             posthog.capture('ufo_warp', { href, persona: ban ? 'ban' : 'alen' })
             clearTimers()
+            if (ban) {
+                ripTo(href)
+                return
+            }
             // Start fetching the destination now, so the short out-phase is spent
             // loading rather than waiting to start loading
             router.prefetch(href)
             // If the ship is parked on this page, it is the one that goes. Measured
             // where it is right now, bob and all, so the flying one starts on top of it
-            const parked = ban ? null : parkedShip()
+            const parked = parkedShip()
             liftoffRef.current = parked ? handoffTo(parked.getBoundingClientRect()) : null
             landingRef.current = null
             if (parked) document.body.classList.add('ufo-hero-away')
-            changePhase(ban ? 'redact-out' : 'warp-out')
+            changePhase('warp-out')
             document.body.classList.add('ufo-abduct')
             // Stays for the session: from here on pages arrive by beam, not by the CSS entrance
             document.body.classList.add('ufo-navigated')
             const main = document.querySelector('main')
             if (main) {
-                if (ban) setBars(collectBars(main))
-                else {
-                    piecesRef.current = shredPieces(main, {
-                        duration: 0.3,
-                        step: 0.014,
-                        maxStagger: 0.05,
-                        jitter: 0.02
-                    })
-                }
+                piecesRef.current = shredPieces(main, {
+                    duration: 0.3,
+                    step: 0.014,
+                    maxStagger: 0.05,
+                    jitter: 0.02
+                })
             }
             warpPendingRef.current = true
             warpTargetRef.current = href
             warpPushedRef.current = false
-            at(ban ? REDACT_OUT_MS : WARP_OUT_MS, () => {
+            at(WARP_OUT_MS, () => {
                 warpPushedRef.current = true
                 router.push(warpTargetRef.current)
             })
             // Safety net: if the route never changes (push failed), put the page back
             at(4000, () => {
-                if (phaseRef.current === 'warp-out' || phaseRef.current === 'redact-out') {
+                if (phaseRef.current === 'warp-out') {
                     warpPendingRef.current = false
                     restorePieces()
-                    setBars([])
                     document.body.classList.remove('ufo-abduct', 'ufo-hero-away')
                     changePhase('idle')
                 }
             })
         },
-        [router, changePhase, clearTimers, at, restorePieces]
+        [router, changePhase, clearTimers, at, restorePieces, ripTo]
     )
 
     // The new route rendered: beam the fresh page down while the saucer departs,
-    // or pull the bars off it
+    // or let Ban's rip go, which has been holding the old page still for this
     useEffect(() => {
-        const leaving = phaseRef.current
-        if ((leaving !== 'warp-out' && leaving !== 'redact-out') || !warpPendingRef.current) return
+        if (phaseRef.current === 'rip') {
+            clearTimers()
+            ripReadyRef.current?.()
+            return
+        }
+        if (phaseRef.current !== 'warp-out' || !warpPendingRef.current) return
         warpPendingRef.current = false
         clearTimers()
         restorePieces() // old pieces were unmounted with the previous page; clears stale refs
         document.body.classList.remove('ufo-abduct')
-        if (leaving === 'redact-out') {
-            changePhase('redact-in')
-            at(REDACT_IN_MS, () => {
-                setBars([])
-                changePhase('idle')
-            })
-            return
-        }
         // If the page that arrived has the ship's parking spot on it (home), the
         // ship comes down and lands there instead of flying off. The parked copy
         // stays hidden until it has (ufo-hero-away), then takes its place.
@@ -556,28 +542,8 @@ export function UfoAbduction() {
 
     /* ── Render ─────────────────────────────────────────────────────────── */
 
-    if (phase === 'idle') return null
-
-    if (phase === 'redact-out' || phase === 'redact-in') {
-        return (
-            <div className="fixed inset-0 z-[95] pointer-events-none overflow-hidden" aria-hidden="true">
-                {bars.map((bar, i) => (
-                    <span
-                        key={i}
-                        className="redact-bar"
-                        data-off={phase === 'redact-in' ? '' : undefined}
-                        style={{
-                            left: bar.x,
-                            top: bar.y,
-                            width: bar.w,
-                            height: bar.h,
-                            animationDelay: `${bar.delay.toFixed(3)}s`
-                        }}
-                    />
-                ))}
-            </div>
-        )
-    }
+    // The rip is drawn by the browser from CSS; there is nothing of it to render
+    if (phase === 'idle' || phase === 'rip') return null
 
     // Leaving from the hero and landing back on it. Both are moves across the
     // screen between two resting places, so they ease in and out; the landing

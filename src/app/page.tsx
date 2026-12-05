@@ -7,13 +7,13 @@ import { DiscordCopy } from '@/components/ui/discord-copy'
 import { Signature } from '@/components/ui/signature'
 import { GlitchPersonWord } from '@/components/ui/glitch-word'
 import { HeroSaucer } from '@/components/ui/hero-saucer'
-import { BanStamp } from '@/components/ui/ban-stamp'
-import { Translate } from '@/components/ui/translate'
+import { BanSheet } from '@/components/ui/ban-sheet'
+import { Marker, Sprayed } from '@/components/ui/ban-marks'
 import { Persona, OnlyAlen, OnlyBan } from '@/components/persona'
 import { Metadata } from 'next'
 import JsonLd from '@/components/JsonLd'
 import { TbMail, TbBrandLinkedin, TbBrandGithub, TbCalendar, TbBrandWhatsapp, TbArrowUpRight } from 'react-icons/tb'
-import { AlienGlyph } from '@/components/ui/alien-script'
+import { AlienGlyph, Original, SectionHeading } from '@/components/ui/alien-script'
 import { runGetPersonalInfo, runGetSocialLinks } from '@/lib/cms-db'
 import { asBanPersonalInfo } from '@/lib/ban-content'
 import { getAllPosts } from '@/lib/blog'
@@ -51,7 +51,33 @@ const BAN_LINK_NAMES: Record<string, string> = {
     meeting: 'A word'
 }
 
-function parseTextWithLinks(text: string): React.ReactNode[] {
+/** CMS text without its link markup, for the original that sits beside it */
+function plainText(text: string): string {
+    return text.replace(/\[([^\]]+)\](?:\([^)]+\)|\{COPY:[^}]+\})/g, '$1')
+}
+
+/**
+ * The sentences on this page that Ban gets to underline: boasts of his own,
+ * word for word as they are in his personal-info.json. Never a fact, and
+ * never more than these two. If his copy changes, the line simply goes.
+ */
+const BAN_BOASTS = ["I don't ask.", 'I already wrote it for you.']
+
+/** Running text with any of Ban's boasts in it underlined in marker */
+function withMarker(text: string, key: number): React.ReactNode {
+    const boast = BAN_BOASTS.find((sentence) => text.includes(sentence))
+    if (!boast) return text
+    const [before, after] = text.split(boast)
+    return (
+        <span key={key}>
+            {before}
+            <Marker>{boast}</Marker>
+            {after}
+        </span>
+    )
+}
+
+function parseTextWithLinks(text: string, { marker = false } = {}): React.ReactNode[] {
     const parts: React.ReactNode[] = []
     let currentIndex = 0
     const linkRegex = /\[([^\]]+)\](?:\(([^)]+)\)|\{COPY:([^}]+)\})/g
@@ -77,24 +103,19 @@ function parseTextWithLinks(text: string): React.ReactNode[] {
         currentIndex = startIndex + fullMatch.length
     }
     if (currentIndex < text.length) parts.push(text.slice(currentIndex))
-    return parts.map((part, index) => <span key={index}>{part}</span>)
+    return parts.map((part, index) =>
+        marker && typeof part === 'string' ? withMarker(part, index) : <span key={index}>{part}</span>
+    )
 }
 
 /**
- * Ban's hero title crosses a name out: "I'm ~~Alen~~ Ban." in his
- * personal-info.json. The word between the tildes gets his mark (.struck).
+ * Ban's hero title takes a name out: "~~Alen~~ Ban." in his
+ * personal-info.json. The word between the tildes is the one he sprayed over.
  */
-function withStrikes(text: string): React.ReactNode[] {
-    return text.split(/~~(.+?)~~/g).map((part, index) =>
-        index % 2 === 1 ? (
-            // Crossed out by hand, and drawn across as the page arrives
-            <span key={index} className="struck-drawn">
-                {part}
-            </span>
-        ) : (
-            part
-        )
-    )
+function withSpray(text: string): React.ReactNode[] {
+    return text
+        .split(/~~(.+?)~~/g)
+        .map((part, index) => (index % 2 === 1 ? <Sprayed key={index}>{part}</Sprayed> : part))
 }
 
 /**
@@ -104,7 +125,7 @@ function withStrikes(text: string): React.ReactNode[] {
  * the rest of the page.
  *
  * The page has one entrance: PageTransition's on a direct load, the saucer's
- * beam (or Ban's redaction) after an in-site navigation. The one thing inside
+ * beam (or Ban's rip) after an in-site navigation. The one thing inside
  * it that moves on arrival is Alen's name turning from his script into
  * English, and that is CSS over text that is already there, so nothing can be
  * left waiting at opacity 0.
@@ -137,36 +158,31 @@ export default async function Home() {
     return (
         <PageTransition>
             <JsonLd data={personSchema} />
-            <div className="container max-w-3xl py-12 md:py-16 px-4">
+            <div className="container orig-col max-w-3xl py-12 md:py-16 px-4">
                 {/* ── Hero ───────────────────────────────────────────
                     Alen's has the ship in it, top right, with the links hanging in
-                    its beam from md up. Ban has no ship. His is a masthead: a rule,
-                    the name he crossed out, his stamp across the corner, and the
-                    links in a row. The layout for both is in globals.css under
-                    .hero, keyed on who is in. */}
+                    its beam from md up. Ban's is the same hero with the light off:
+                    the ship is still parked there, clamped and ticketed, "Alen" is
+                    sprayed out with his own name beside it, and the links are a
+                    plain row. Alen's layout is in styles/hero.css and Ban's in
+                    styles/ban.css, both under .hero. */}
                 <section className="hero relative mb-20">
-                    <OnlyAlen as="div">
-                        <HeroSaucer />
-                    </OnlyAlen>
-                    <OnlyBan as="div">
-                        <BanStamp />
-                    </OnlyBan>
+                    <HeroSaucer />
 
                     <div className="hero-copy relative">
-                        {/* Alen's name arrives in his own script and turns into English */}
-                        <h1 className="text-display text-6xl sm:text-7xl lg:text-[5.25rem] mb-6">
-                            <Persona
-                                // The delay is the page landing (320ms) and one beat with the
-                                // name still in his script, so it is seen before it is translated
-                                alen={<Translate text={personalInfo.hero_title} delay={460} />}
-                                ban={withStrikes(banInfo.hero_title)}
-                            />
+                        {/* What he wrote, and under it what it says. The English is there
+                            from the first frame; his own line writes itself in above it. */}
+                        <OnlyAlen as="div">
+                            <Original text={personalInfo.hero_title} kind="title" />
+                        </OnlyAlen>
+                        <h1 className="text-display text-[2.6rem] sm:text-6xl lg:text-[4.1rem] ban:text-6xl ban:sm:text-7xl ban:lg:text-[5.5rem] mb-6">
+                            <Persona alen={personalInfo.hero_title} ban={withSpray(banInfo.hero_title)} />
                         </h1>
 
                         <p className="text-xl text-foreground/85 leading-snug max-w-md mb-3">
                             <Persona
                                 alen={parseTextWithLinks(personalInfo.hero_description)}
-                                ban={parseTextWithLinks(banInfo.hero_description)}
+                                ban={parseTextWithLinks(banInfo.hero_description, { marker: true })}
                             />
                         </p>
 
@@ -195,8 +211,9 @@ export default async function Home() {
                                     href={link.url}
                                     target={external ? '_blank' : undefined}
                                     rel={external ? 'noopener noreferrer' : undefined}
-                                    // py-2 is for thumbs: a row of bare text is a 20px target
-                                    className="inline-flex items-center gap-2 py-2 text-sm font-medium text-foreground/75 hover:text-accent transition-[color,scale] duration-150 ease-out active:[scale:0.97]"
+                                    // py-2 is for thumbs: a row of bare text is a 20px target. Ban's
+                                    // are a wrapping row on every screen, so his get the full 44px
+                                    className="inline-flex items-center gap-2 py-2 ban:py-3 text-sm font-medium text-foreground/75 hover:text-accent transition-[color,scale] duration-150 ease-out active:[scale:0.97]"
                                 >
                                     {IconComponent && <IconComponent className="w-4 h-4 shrink-0 opacity-75" />}
                                     {banName ? <Persona alen={link.name} ban={banName} /> : link.name}
@@ -212,36 +229,44 @@ export default async function Home() {
                     </div>
                 </section>
 
-                {/* ── About ────────────────────────────────────────── */}
+                {/* ── About ──────────────────────────────────────────
+                    For Ban the whole section is one sheet of his paper over Alen's,
+                    signed in red. The corner peels. */}
                 <section className="mb-20">
-                    <h2 className="section-label mb-6">
-                        <Persona alen="about" ban="the accused" />
-                    </h2>
-                    <div className="space-y-4 text-foreground/80 leading-[1.7] max-w-[64ch]">
-                        <p>
-                            <Persona
-                                alen={parseTextWithLinks(personalInfo.about_me_paragraph_1)}
-                                ban={parseTextWithLinks(banInfo.about_me_paragraph_1)}
-                            />
-                        </p>
-                        <p>
-                            <Persona
-                                alen={parseTextWithLinks(personalInfo.about_me_paragraph_2)}
-                                ban={parseTextWithLinks(banInfo.about_me_paragraph_2)}
-                            />
-                        </p>
-                    </div>
-                    <div className="pt-6">
-                        <Signature name={personalInfo.signature_name} banName={banInfo.signature_name} />
-                        {/* Signed twice: once the way he was taught, once the way he writes */}
-                        <OnlyAlen as="div">
-                            <div className="flex gap-1.5 mt-3 text-accent/70" aria-hidden="true">
-                                {NAME_IN_SCRIPT.map((index) => (
-                                    <AlienGlyph key={index} index={index} className="w-3.5 h-3.5" />
-                                ))}
+                    <BanSheet seed="home about" under="about">
+                        <SectionHeading alen="about" ban="The accused" className="mb-5" />
+                        <div className="space-y-4 text-foreground/85 leading-[1.65]">
+                            <div className="has-orig">
+                                <Original text={plainText(personalInfo.about_me_paragraph_1)} />
+                                <p className="max-w-[62ch]">
+                                    <Persona
+                                        alen={parseTextWithLinks(personalInfo.about_me_paragraph_1)}
+                                        ban={parseTextWithLinks(banInfo.about_me_paragraph_1)}
+                                    />
+                                </p>
                             </div>
-                        </OnlyAlen>
-                    </div>
+                            <div className="has-orig">
+                                <Original text={plainText(personalInfo.about_me_paragraph_2)} />
+                                <p className="max-w-[62ch]">
+                                    <Persona
+                                        alen={parseTextWithLinks(personalInfo.about_me_paragraph_2)}
+                                        ban={parseTextWithLinks(banInfo.about_me_paragraph_2)}
+                                    />
+                                </p>
+                            </div>
+                        </div>
+                        <div className="pt-6 ban:pt-3">
+                            <Signature name={personalInfo.signature_name} banName={banInfo.signature_name} />
+                            {/* Signed twice: once the way he was taught, once the way he writes */}
+                            <OnlyAlen as="div">
+                                <div className="flex gap-1.5 mt-3 text-accent" aria-hidden="true">
+                                    {NAME_IN_SCRIPT.map((index) => (
+                                        <AlienGlyph key={index} index={index} className="w-3.5 h-3.5" />
+                                    ))}
+                                </div>
+                            </OnlyAlen>
+                        </div>
+                    </BanSheet>
                 </section>
 
                 {/* ── Listening: the only streamed section. It brings its own <section> and
@@ -253,10 +278,9 @@ export default async function Home() {
                 {/* ── Recent posts ─────────────────────────────────── */}
                 {recentPosts.length > 0 && (
                     <section className="mb-20">
-                        <div className="flex items-center justify-between mb-5">
-                            <h2 className="section-label">
-                                <Persona alen="recent writing" ban="recent statements" />
-                            </h2>
+                        <div className="has-orig flex flex-wrap items-center justify-between mb-5">
+                            <Original text="recent writing" kind="h" className="basis-full" />
+                            <SectionHeading bare alen="recent writing" ban="Recent statements" />
                             <Link
                                 href="/writing"
                                 className="text-sm text-muted-foreground hover:text-accent transition-colors duration-150"
@@ -269,7 +293,7 @@ export default async function Home() {
                                 <Link
                                     key={post.slug}
                                     href={`/writing/about/${post.slug}`}
-                                    className="group flex items-center gap-4 py-3.5 border-b border-dashed border-border last:border-b-0"
+                                    className="group flex items-center gap-4 py-3.5 border-b border-border last:border-b-0"
                                 >
                                     <div className="flex-1 min-w-0">
                                         <p className="font-medium text-pretty group-hover:text-accent transition-colors duration-150">
@@ -287,17 +311,44 @@ export default async function Home() {
                     </section>
                 )}
 
-                {/* ── Contact ──────────────────────────────────────── */}
+                {/* ── Contact ────────────────────────────────────────
+                    For Ban, a flyer: the same words on a sheet, and its foot cut
+                    into tear-off strips, one per way of reaching him. The strips
+                    are ordinary links. The dog-ear is at the top, clear of them. */}
                 <section className="mb-4">
-                    <h2 className="section-label mb-5">
-                        <Persona alen="contact" ban="where to find me" />
-                    </h2>
-                    <p className="text-foreground/80 leading-[1.7] max-w-[64ch]">
-                        <Persona
-                            alen={parseTextWithLinks(personalInfo.contact_description)}
-                            ban={parseTextWithLinks(banInfo.contact_description)}
-                        />
-                    </p>
+                    <BanSheet seed="home contact" under="contact" corner="tr">
+                        <SectionHeading alen="contact" ban="Where to find me" className="mb-5" />
+                        <div className="has-orig">
+                            <Original text={plainText(personalInfo.contact_description)} />
+                            <p className="text-foreground/85 leading-[1.65] max-w-[62ch]">
+                                <Persona
+                                    alen={parseTextWithLinks(personalInfo.contact_description)}
+                                    ban={parseTextWithLinks(banInfo.contact_description, { marker: true })}
+                                />
+                            </p>
+                        </div>
+                        <OnlyBan as="div">
+                            <ul className="ban-tabs" aria-label="Ways to reach Ban">
+                                {heroSocialLinks.map((link) => {
+                                    const external = link.url.startsWith('http')
+                                    return (
+                                        <li key={link.id}>
+                                            <a
+                                                href={link.url}
+                                                target={external ? '_blank' : undefined}
+                                                rel={external ? 'noopener noreferrer' : undefined}
+                                            >
+                                                <span>{BAN_LINK_NAMES[link.id] ?? link.name}</span>
+                                                {external && <span className="sr-only">, opens in a new tab</span>}
+                                            </a>
+                                        </li>
+                                    )
+                                })}
+                                {/* Somebody already took one */}
+                                <li className="ban-tab-gone" aria-hidden="true" />
+                            </ul>
+                        </OnlyBan>
+                    </BanSheet>
                 </section>
             </div>
         </PageTransition>

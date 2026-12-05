@@ -1,0 +1,669 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   BAN
+   He did not build a site. He pasted his over Alen's and is proud of it.
+   So his pages are Alen's layouts with the colour let out (that part is the
+   tokens, in globals.css), and on top of them what he stuck on: sheets of
+   paper, strips of label tape, a line of marker, one burst from a spray can
+   and a wheel clamp. This file is those things, and the few overrides that
+   tokens alone cannot carry.
+
+   Red is his. Amber (--signal) is only on things that warn: the clamp and
+   the ticket. Everything of Alen's under him is grey, except what shows
+   under a peeled corner.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* How far a sheet's corner is folded back. Registered as a length so it can
+   be moved over time; the sheet's mask, the folded flap and what shows
+   underneath all read the one value. */
+@property --ban-peel {
+    syntax: '<length>';
+    inherits: true;
+    initial-value: 0px;
+}
+
+html[data-persona='ban'] {
+    /* His red as ink on paper: deep enough for text on the sheet in both themes */
+    --paper-accent: 356 80% 38%;
+    /* A rule or a cut line on paper */
+    --paper-line: 30 8% 52%;
+    /* The page behind the paper, for the places inside a sheet where the paper
+       is gone (a cut, a missing tab). --background is re-pointed in there. */
+    --wall: var(--background);
+    /* Amber as paint, for the two things that are painted amber: the clamp and
+       the band on the ticket. --signal is tuned to be read as text on each
+       ground, which on the light wall makes it brown. */
+    --signal-fill: 40 95% 52%;
+}
+
+/* ─── Type ────────────────────────────────────────────────────────────── */
+
+/* Archivo reads smaller than Alen's mono at the same size, and condensed
+   smaller again */
+html[data-persona='ban'] .mono-label {
+    font-size: 0.78rem;
+    letter-spacing: 0;
+}
+
+html[data-persona='ban'] .section-label {
+    font-size: 1.375rem;
+    line-height: 1.1;
+}
+
+/* `rounded` is a fixed 4px that the radius token cannot reach. Square it here
+   so pages do not each have to say ban:rounded-none. */
+html[data-persona='ban'] .rounded {
+    border-radius: 0;
+}
+
+html[data-persona='ban'] ::selection {
+    background: hsl(var(--tape));
+    color: hsl(40 30% 96%);
+}
+
+/* The current page's name in the breadcrumb does not fade in for him. His page change is a rip, and then everything is simply there. */
+html[data-persona='ban'] body.ufo-navigated .crumb-in {
+    animation: none;
+}
+
+/* ─── Struck out ──────────────────────────────────────────────────────────
+   The words Alen had, where Ban left them readable under his own. A stroke
+   of the marker, not a tidy line-through: thicker, and never level. */
+.struck {
+    position: relative;
+    display: inline-block;
+}
+
+.struck::after {
+    content: '';
+    position: absolute;
+    left: -3%;
+    right: -3%;
+    top: 54%;
+    height: 0.13em;
+    min-height: 1.5px;
+    border-radius: 1px;
+    background: hsl(var(--accent));
+    transform: rotate(-1.6deg);
+}
+
+/* ─── Ban showing through on Alen's side ──────────────────────────────────
+   One word of his, in his type and his red, while everything around it is
+   still Alen's. Used on /ban and /evil only, and it is the one place red is
+   ever seen while Alen is in. His tokens are not in scope there, so the face
+   and the colours are written out. */
+.ban-slip {
+    font-family: var(--font-archivo), 'Arial Narrow', system-ui, sans-serif;
+    font-stretch: 62%;
+    font-weight: 850;
+    letter-spacing: -0.01em;
+    color: hsl(356 80% 40%);
+}
+
+.dark .ban-slip {
+    color: hsl(356 86% 60%);
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   LABEL TAPE (the nav, in app/ClientLayout.tsx)
+   Alen's bar, with Ban's names for the pages stuck over his: embossed
+   label-maker tape, which is the one place small caps belong.
+   ═══════════════════════════════════════════════════════════════════════ */
+html[data-persona='ban'] .nav-name {
+    display: inline-block;
+    padding: 0.26rem 0.5rem 0.2rem;
+    background: hsl(var(--tape));
+    color: hsl(40 30% 96%);
+    font-stretch: 75%;
+    font-size: 0.76rem;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    /* Raised letters, and the gloss along the top of the strip */
+    text-shadow: 0 1px 0 hsl(356 80% 24%);
+    box-shadow:
+        inset 0 1px 0 hsl(0 0% 100% / 0.2),
+        inset 0 -1px 0 hsl(0 0% 0% / 0.22);
+    /* Cut with scissors, not quite straight */
+    clip-path: polygon(0 5%, 4% 0, 96% 7%, 100% 0, 99% 95%, 95% 100%, 4% 94%, 0 100%);
+    rotate: -1.8deg;
+    transition: rotate 120ms var(--ease-out);
+}
+
+/* Three strips, the way back and two buttons have to share a phone's width */
+@media (max-width: 639px) {
+    html[data-persona='ban'] .nav-name {
+        padding: 0.24rem 0.36rem 0.18rem;
+        font-size: 0.7rem;
+        letter-spacing: 0.05em;
+    }
+}
+
+html[data-persona='ban'] .nav-link:nth-child(2) .nav-name {
+    rotate: 1.3deg;
+}
+
+html[data-persona='ban'] .nav-link:nth-child(3) .nav-name {
+    rotate: -0.9deg;
+}
+
+/* Pressed flat under a finger */
+html[data-persona='ban'] .nav-link:hover .nav-name,
+html[data-persona='ban'] .nav-link:focus-visible .nav-name {
+    rotate: 0deg;
+}
+
+/* The way back to Alen: his name on a scrap of his own grey, stuck on crooked */
+html[data-persona='ban'] .nav-back-tag {
+    display: inline-block;
+    padding: 0.22rem 0.5rem 0.18rem;
+    border: 1px solid hsl(var(--border));
+    background: hsl(var(--card));
+    font-stretch: 75%;
+    font-size: 0.8rem;
+    font-weight: 700;
+    line-height: 1.15;
+    rotate: 2deg;
+    transition: rotate 120ms var(--ease-out);
+}
+
+html[data-persona='ban'] .nav-back-alen:hover .nav-back-tag,
+html[data-persona='ban'] .nav-back-alen:focus-visible .nav-back-tag {
+    rotate: 0deg;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   PAPER (components/ui/ban-sheet.tsx)
+   A sheet pasted over what Alen had. The markup is there for both of them
+   and does nothing for Alen; these rules are what make it paper.
+   ═══════════════════════════════════════════════════════════════════════ */
+html[data-persona='ban'] .ban-sheet-wrap {
+    --ban-peel: 20px;
+    --ban-peel-open: 100px;
+    /* The side of the square the folded corner sits in */
+    --ban-peel-box: calc(var(--ban-peel-open) * 1.4142);
+    position: relative;
+    transform: rotate(var(--ban-tilt, 0deg));
+    transition: --ban-peel 160ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+html[data-persona='ban'] .ban-sheet-wrap[data-peeled] {
+    --ban-peel: var(--ban-peel-open);
+    transition-duration: 240ms;
+}
+
+@media (min-width: 768px) {
+    html[data-persona='ban'] .ban-sheet-wrap {
+        --ban-peel-open: 116px;
+    }
+}
+
+/* The sheet. Inside it the colour roles point at ink and paper, so anything
+   placed on it reads on paper without being told: text, muted text, links,
+   rules, a button's border. */
+html[data-persona='ban'] .ban-sheet {
+    --background: var(--paper);
+    --foreground: var(--ink);
+    --card: var(--paper-back);
+    --card-foreground: var(--ink);
+    --popover: var(--paper);
+    --popover-foreground: var(--ink);
+    --primary: var(--ink);
+    --primary-foreground: var(--paper);
+    --secondary: var(--paper-back);
+    --secondary-foreground: var(--ink);
+    --muted: var(--paper-back);
+    --muted-foreground: var(--ink-muted);
+    --accent: var(--paper-accent);
+    --accent-foreground: var(--paper);
+    --signal: 32 92% 28%;
+    --border: var(--paper-line);
+    --input: var(--paper-line);
+    --ring: var(--paper-accent);
+
+    position: relative;
+    z-index: 1;
+    padding: 1.4rem 1.15rem 1.5rem;
+    background: hsl(var(--paper));
+    color: hsl(var(--ink));
+    clip-path: var(--ban-torn);
+    -webkit-mask: linear-gradient(315deg, transparent var(--ban-peel), #000 calc(var(--ban-peel) + 0.5px));
+    mask: linear-gradient(315deg, transparent var(--ban-peel), #000 calc(var(--ban-peel) + 0.5px));
+}
+
+@media (min-width: 768px) {
+    html[data-persona='ban'] .ban-sheet {
+        padding: 1.6rem 1.5rem 1.7rem;
+    }
+}
+
+html[data-persona='ban'] .ban-sheet-wrap[data-corner='tr'] > .ban-sheet {
+    -webkit-mask-image: linear-gradient(225deg, transparent var(--ban-peel), #000 calc(var(--ban-peel) + 0.5px));
+    mask-image: linear-gradient(225deg, transparent var(--ban-peel), #000 calc(var(--ban-peel) + 0.5px));
+}
+
+/* Alen's script was on the page, not on the paper */
+html[data-persona='ban'] .ban-sheet .orig {
+    display: none;
+}
+
+/* On paper a link is ink with his red under it */
+html[data-persona='ban'] .ban-sheet :is(a, button).underline {
+    text-decoration-color: hsl(var(--paper-accent));
+}
+
+html[data-persona='ban'] .ban-sheet .section-label {
+    font-size: 1.75rem;
+    line-height: 1;
+}
+
+/* The back of the corner, folded over onto the sheet */
+.ban-sheet-flap {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    z-index: 2;
+    width: calc(var(--ban-peel) * 1.4142);
+    height: calc(var(--ban-peel) * 1.4142);
+    background: hsl(var(--paper-back));
+    clip-path: polygon(0 0, 100% 0, 0 100%);
+    pointer-events: none;
+}
+
+.ban-sheet-wrap[data-corner='tr'] .ban-sheet-flap {
+    top: 0;
+    bottom: auto;
+    clip-path: polygon(0 0, 0 100%, 100% 100%);
+}
+
+/* What is under the paper: Alen's page, with its colour still in. Cut to
+   exactly the corner the sheet has let go of, so none of it shows through the
+   torn edges. */
+.ban-sheet-under {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    z-index: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: flex-end;
+    gap: 0.2rem;
+    width: calc(var(--ban-peel-box) + 2px);
+    height: calc(var(--ban-peel-box) + 2px);
+    padding: 0.5rem 0.6rem;
+    overflow: hidden;
+    background: hsl(var(--under-bg));
+    color: hsl(var(--under-accent));
+    font-family: var(--font-atkinson), system-ui, sans-serif;
+    font-size: 0.72rem;
+    line-height: 1.2;
+    text-align: right;
+    white-space: nowrap;
+    -webkit-mask: linear-gradient(315deg, #000 var(--ban-peel), transparent calc(var(--ban-peel) + 0.5px));
+    mask: linear-gradient(315deg, #000 var(--ban-peel), transparent calc(var(--ban-peel) + 0.5px));
+}
+
+/* At rest the dog-ear shows a sliver of his page, and no stray half letter */
+.ban-sheet-under > * {
+    opacity: 0;
+    transition: opacity 120ms var(--ease-out);
+}
+
+.ban-sheet-wrap[data-peeled] .ban-sheet-under > * {
+    opacity: 1;
+}
+
+.ban-sheet-wrap[data-corner='tr'] .ban-sheet-under {
+    top: 0;
+    bottom: auto;
+    flex-direction: column-reverse;
+    -webkit-mask-image: linear-gradient(225deg, #000 var(--ban-peel), transparent calc(var(--ban-peel) + 0.5px));
+    mask-image: linear-gradient(225deg, #000 var(--ban-peel), transparent calc(var(--ban-peel) + 0.5px));
+}
+
+.ban-sheet-under b {
+    font-family: var(--font-unbounded), system-ui, sans-serif;
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: -0.03em;
+}
+
+.ban-sheet-under-script {
+    display: flex;
+    gap: 0.14rem;
+}
+
+/* The corner itself. A thumb-sized target at rest; once the sheet is back it
+   covers the whole fold, so the mouse can wander over what it uncovered. */
+.ban-sheet-peel {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    z-index: 3;
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    outline-offset: -3px;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.ban-sheet-wrap[data-corner='tr'] .ban-sheet-peel {
+    top: 0;
+    bottom: auto;
+}
+
+.ban-sheet-wrap[data-peeled] .ban-sheet-peel {
+    width: var(--ban-peel-box);
+    height: var(--ban-peel-box);
+}
+
+/* ─── The header sheet (components/ui/page-header.tsx) ─────────────────────
+   Every page of his opens with its name on a sheet, set like a poster. */
+html[data-persona='ban'] .page-header h1 {
+    line-height: 0.92;
+}
+
+/* ─── Marker (components/ui/ban-marks.tsx) ────────────────────────────────
+   A line of his marker under something he added. Drawn as a background so it
+   follows the words onto a second line, and each line gets a stroke of its
+   own. A background image cannot read a token, so his reds are written out:
+   on the dark wall, on the light wall, and on paper. */
+html[data-persona='ban'] .ban-marker {
+    padding-bottom: 0.14em;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 10' preserveAspectRatio='none'%3E%3Cpath fill='%23b8141f' d='M0 5.2C16 2.6 38 6.8 60 4.2S90 2.2 100 3.6L100 6.6C90 5.4 78 7.8 60 8.2S20 5.6 0 8.6Z'/%3E%3C/svg%3E")
+        0 100% / 100% 0.36em no-repeat;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+}
+
+html[data-persona='ban'].dark .ban-marker {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 10' preserveAspectRatio='none'%3E%3Cpath fill='%23f1414d' d='M0 5.2C16 2.6 38 6.8 60 4.2S90 2.2 100 3.6L100 6.6C90 5.4 78 7.8 60 8.2S20 5.6 0 8.6Z'/%3E%3C/svg%3E");
+}
+
+html[data-persona='ban'] .ban-sheet .ban-marker {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 10' preserveAspectRatio='none'%3E%3Cpath fill='%23d31724' d='M0 5.2C16 2.6 38 6.8 60 4.2S90 2.2 100 3.6L100 6.6C90 5.4 78 7.8 60 8.2S20 5.6 0 8.6Z'/%3E%3C/svg%3E");
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   BAN'S HOME PAGE (app/page.tsx)
+   Alen's hero with the light off. The ship is still where he parked it, and
+   Ban has clamped it. The name has been sprayed out and his own put beside
+   it. The links are a plain row under the words: there is no beam to hang
+   them in.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* On a phone the ship sits above the name, as it does for Alen, with room
+   for the ticket hanging off it */
+html[data-persona='ban'] .hero {
+    padding-top: 6.5rem;
+}
+
+@media (min-width: 768px) {
+    html[data-persona='ban'] .hero {
+        padding-top: 1.5rem;
+    }
+
+    html[data-persona='ban'] .hero-copy {
+        max-width: 62%;
+    }
+}
+
+/* Clamped things do not bob */
+html[data-persona='ban'] .hero-saucer {
+    animation: none;
+}
+
+/* The ticket, stuck to the hull on the side the clamp is not */
+.ban-ticket {
+    position: absolute;
+    left: -1.75rem;
+    top: 80%;
+    z-index: 2;
+    width: 6.75rem;
+    padding: 0.3rem 0.45rem 0.4rem;
+    border-top: 0.4rem solid hsl(var(--signal-fill));
+    background: hsl(48 80% 92%);
+    color: hsl(20 10% 9%);
+    font-size: 0.6875rem;
+    line-height: 1.25;
+    rotate: -5deg;
+}
+
+.ban-ticket b {
+    display: block;
+    font-stretch: 75%;
+    font-size: 0.82rem;
+    font-weight: 800;
+    line-height: 1.15;
+}
+
+@media (min-width: 768px) {
+    .ban-ticket {
+        left: 5%;
+        top: 78%;
+        width: 8.75rem;
+        font-size: 0.72rem;
+    }
+
+    .ban-ticket b {
+        font-size: 0.9rem;
+    }
+}
+
+/* "Alen", sprayed out (components/ui/ban-marks.tsx). One pass of the can,
+   left to right, as the page arrives. */
+.ban-sprayed {
+    position: relative;
+    display: inline-block;
+    text-decoration: none;
+}
+
+.ban-sprayed svg {
+    position: absolute;
+    left: -8%;
+    top: 8%;
+    width: 116%;
+    height: 84%;
+    overflow: visible;
+    pointer-events: none;
+}
+
+.ban-sprayed path {
+    fill: none;
+    stroke: hsl(var(--accent));
+    stroke-linecap: round;
+    stroke-dasharray: 600;
+    stroke-dashoffset: 600;
+    animation: banSpray 320ms cubic-bezier(0.2, 0, 0, 1) 260ms forwards;
+}
+
+@keyframes banSpray {
+    to {
+        stroke-dashoffset: 0;
+    }
+}
+
+/* ─── Tear-off tabs ───────────────────────────────────────────────────────
+   The foot of the contact sheet, cut into strips like a flyer on a lamp
+   post. Each strip is a link. One has already been taken. */
+.ban-tabs {
+    display: flex;
+    margin: 1.5rem -1.15rem -1.5rem;
+    padding: 0;
+    list-style: none;
+    border-top: 2px dashed hsl(var(--paper-line));
+}
+
+@media (min-width: 768px) {
+    .ban-tabs {
+        margin: 1.75rem -1.5rem -1.7rem;
+    }
+}
+
+.ban-tabs > li {
+    display: flex;
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 7rem;
+}
+
+/* The cuts between the strips: the wall, seen through them */
+.ban-tabs > li + li {
+    border-left: 2px solid hsl(var(--wall));
+}
+
+.ban-tabs a {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    padding: 0.75rem 0 1rem;
+    color: hsl(var(--ink));
+    font-stretch: 75%;
+    font-size: 0.95rem;
+    font-weight: 700;
+    text-decoration: none;
+    outline-offset: -4px;
+    transform-origin: 50% 0;
+    transition:
+        color 120ms var(--ease-out),
+        transform 120ms var(--ease-out);
+}
+
+/* Written up the strip, the way they are on the real thing */
+.ban-tabs a > span:first-child {
+    writing-mode: vertical-rl;
+    rotate: 180deg;
+    white-space: nowrap;
+}
+
+/* Taken hold of, then tugged. The red stays on the paper itself: on the
+   darker back of the sheet it would be too faint to read. */
+.ban-tabs a:hover,
+.ban-tabs a:focus-visible {
+    color: hsl(var(--paper-accent));
+    transform: translateY(2px);
+}
+
+.ban-tabs a:active {
+    transform: translateY(4px) rotate(-1.2deg);
+}
+
+.ban-tab-gone {
+    background: hsl(var(--wall));
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   THE RIP: Ban's page change (components/ui/ufo-abduction.tsx)
+   No saucer. The page that is leaving is torn off left to right in one
+   pull, about a sixth of a second, and the next one is under it. Between the
+   two, for as long as it lasts, is the white of the torn paper edge. It is a
+   view transition, keyed off <html data-vt="rip">; without that API the page
+   just changes.
+   ═══════════════════════════════════════════════════════════════════════ */
+@keyframes banRipIn {
+    from {
+        clip-path: polygon(
+            0 0,
+            -3.7% 0%,
+            -4.9% 8.3%,
+            -3.9% 16.7%,
+            -4.2% 25%,
+            -4.2% 33.3%,
+            -4.1% 41.7%,
+            -4.5% 50%,
+            -3.9% 58.3%,
+            -3.5% 66.7%,
+            -3.9% 75%,
+            -3.7% 83.3%,
+            -4% 91.7%,
+            -4.3% 100%,
+            0 100%
+        );
+    }
+
+    to {
+        clip-path: polygon(
+            0 0,
+            101.3% 0%,
+            100.1% 8.3%,
+            101.1% 16.7%,
+            100.8% 25%,
+            100.8% 33.3%,
+            100.9% 41.7%,
+            100.5% 50%,
+            101.1% 58.3%,
+            101.5% 66.7%,
+            101.1% 75%,
+            101.3% 83.3%,
+            101% 91.7%,
+            100.7% 100%,
+            0 100%
+        );
+    }
+}
+
+@keyframes banRipOut {
+    from {
+        clip-path: polygon(
+            -1.5% 0%,
+            -0.3% 8.3%,
+            -0.4% 16.7%,
+            -0.3% 25%,
+            -0.7% 33.3%,
+            -1.4% 41.7%,
+            -0.9% 50%,
+            -1.3% 58.3%,
+            -1.6% 66.7%,
+            -0.2% 75%,
+            -1% 83.3%,
+            -1.2% 91.7%,
+            -0.6% 100%,
+            110% 100%,
+            110% 0
+        );
+    }
+
+    to {
+        clip-path: polygon(
+            103.5% 0%,
+            104.7% 8.3%,
+            104.6% 16.7%,
+            104.7% 25%,
+            104.3% 33.3%,
+            103.6% 41.7%,
+            104.1% 50%,
+            103.7% 58.3%,
+            103.4% 66.7%,
+            104.8% 75%,
+            104% 83.3%,
+            103.8% 91.7%,
+            104.4% 100%,
+            110% 100%,
+            110% 0
+        );
+    }
+}
+
+/* The gap between the two pages shows the group behind them: paper. The
+   group has a quarter-second animation of its own by default, which would
+   keep the transition open after the tear has crossed. */
+html[data-vt='rip']::view-transition-group(root) {
+    background: hsl(var(--paper));
+    animation-duration: 165ms;
+}
+
+html[data-vt='rip']::view-transition-old(root) {
+    mix-blend-mode: normal;
+    animation: banRipOut 165ms cubic-bezier(0.3, 0, 0.2, 1) both;
+}
+
+html[data-vt='rip']::view-transition-new(root) {
+    mask: none;
+    mix-blend-mode: normal;
+    animation: banRipIn 165ms cubic-bezier(0.3, 0, 0.2, 1) both;
+}
