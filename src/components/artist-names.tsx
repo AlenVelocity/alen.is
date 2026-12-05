@@ -3,7 +3,7 @@ import type { Artist } from '@/data/art-credits'
 import { cn } from '@/lib/utils'
 
 /**
- * A list of artists as a phrase ("Aarin, Diana and Aneth"), each name a link
+ * A list of artists as a phrase ("Aneth, Diana and Aarin"), each name a link
  * to their own page. The ::after makes each name a 44px target without
  * moving the line it sits in. Where lines sit close together (a handwritten
  * note), pass a smaller `after:-inset-y-*` so one name doesn't cover the next.

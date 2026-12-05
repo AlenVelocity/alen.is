@@ -65,7 +65,7 @@ Standing from earlier work:
 ## Evidence on Hand
 
 - Real work history, projects (with stars and source links), two blog posts, gear list, live listening and gaming data.
-- His own sticker art in `public/`, baked into die-cut stickers in `public/stickers/` by `scripts/make-stickers.mjs`: the otter that is him, the watermelon alien, the saucer, his old logo, his desk. Friends drew some of it and are credited by name in the footer: Aarin, Diana and Aneth drew him as an alien, Bilal drew the logo.
+- His own sticker art in `public/`, baked into die-cut stickers in `public/stickers/` by `scripts/make-stickers.mjs`: the otter that is him, the watermelon alien, the saucer, his old logo, his desk. Friends drew some of it and are credited by name in the footer: Aneth, Diana and Aarin drew him as an alien, Bilal drew the logo.
 - A handwriting signature font (`public/fonts/Better Signature Font`).
 - Hand-drawn creature sprites for `/drowning`.
 

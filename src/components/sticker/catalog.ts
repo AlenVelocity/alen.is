@@ -24,7 +24,7 @@ export const STICKERS = {
         h: 788,
         alt: "Alen's shelf: Final Fantasy VII and Persona 5 figures, a Flareon, two Miffys and a Vincent Valentine plush, stood on the boxes of his IEMs"
     },
-    // Drawn by Aarin, Diana and Aneth for his birthday (credited in the footer, see data/art-credits.ts)
+    // Drawn by Aneth, Diana and Aarin for his birthday (credited in the footer, see data/art-credits.ts)
     alienme: {
         w: 563,
         h: 594,
