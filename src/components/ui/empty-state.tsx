@@ -1,27 +1,39 @@
 import type { ReactNode } from 'react'
-import { OnlyAlen, OnlyBan } from '@/components/persona'
-import { Beam, Saucer } from './saucer'
+import { AlienGlyph, scriptLines } from './alien-script'
+
+interface EmptyStateProps {
+    /** The caller's words. Pass a <Persona> to give Ban his own. */
+    children: ReactNode
+    /**
+     * What the line of his script above the words says. It is decoration, so
+     * any plain phrase does. Pass `false` to leave the line out.
+     */
+    original?: string | false
+    className?: string
+}
 
 /**
- * Nothing here yet. For Alen the saucer hovers over the spot and scans it, the
- * one animated thing on a page that has nothing else to show. Ban has no
- * saucer: he rules a blank line, the way an empty entry is left on a form.
- *
- * `children` are the caller's words. Pass a <Persona> to give Ban his own.
+ * Nothing here yet, or nothing came back. Said in plain words, flat on the
+ * page: no box, no icon, nothing moving. The one mark is a single line of his
+ * script above the words, the way an empty entry still gets written down. On
+ * Ban's page it is drained like the rest of Alen's writing.
  */
-export function EmptyState({ children }: { children: ReactNode }) {
+export function EmptyState({ children, original = 'nothing here yet', className }: EmptyStateProps) {
+    const line = original === false ? [] : scriptLines(original, 1, 16)[0]
     return (
-        <div className="inline-flex flex-col items-center py-6 ban:items-start">
-            <OnlyAlen>
-                <span className="relative block w-24 h-16" aria-hidden="true">
-                    <Saucer className="absolute left-1/2 -translate-x-1/2 top-0 w-9 text-accent/80 animate-[ufoBob_3s_ease-in-out_infinite]" />
-                    <Beam className="absolute left-1/2 -translate-x-1/2 top-[14px] w-20 h-12" />
+        <div className={`py-4 ${className ?? ''}`}>
+            {line.length > 0 && (
+                <span className="flex gap-[0.16rem] mb-2.5 text-[var(--orig-read)]" aria-hidden="true">
+                    {line.map((index, i) =>
+                        index === null ? (
+                            <span key={i} className="w-[0.45rem] shrink-0" />
+                        ) : (
+                            <AlienGlyph key={i} index={index} className="w-[0.78rem] h-[0.78rem] shrink-0" />
+                        )
+                    )}
                 </span>
-            </OnlyAlen>
-            <OnlyBan>
-                <span className="block w-24 border-t border-foreground/40 mb-3" aria-hidden="true" />
-            </OnlyBan>
-            <p className="mono-label text-muted-foreground/80 text-center ban:text-left">{children}</p>
+            )}
+            <p className="text-sm leading-relaxed text-muted-foreground max-w-[52ch]">{children}</p>
         </div>
     )
 }

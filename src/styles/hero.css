@@ -1,0 +1,245 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   THE SHIP ON THE HOME PAGE (components/ui/hero-saucer.tsx)
+   The same ship that changes the page, parked at the top right of the hero
+   with its beam on and the links in it. Two things move, both slowly: it
+   bobs, and motes drift up the beam.
+   The sizes live on .hero because the links are laid out inside the beam and
+   need the same numbers. The ship is 130 by 64, so its hull ends 0.41 of its
+   width down from its top.
+   ═══════════════════════════════════════════════════════════════════════ */
+.hero {
+    --saucer-w: 8.5rem;
+    --saucer-right: 0.75rem;
+    --beam-h: 7rem;
+}
+
+/* On a phone the ship hangs above the name, so Alen's hero starts lower */
+html:not([data-persona='ban']) .hero {
+    padding-top: 5.25rem;
+}
+
+@media (min-width: 768px) {
+    .hero {
+        --saucer-w: 14rem;
+        --saucer-right: 0.75rem;
+        --beam-h: 17rem;
+    }
+
+    /* From here up the ship sits beside the name, and the hero is as tall as
+       the ship and its beam, with the words centred against them */
+    html:not([data-persona='ban']) .hero {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        min-height: 25rem;
+        margin-bottom: 3.5rem;
+        padding-top: 0;
+        padding-bottom: 2.5rem;
+    }
+
+    html:not([data-persona='ban']) .hero-copy {
+        max-width: 58%;
+    }
+
+    /* The links hang in the beam, one under another. The list is centred on
+       the ship as a block and its rows start on one line, so the icons make
+       a column. */
+    html:not([data-persona='ban']) .hero-links {
+        position: absolute;
+        top: calc(var(--saucer-w) * 0.36 + 2rem);
+        right: var(--saucer-right);
+        width: var(--saucer-w);
+        margin-top: 0;
+        display: grid;
+        justify-content: center;
+        justify-items: start;
+    }
+}
+
+@media (min-width: 1024px) {
+    .hero {
+        --saucer-w: 16rem;
+        --saucer-right: -4rem;
+        --beam-h: 18rem;
+    }
+
+    html:not([data-persona='ban']) .hero {
+        min-height: 26rem;
+    }
+}
+
+.hero-saucer {
+    position: absolute;
+    top: 0;
+    right: var(--saucer-right);
+    width: var(--saucer-w);
+    pointer-events: none;
+    animation: saucerBob 7s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+@keyframes saucerBob {
+    0%,
+    100% {
+        transform: translateY(0);
+    }
+
+    50% {
+        transform: translateY(-6px);
+    }
+}
+
+.hero-saucer-ship {
+    position: relative;
+    transform-origin: 50% 70%;
+    transition: transform 260ms var(--ease-out);
+}
+
+/* The beam: two flat cones, one inside the other. Hard edges, no blur. */
+.hero-saucer-beam {
+    position: absolute;
+    left: 50%;
+    top: calc(var(--saucer-w) * 0.33);
+    width: 118%;
+    height: var(--beam-h);
+    transform: translateX(-50%);
+    clip-path: polygon(41% 0, 59% 0, 100% 100%, 0 100%);
+    background: hsl(var(--accent) / 0.1);
+    transition:
+        opacity 400ms var(--ease-out),
+        background-color 260ms var(--ease-out);
+}
+
+.hero-saucer-beam > div {
+    width: 100%;
+    height: 100%;
+    clip-path: polygon(45% 0, 55% 0, 76% 100%, 24% 100%);
+    background: hsl(var(--accent) / 0.1);
+}
+
+/* Specks being drawn up the beam: small rings, like loose cells. One each
+   side, starting wide and closing in as the cone narrows, so none of them
+   ever crosses the column of links in the middle. Constant speed: they are
+   drifting, not arriving. Under reduced motion they stay at their first
+   frame, unseen. */
+.hero-saucer-motes {
+    position: absolute;
+    left: 50%;
+    top: calc(var(--saucer-w) * 0.33);
+    width: 0;
+    height: var(--beam-h);
+    transition: opacity 400ms var(--ease-out);
+}
+
+.hero-saucer-motes span {
+    --side: 1;
+    position: absolute;
+    left: 0;
+    bottom: 12%;
+    width: 5px;
+    height: 5px;
+    margin-left: -2.5px;
+    border-radius: 50%;
+    border: 1px solid hsl(var(--accent));
+    opacity: 0;
+    animation: moteRise 9s linear infinite;
+}
+
+.hero-saucer-motes span:nth-child(1) {
+    animation-duration: 8.5s;
+    animation-delay: -1.2s;
+}
+
+.hero-saucer-motes span:nth-child(2) {
+    --side: -1;
+    animation-duration: 10.5s;
+    animation-delay: -5.4s;
+}
+
+.hero-saucer-motes span:nth-child(3) {
+    animation-duration: 7.6s;
+    animation-delay: -4.6s;
+}
+
+.hero-saucer-motes span:nth-child(4) {
+    --side: -1;
+    animation-duration: 9.4s;
+    animation-delay: -8s;
+}
+
+/* From 58% of the ship's width out from the centre line, at the foot of the
+   beam, to 34% near the top: inside the cone's edge the whole way, and outside
+   the links */
+@keyframes moteRise {
+    0% {
+        transform: translate(calc(var(--saucer-w) * 0.46 * var(--side)), 0) scale(0.6);
+        opacity: 0;
+    }
+
+    20% {
+        opacity: 0.55;
+    }
+
+    75% {
+        opacity: 0.4;
+    }
+
+    100% {
+        transform: translate(calc(var(--saucer-w) * 0.24 * var(--side)), calc(var(--beam-h) * -0.66)) scale(1);
+        opacity: 0;
+    }
+}
+
+/* When "person" gives itself away the ship leans toward the word and the
+   beam comes up */
+.hero:has(.person-word[data-alien='true']) .hero-saucer-ship {
+    transform: rotate(-7deg) translateX(-4px);
+}
+
+.hero:has(.person-word[data-alien='true']) .hero-saucer-beam {
+    background: hsl(var(--accent) / 0.2);
+}
+
+/* While the page is changing, the ship is out: the page-change layer draws it
+   flying, starting from exactly where this one sits and ending back on it.
+   So this copy steps aside for as long as that takes. `ufo-abduct` covers the
+   first frame of a page that has just arrived, before the script has run. The
+   ship goes at once (the flying one is already in its place); the beam and
+   the motes fade, and fade back in when it has landed. */
+body.ufo-hero-away .hero-saucer-ship,
+body.ufo-abduct .hero-saucer-ship {
+    opacity: 0;
+}
+
+body.ufo-hero-away .hero-saucer-beam,
+body.ufo-abduct .hero-saucer-beam,
+body.ufo-hero-away .hero-saucer-motes,
+body.ufo-abduct .hero-saucer-motes {
+    opacity: 0;
+}
+
+/* "person" on the home page, which becomes "alien" when pointed at or pressed
+   (components/ui/glitch-word.tsx). It steps through two frames of his script
+   on the way, hard cuts, no blur: the word is being read out of his writing.
+   The ship leans toward it while it shows (see THE SHIP below). */
+.person-word {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.08em;
+    min-height: 1.6em;
+    cursor: pointer;
+    text-decoration: underline dotted hsl(var(--muted-foreground) / 0.7);
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 0.3em;
+}
+
+.person-word[data-alien='true'] {
+    color: hsl(var(--accent));
+    text-decoration-color: hsl(var(--accent));
+}
+
+.person-word svg {
+    flex: none;
+    width: 0.82em;
+    height: 0.82em;
+    color: hsl(var(--accent));
+}

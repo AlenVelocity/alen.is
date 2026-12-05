@@ -7,10 +7,10 @@ import { SITE_ROUTES } from '@/lib/routes'
 import { posthog } from '@/components/posthog-provider'
 import { ufoWarp } from '@/components/ui/ufo-abduction'
 import { isMinimalMotion, setMinimalMotion } from '@/lib/motion-pref'
-import { Persona, OnlyAlen } from '@/components/persona'
+import { Persona } from '@/components/persona'
 
 /**
- * "alen.is/…" command bar — the site's alien warp drive.
+ * "alen.is/…" command bar.
  *
  * The domain reads as a sentence ("alen is cool", "alen is coding"), so instead
  * of a conventional menu this bar lets visitors finish the sentence themselves:
@@ -43,6 +43,15 @@ interface CommandResult {
     mystery?: boolean
 }
 
+/** A key, drawn as one: the same small ruled cap the nav uses for `/` */
+function Key({ children }: { children: React.ReactNode }) {
+    return (
+        <kbd className="inline-grid h-5 min-w-5 place-items-center rounded-sm border border-border px-1 font-data text-[0.68rem] leading-none text-foreground">
+            {children}
+        </kbd>
+    )
+}
+
 export function CommandBar() {
     const [open, setOpen] = useState(false)
     const [query, setQuery] = useState('')
@@ -51,7 +60,7 @@ export function CommandBar() {
     const restoreFocusRef = useRef<HTMLElement | null>(null)
 
     // Prefix matches rank above substring/description matches so ghost completion stays
-    // intuitive. Whatever the visitor typed is always offered as a final "mystery" entry —
+    // intuitive. Whatever the visitor typed is always offered as a final "mystery" entry:
     // it might be a page, it might not; the list won't spoil which.
     const results = useMemo<CommandResult[]>(() => {
         const q = query.trim().toLowerCase()
@@ -103,7 +112,7 @@ export function CommandBar() {
     const navigate = useCallback((slug: string) => {
         setOpen(false)
         posthog.capture('command_bar_navigate', { slug })
-        // Warp via the UFO page transition — it falls back to router.push internally
+        // Go by the page transition, which falls back to router.push internally
         ufoWarp(`/${slug}`)
     }, [])
 
@@ -190,180 +199,159 @@ export function CommandBar() {
         <AnimatePresence>
             {open && (
                 <motion.div
-                    className="fixed inset-0 z-[90] flex items-start justify-center px-4 pt-[18dvh]"
+                    className="fixed inset-0 z-[90] flex items-start justify-center px-4 pt-[14dvh] sm:pt-[18dvh]"
                     role="dialog"
                     aria-modal="true"
                     aria-label="Site navigator"
                 >
-                    {/* Backdrop — click to dismiss. It fades itself rather than inheriting a fade
-                        from the wrapper: a translucent ancestor would make the blur pop in at the end */}
+                    {/* Scrim: the page dimmed, flat. Click to dismiss. It fades itself rather
+                        than inheriting a fade from the wrapper, so the panel is never see-through */}
                     <motion.div
-                        className="absolute inset-0 bg-background/70 backdrop-blur-sm"
+                        className="absolute inset-0 bg-black/65"
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0, transition: { duration: 0.1 } }}
-                        transition={{ duration: 0.18 }}
+                        transition={{ duration: 0.16 }}
                         onClick={close}
                         aria-hidden="true"
                     />
 
-                    {/* Panel */}
+                    {/* Panel. It floats over the page, so like the dialog it has one plain
+                        shadow; otherwise a sheet with a ruled edge.
+                        Opens fast: it answers a keypress, so it should be there by the time
+                        the second key lands. It closes faster still and without moving:
+                        Enter starts the page change at once, and a slow fade would sit on
+                        top of it */}
                     <motion.div
-                        // Opens fast and without a blur: it answers a keypress, so it
-                        // should be there by the time the second key lands. It closes
-                        // faster still and without moving: Enter starts the page change
-                        // at once, and a slow fade would sit on top of it
-                        initial={{ opacity: 0, y: -8, scale: 0.985 }}
-                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        initial={{ opacity: 0, y: -6 }}
+                        animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, transition: { duration: 0.1 } }}
-                        transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-                        className="relative w-full max-w-lg"
+                        transition={{ duration: 0.16, ease: [0.23, 1, 0.32, 1] }}
+                        className="relative w-full max-w-lg overflow-hidden rounded-lg border border-border bg-popover text-popover-foreground shadow-[0_16px_48px_rgb(0_0_0/0.32)]"
                     >
-                        {/* The panel is a membrane, like the nav: a soft lit edge for Alen, a
-                            ruled box for Ban. The glow sits on a wrapper so it is not clipped
-                            by the panel's own rounded corners. */}
-                        <div className="[filter:drop-shadow(0_0_20px_hsl(var(--accent)/0.14))_drop-shadow(0_20px_40px_rgba(0,0,0,0.4))] ban:[filter:drop-shadow(0_20px_40px_rgba(0,0,0,0.4))]">
-                            <div className="membrane rounded-xl overflow-hidden backdrop-blur-xl">
-                                {/* Live sentence preview — the whole point of the domain */}
-                                <p
-                                    className="px-4 pt-3 mono-label text-muted-foreground/80 select-none"
-                                    aria-live="polite"
-                                >
-                                    <OnlyAlen>
-                                        <span className="cell-mark mr-2 align-middle" />
-                                    </OnlyAlen>
-                                    <Persona alen="alen" ban="ban" /> is{' '}
-                                    <span className="text-foreground">{active?.slug ?? (query.trim() || '…')}</span>
-                                </p>
+                        {/* The sentence the address makes, as it stands right now: the whole
+                            point of the domain, so it is the heading of the panel */}
+                        <p
+                            className="text-display truncate px-4 pt-4 text-[1.05rem] sm:text-xl select-none"
+                            aria-live="polite"
+                        >
+                            <Persona alen="alen" ban="ban" /> is{' '}
+                            <span className="text-accent">{active?.slug ?? (query.trim() || '…')}</span>
+                        </p>
 
-                                {/* Input row: fixed "alen.is/" prefix + query + ghost completion */}
-                                <div className="flex items-center gap-0 px-4 py-3 border-b border-border/60">
-                                    <span className="font-data text-sm text-accent glow-text select-none shrink-0">
-                                        alen.is/
-                                    </span>
-                                    <div className="relative flex-1 min-w-0">
-                                        {/* Ghost layer sits behind the transparent-background input; mono font keeps them aligned */}
-                                        <div
-                                            className="absolute inset-0 flex items-center font-data text-sm pointer-events-none whitespace-pre"
-                                            aria-hidden="true"
-                                        >
-                                            <span className="invisible">{query}</span>
-                                            <span className="text-muted-foreground/80">{ghost}</span>
-                                        </div>
-                                        <input
-                                            ref={inputRef}
-                                            value={query}
-                                            onChange={(e) => setQuery(e.target.value.replace(/\s/g, '-'))}
-                                            onKeyDown={onInputKeyDown}
-                                            className="relative w-full bg-transparent font-data text-sm text-foreground outline-none focus-visible:outline-none placeholder:text-muted-foreground/60 caret-[hsl(var(--accent))]"
-                                            placeholder="finish the sentence"
-                                            role="combobox"
-                                            aria-expanded={results.length > 0}
-                                            aria-controls="cmdbar-listbox"
-                                            aria-activedescendant={active ? `cmdbar-opt-${active.slug}` : undefined}
-                                            aria-label="Where is Alen? Type a route suffix"
-                                            autoComplete="off"
-                                            autoCorrect="off"
-                                            autoCapitalize="off"
-                                            spellCheck={false}
-                                        />
-                                    </div>
+                        {/* Input row: fixed "alen.is/" prefix + query + ghost completion */}
+                        <div className="flex items-center px-4 border-b border-border">
+                            <span className="font-data text-sm text-muted-foreground select-none shrink-0">
+                                alen.is/
+                            </span>
+                            <div className="relative flex-1 min-w-0">
+                                {/* The ghost sits behind the input in the same face and size, so the two line up */}
+                                <div
+                                    className="absolute inset-0 flex items-center font-data text-sm pointer-events-none whitespace-pre"
+                                    aria-hidden="true"
+                                >
+                                    <span className="invisible">{query}</span>
+                                    <span className="text-muted-foreground/70">{ghost}</span>
                                 </div>
-
-                                {/* Results */}
-                                <ul
-                                    id="cmdbar-listbox"
-                                    role="listbox"
-                                    aria-label="Destinations"
-                                    className="max-h-[44dvh] overflow-y-auto py-1.5"
-                                >
-                                    {results.map((route, i) => {
-                                        const isActive = i === activeIndex
-                                        return (
-                                            <li
-                                                key={route.slug}
-                                                id={`cmdbar-opt-${route.slug}`}
-                                                role="option"
-                                                aria-selected={isActive}
-                                                onMouseMove={() => setActiveIndex(i)}
-                                                onClick={() => navigate(route.slug)}
-                                                className={cn(
-                                                    // No transition: the highlight follows the arrow keys,
-                                                    // and a fade on every step makes the list feel late
-                                                    'flex items-baseline gap-2.5 px-4 py-2 cursor-pointer text-sm font-data',
-                                                    isActive
-                                                        ? 'bg-accent/10 text-accent'
-                                                        : 'text-muted-foreground hover:text-foreground',
-                                                    route.mystery &&
-                                                        'border-t border-dashed border-border/40 mt-1 pt-2.5'
-                                                )}
-                                            >
-                                                <span
-                                                    className={cn(
-                                                        'text-accent w-3 shrink-0',
-                                                        isActive ? 'opacity-100' : 'opacity-0'
-                                                    )}
-                                                    aria-hidden="true"
-                                                >
-                                                    {route.mystery ? (
-                                                        '?'
-                                                    ) : (
-                                                        <span className="inline-block w-1.5 h-1.5 rounded-full ban:rounded-none bg-accent align-middle" />
-                                                    )}
-                                                </span>
-                                                <span
-                                                    className={cn(
-                                                        'shrink-0',
-                                                        isActive && 'glow-text',
-                                                        route.mystery && 'italic'
-                                                    )}
-                                                >
-                                                    /{route.slug}
-                                                </span>
-                                                <span className="text-[0.68rem] text-muted-foreground/80 truncate flex-1">
-                                                    <Persona
-                                                        alen={route.description}
-                                                        ban={route.ban ?? route.description}
-                                                    />
-                                                </span>
-                                                <span className="text-[0.7rem] uppercase tracking-widest text-muted-foreground/35 shrink-0">
-                                                    {route.group}
-                                                </span>
-                                            </li>
-                                        )
-                                    })}
-                                </ul>
-
-                                {/* Hints — keyboard shortcuts are pointless on touch, so they only show sm+ */}
-                                <footer className="flex items-center gap-3 px-4 py-2 border-t border-border/60 text-[0.7rem] font-data text-muted-foreground/80 select-none">
-                                    <span className="hidden sm:inline">
-                                        <span className="text-accent/60">↑↓</span> navigate
-                                    </span>
-                                    <span className="hidden sm:inline">
-                                        <span className="text-accent/60">tab</span> complete
-                                    </span>
-                                    <span className="hidden sm:inline">
-                                        <span className="text-accent/60">↵</span> <Persona alen="warp" ban="go" />
-                                    </span>
-                                    {/* Minimal-motion toggle: skips the UFO warp transition, persists in localStorage */}
-                                    <button
-                                        onClick={toggleFx}
-                                        aria-pressed={minimalFx}
-                                        title="Turn the page transition on or off"
-                                        className="ml-auto hover:text-accent transition-colors duration-150"
-                                    >
-                                        <span className="text-accent/60">fx</span> {minimalFx ? 'minimal' : 'full'}
-                                    </button>
-                                    {/* A button, not just a hint: on touch it's the only way out besides the backdrop */}
-                                    <button
-                                        onClick={close}
-                                        className="hover:text-accent transition-colors duration-150"
-                                    >
-                                        <span className="text-accent/60">esc</span> close
-                                    </button>
-                                </footer>
+                                <input
+                                    ref={inputRef}
+                                    value={query}
+                                    onChange={(e) => setQuery(e.target.value.replace(/\s/g, '-'))}
+                                    onKeyDown={onInputKeyDown}
+                                    // The caret is the focus mark here; the bar is one field and it is always focused
+                                    className="relative h-12 w-full bg-transparent font-data text-sm text-foreground outline-none focus-visible:outline-none placeholder:text-muted-foreground/70 caret-[hsl(var(--accent))]"
+                                    placeholder="finish the sentence"
+                                    role="combobox"
+                                    aria-expanded={results.length > 0}
+                                    aria-controls="cmdbar-listbox"
+                                    aria-activedescendant={active ? `cmdbar-opt-${active.slug}` : undefined}
+                                    aria-label="Where is Alen? Type a route suffix"
+                                    autoComplete="off"
+                                    autoCorrect="off"
+                                    autoCapitalize="off"
+                                    spellCheck={false}
+                                />
                             </div>
                         </div>
+
+                        {/* Results: plain rows. The one you are on is marked in the accent,
+                            on its left edge and in its address */}
+                        <ul
+                            id="cmdbar-listbox"
+                            role="listbox"
+                            aria-label="Destinations"
+                            className="max-h-[46dvh] overflow-y-auto overscroll-contain"
+                        >
+                            {results.map((route, i) => {
+                                const isActive = i === activeIndex
+                                return (
+                                    <li
+                                        key={route.slug}
+                                        id={`cmdbar-opt-${route.slug}`}
+                                        role="option"
+                                        aria-selected={isActive}
+                                        onMouseMove={() => setActiveIndex(i)}
+                                        onClick={() => navigate(route.slug)}
+                                        className={cn(
+                                            // No transition: the mark follows the arrow keys, and a
+                                            // fade on every step makes the list feel late
+                                            'flex min-h-11 cursor-pointer items-baseline gap-x-3 border-l-2 py-2.5 pl-3.5 pr-4 text-sm active:bg-muted',
+                                            isActive ? 'border-accent bg-muted/70' : 'border-transparent',
+                                            // What the visitor typed, offered last and ruled off from the real pages
+                                            route.mystery && 'border-t border-t-border'
+                                        )}
+                                    >
+                                        <span
+                                            className={cn(
+                                                'font-data shrink-0',
+                                                isActive ? 'text-accent' : 'text-foreground',
+                                                route.mystery && 'italic'
+                                            )}
+                                        >
+                                            /{route.slug}
+                                        </span>
+                                        {/* One line where there is room for it; on a phone it wraps rather than lose its end */}
+                                        <span className="min-w-0 flex-1 text-muted-foreground sm:truncate">
+                                            <Persona alen={route.description} ban={route.ban ?? route.description} />
+                                        </span>
+                                        <span className="mono-label shrink-0 text-muted-foreground/80 max-sm:hidden">
+                                            {route.group}
+                                        </span>
+                                    </li>
+                                )
+                            })}
+                        </ul>
+
+                        {/* Key hints, drawn as the keys. Keys are no use on a touch screen, so
+                            those only show from sm up; the two buttons always do */}
+                        <footer className="flex items-center gap-4 border-t border-border px-4 text-xs text-muted-foreground select-none">
+                            <span className="hidden sm:inline-flex items-center gap-1.5">
+                                <Key>↑↓</Key> navigate
+                            </span>
+                            <span className="hidden sm:inline-flex items-center gap-1.5">
+                                <Key>tab</Key> complete
+                            </span>
+                            <span className="hidden sm:inline-flex items-center gap-1.5">
+                                <Key>↵</Key> <Persona alen="warp" ban="go" />
+                            </span>
+                            {/* Minimal-motion toggle: skips the page transition, persists in localStorage */}
+                            <button
+                                onClick={toggleFx}
+                                aria-pressed={minimalFx}
+                                title="Turn the page transition on or off"
+                                className="ml-auto inline-flex min-h-11 items-center gap-1.5 hover:text-foreground active:text-foreground transition-colors duration-150"
+                            >
+                                fx
+                                <span className="font-data text-foreground">{minimalFx ? 'minimal' : 'full'}</span>
+                            </button>
+                            {/* A button, not just a hint: on touch it is the only way out besides the scrim */}
+                            <button
+                                onClick={close}
+                                className="inline-flex min-h-11 items-center gap-1.5 hover:text-foreground active:text-foreground transition-colors duration-150"
+                            >
+                                <Key>esc</Key> close
+                            </button>
+                        </footer>
                     </motion.div>
                 </motion.div>
             )}

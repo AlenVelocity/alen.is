@@ -1,0 +1,109 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   IMAGE REVEAL (components/ui/beam-image.tsx)
+   Alen: a picture resolves out of his writing. The frame waits as a flat
+   tile; when the picture is ready a sheet the colour of that tile slides down
+   off it, with one line of his script along its leading edge. Once, no glow,
+   no blur, and only a transform moves.
+   Ban: the picture is uncensored. A black bar is pulled off it sideways.
+
+   The image never depends on any of this running: see the timed rule on the
+   hidden phase below, and the <noscript> rule in the root layout.
+   ═══════════════════════════════════════════════════════════════════════ */
+.beam-image {
+    overflow: hidden;
+}
+
+/* Waiting: a flat tile where the picture will be */
+.beam-image[data-phase='hidden'] {
+    background: hsl(var(--card));
+}
+
+/* If the script that runs the pass never arrives (it failed, or the page never
+   woke up), the picture shows itself after a few seconds anyway. */
+@keyframes beamFailsafe {
+    to {
+        opacity: 1;
+    }
+}
+
+.beam-image[data-phase='hidden'] img {
+    opacity: 0;
+    animation: beamFailsafe 1ms 4s forwards;
+}
+
+/* The sheet covers the frame and slides off the bottom of it. Its travel is its
+   own height, which is the frame's, so the line of script starts at the top
+   edge and leaves at the bottom one. */
+@keyframes beamSheet {
+    to {
+        transform: translateY(100%);
+    }
+}
+
+.beam-sheet {
+    position: absolute;
+    inset: 0;
+    display: block;
+    pointer-events: none;
+    background: hsl(var(--card));
+    animation: beamSheet 460ms cubic-bezier(0.6, 0, 0.3, 1) both;
+}
+
+.beam-band {
+    display: flex;
+    gap: calc(var(--beam-g, 12px) * 0.3);
+    padding: calc(var(--beam-g, 12px) * 0.45) calc(var(--beam-g, 12px) * 0.3);
+    overflow: hidden;
+    color: hsl(var(--accent));
+}
+
+.beam-gap {
+    flex: none;
+    width: calc(var(--beam-g, 12px) * 0.5);
+}
+
+.beam-g {
+    flex: none;
+    width: var(--beam-g, 12px);
+    height: var(--beam-g, 12px);
+    overflow: visible;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.1;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* Ban. No script in his: the frame waits as a redaction bar, and the bar is
+   pulled off sideways, quicker and with a harder curve. */
+html[data-persona='ban'] .beam-image[data-phase='hidden'] {
+    background: hsl(var(--redact, var(--foreground)));
+}
+
+@keyframes censorBarOff {
+    to {
+        transform: translateX(100%);
+    }
+}
+
+html[data-persona='ban'] .beam-sheet {
+    background: hsl(var(--redact, var(--foreground)));
+    animation: censorBarOff 420ms cubic-bezier(0.7, 0, 0.2, 1) both;
+}
+
+html[data-persona='ban'] .beam-band {
+    display: none;
+}
+
+/* Reduced motion: the picture simply appears. The component skips the pass;
+   this covers the frames before it has had the chance to. */
+@media (prefers-reduced-motion: reduce) {
+    .beam-image[data-phase='hidden'] img {
+        opacity: 1;
+        animation: none;
+    }
+
+    .beam-sheet {
+        display: none;
+    }
+}
