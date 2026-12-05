@@ -357,16 +357,25 @@ export default function Using() {
             </PageHeader>
 
             <div className="grid gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,40rem)_1fr]">
-                {/* The desk itself, the one sticker on the page. Above the list on a
-                    phone, in the margin beside it (and staying put) on a wide screen */}
-                <div className="flex justify-center lg:order-2 lg:block">
-                    <div className="lg:sticky lg:top-24">
+                {/* Two pictures: the desk, and the shelf beside it with the IEMs'
+                    boxes under the figures. Side by side above the list on a phone;
+                    stacked in the margin (and staying put) on a wide screen */}
+                <div className="flex items-start justify-center lg:order-2 lg:block">
+                    <div className="flex items-start justify-center lg:sticky lg:top-24 lg:flex-col lg:items-center">
                         <Sticker
                             name="setup"
                             width={340}
                             tilt={2.5}
                             flipOrder={1}
+                            className="max-w-[48vw] lg:max-w-none"
                             alt="My desk in the dark: a vertical monitor, a wide one and the MacBook all showing the same wallpaper, a white keyboard in front, and the PC lit blue on the right."
+                        />
+                        <Sticker
+                            name="shelf"
+                            width={300}
+                            tilt={-3}
+                            flipOrder={2}
+                            className="-ml-3 mt-6 max-w-[44vw] lg:ml-6 lg:-mt-4 lg:max-w-none"
                         />
                     </div>
                 </div>

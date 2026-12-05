@@ -18,6 +18,11 @@ export const STICKERS = {
         h: 1046,
         alt: "Alen's desk at night: two monitors, a laptop, a glass PC case and posters on the wall"
     },
+    shelf: {
+        w: 1038,
+        h: 788,
+        alt: "Alen's shelf: Final Fantasy VII and Persona 5 figures, a Flareon, two Miffys and a Vincent Valentine plush, stood on the boxes of his IEMs"
+    },
     // Drawn by his friends for his birthday
     alienme: {
         w: 563,

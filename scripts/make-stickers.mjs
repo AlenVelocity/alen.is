@@ -38,6 +38,7 @@ const STICKERS = [
     { name: 'rinu', src: 'public/images/rinu-cool.webp', size: 460, border: 16, shape: 'round' },
     { name: 'bicat', src: 'public/bicat.jpg', size: 560, border: 16, shape: 'round' },
     { name: 'setup', src: 'public/images/setup.jpg', size: 1400, border: 22, shape: 'round' },
+    { name: 'shelf', src: 'public/images/shelf.jpg', size: 1000, border: 18, shape: 'round' },
     // Drawn by his friends for his birthday. Ban's versions have the red antenna and the eyebrows
     {
         name: 'alienme',
