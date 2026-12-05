@@ -1,10 +1,11 @@
 'use client'
 
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { flushSync } from 'react-dom'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { MotionConfig } from 'framer-motion'
+import { FiMoon, FiSun } from 'react-icons/fi'
 import { useTheme } from 'next-themes'
 import { cn } from '@/lib/utils'
 import { Toaster } from '@/components/ui/sonner'
@@ -35,7 +36,7 @@ const STAGE_ROUTES = [
     '/straight'
 ]
 
-/** `wide` drops out on the narrowest phones; `crowded` drops out below 380px, and below 400px while Ban's extra button is in the nav; `last` goes too below 380px for Ban (his type runs wider) */
+/** `wide` drops out on the narrowest phones (below 360px, or 450px for Ban, whose words run long); `crowded` drops out below 400px while Ban's extra button is in the nav; `last` goes too below 360px for Ban (his type runs wider) */
 const NAV_ITEMS: { href: string; label: string; ban: string; wide?: boolean; crowded?: boolean; last?: boolean }[] = [
     { href: '/working', label: 'working', ban: 'record', last: true },
     { href: '/building', label: 'building', ban: 'schemes', crowded: true },
@@ -56,6 +57,86 @@ function Underline() {
     )
 }
 
+/** Path words that only join the sentence up ("listening to ...") */
+const SKIP_SEGMENTS = new Set(['to'])
+
+function readable(part: string) {
+    try {
+        return decodeURIComponent(part)
+    } catch {
+        // A broken escape in the address: show it as it was typed
+        return part
+    }
+}
+
+const noSubscribe = () => () => {}
+
+/**
+ * The 404 page is built once, for /_not-found, so the nav it was built with
+ * has no crumbs. While React takes over that page, it renders none either;
+ * straight after, it shows the address that was asked for.
+ */
+function useCrumbsReady(path: string) {
+    return useSyncExternalStore(
+        noSubscribe,
+        () => true,
+        () =>
+            typeof document === 'undefined' ? path !== '/_not-found' : document.querySelector('[data-crumbs]') !== null
+    )
+}
+
+/**
+ * Off the three main pages the nav reads like the address: "alen.is / cool",
+ * "alen.is / playing / hades-ii". Each step but the last goes back up.
+ */
+function Crumbs({ path }: { path: string }) {
+    const ref = useRef<HTMLDivElement>(null)
+    const ready = useCrumbsReady(path)
+    const parts = path.split('/').filter(Boolean)
+    const crumbs = parts
+        .map((part, i) => ({ href: '/' + parts.slice(0, i + 1).join('/'), label: readable(part) }))
+        .filter((crumb, i) => !SKIP_SEGMENTS.has(parts[i].toLowerCase()))
+
+    // A long address scrolls sideways; keep the page you're on in view
+    useEffect(() => {
+        const el = ref.current
+        if (el) el.scrollLeft = el.scrollWidth
+    }, [path, ready])
+
+    if (!ready) return <div className="mr-auto" />
+
+    return (
+        <div
+            ref={ref}
+            data-crumbs
+            className="no-scrollbar mr-auto flex min-w-0 items-center gap-1.5 overflow-x-auto whitespace-nowrap pl-1 text-[0.95rem] font-semibold"
+        >
+            {crumbs.map((crumb, i) => {
+                const last = i === crumbs.length - 1
+                return (
+                    <React.Fragment key={crumb.href}>
+                        <span className="text-accent/70" aria-hidden="true">
+                            /
+                        </span>
+                        {last ? (
+                            <span aria-current="page" className="text-foreground">
+                                {crumb.label}
+                            </span>
+                        ) : (
+                            <Link
+                                href={crumb.href}
+                                className="text-muted-foreground transition-colors hover:text-foreground"
+                            >
+                                {crumb.label}
+                            </Link>
+                        )}
+                    </React.Fragment>
+                )
+            })}
+        </div>
+    )
+}
+
 function Navigation() {
     const pathname = usePathname()
     const { resolvedTheme, setTheme } = useTheme()
@@ -73,51 +154,67 @@ function Navigation() {
     }
 
     const dark = mounted && resolvedTheme === 'dark'
+    // Home and the three main pages get the links; everywhere else, the address
+    const onMainPage =
+        current === '/' || NAV_ITEMS.some((item) => current === item.href || current.startsWith(item.href + '/'))
 
     return (
         <header className="relative z-30">
             <nav className="sheet flex items-center gap-1 sm:gap-2 h-[var(--navbar-height)]" aria-label="Main">
                 <Link
                     href="/"
-                    className="nav-mark mr-auto -ml-1 px-1 py-1 text-[1.35rem] sm:text-[1.5rem] transition-transform duration-200 ease-[var(--ease-slap)] hover:-rotate-2 hover:scale-[1.04] active:scale-95"
+                    className={cn(
+                        'nav-mark flex shrink-0 items-center -ml-1 px-1 py-1 text-[1.35rem] sm:text-[1.5rem] transition-transform duration-200 ease-[var(--ease-slap)] hover:-rotate-2 hover:scale-[1.04] active:scale-95',
+                        onMainPage && 'mr-auto'
+                    )}
                     aria-label="alen.is, home"
                 >
                     <Lettering alen="alen.is" ban="ban.is" />
                 </Link>
+                {!onMainPage && <Crumbs path={current} />}
 
-                {NAV_ITEMS.map((item) => {
-                    const active = current === item.href || current.startsWith(item.href + '/')
-                    return (
-                        <Link
-                            key={item.href}
-                            href={item.href}
-                            aria-current={active ? 'page' : undefined}
-                            className={cn(
-                                'relative px-1.5 min-[400px]:px-2 sm:px-2.5 py-2 text-[0.95rem] font-semibold transition-colors duration-150',
-                                item.wide && 'max-[400px]:hidden',
-                                item.crowded && 'max-[380px]:hidden ban:max-[400px]:hidden',
-                                item.last && 'ban:max-[380px]:hidden',
-                                active ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'
-                            )}
-                        >
-                            <span className="relative">
-                                <Persona alen={item.label} ban={item.ban} />
-                                {active && <Underline />}
-                            </span>
-                        </Link>
-                    )
-                })}
+                {onMainPage &&
+                    NAV_ITEMS.map((item) => {
+                        const active = current === item.href || current.startsWith(item.href + '/')
+                        return (
+                            <Link
+                                key={item.href}
+                                href={item.href}
+                                aria-current={active ? 'page' : undefined}
+                                className={cn(
+                                    'relative px-1 min-[400px]:px-2 sm:px-2.5 py-2 text-[0.95rem] font-semibold transition-colors duration-150',
+                                    item.wide && 'max-[360px]:hidden ban:max-[450px]:hidden',
+                                    item.crowded && 'ban:max-[400px]:hidden',
+                                    item.last && 'ban:max-[360px]:hidden',
+                                    active ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'
+                                )}
+                            >
+                                <span className="relative">
+                                    <Persona alen={item.label} ban={item.ban} />
+                                    {active && <Underline />}
+                                </span>
+                            </Link>
+                        )
+                    })}
 
                 <button
                     onClick={toggleTheme}
                     className={cn(
-                        'hand min-[400px]:ml-1 sm:ml-2 px-1.5 min-[400px]:px-2 py-2 text-[1rem] !text-muted-foreground hover:!text-foreground transition-[color,opacity] duration-150 whitespace-nowrap',
+                        'hand shrink-0 min-[400px]:ml-1 sm:ml-2 px-1.5 min-[400px]:px-2 py-2 text-[1rem] !text-muted-foreground hover:!text-foreground transition-[color,opacity] duration-150 whitespace-nowrap',
                         !mounted && 'opacity-0'
                     )}
                     aria-label={dark ? 'Turn the lights on (light theme)' : 'Turn the lights off (dark theme)'}
                 >
+                    {/* A phone has no room for the words: a moon or a sun */}
+                    <span className="grid place-items-center w-6 h-6 sm:hidden" aria-hidden="true">
+                        {dark ? (
+                            <FiSun className="w-[1.05rem] h-[1.05rem]" />
+                        ) : (
+                            <FiMoon className="w-[1.05rem] h-[1.05rem]" />
+                        )}
+                    </span>
                     {/* Stacked so the button is as wide as the longer label and never nudges the nav */}
-                    <span className="inline-grid">
+                    <span className="inline-grid max-sm:hidden">
                         <span className="col-start-1 row-start-1 invisible" aria-hidden="true">
                             lights off
                         </span>
