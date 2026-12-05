@@ -116,7 +116,7 @@ export default async function Home() {
                         <Persona
                             alen={
                                 <>
-                                    engineer · builder · <PeelWord label="person" under="alien" id="home-person" />
+                                    engineer · builder · <PeelWord label="human" under="alien" id="home-human" />
                                 </>
                             }
                             ban="Engineer. Builder. Person of interest."
@@ -224,15 +224,25 @@ export default async function Home() {
                     </p>
                 </div>
 
-                {/* His friends' drawing of him, in the margin like the desk above */}
-                <div className="hidden lg:flex absolute right-8 -top-6 w-[180px] flex-col items-center">
-                    <Sticker name="alienme-head" width={140} tilt={-5} flipOrder={4} />
+                {/* His friends' drawing of him: under the words on a phone, with the
+                    note beside it; in the margin like the desk above on a wide screen */}
+                <div className="column mt-8 flex items-center gap-3 lg:absolute lg:right-8 lg:-top-6 lg:mt-0 lg:w-[180px] lg:flex-col lg:gap-0 lg:p-0">
+                    <Sticker
+                        name="alienme-head"
+                        width={140}
+                        tilt={-5}
+                        flipOrder={4}
+                        className="max-w-[112px] shrink-0 lg:max-w-none"
+                    />
+                    <Note arrow="left" arrowSide="before" tilt={-3} arrowWidth={36} className="lg:hidden">
+                        <Persona alen="my friends drew me" ban="i fixed the eyebrows" />
+                    </Note>
                     <Note
                         arrow="up"
                         arrowSide="before"
                         tilt={3}
                         arrowWidth={40}
-                        className="mt-2 ml-8 whitespace-nowrap"
+                        className="mt-2 ml-8 whitespace-nowrap max-lg:hidden"
                     >
                         <Persona alen="my friends drew me" ban="i fixed the eyebrows" />
                     </Note>

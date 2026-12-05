@@ -217,7 +217,8 @@ and the ghost text suggests the rest. Every route is in it.
   vinyl) all the way round, and changes size once, at the edge. The sheet
   changes colour under the stickers, and body text inks back in after.
 - Reduced motion: no flip, no throw, no drawing. Everything is simply there.
-- Drag is only for fine pointers. On a phone, a tap is the gesture.
+- Drag is only for fine pointers. On a phone, a tap is the gesture, except
+  for the alien on home: it can be thrown with a finger too.
 
 ## Two people
 

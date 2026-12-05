@@ -25,9 +25,10 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
  * The two stickers beside the name: Alen as an otter, and Alen as he really
  * is (a watermelon with antennae).
  *
- * The alien is the toy. Pick it up and put it anywhere. Throw it hard enough
- * to leave the page and the saucer brings it back. Double click it and it
- * turns yellow, which fixes it (Yellow Watermelons, projects.json).
+ * The alien is the toy. Pick it up and put it anywhere, with a mouse or a
+ * finger. Throw it hard enough to leave the page and the saucer brings it
+ * back. Double click it (tap, on a phone) and it turns yellow, which fixes it
+ * (Yellow Watermelons, projects.json).
  */
 export function HeroStickers() {
     const fine = useFinePointer()
@@ -48,6 +49,8 @@ export function HeroStickers() {
     const [saucer, setSaucer] = useState<null | { ban: boolean }>(null)
     const [carried, setCarried] = useState(false)
     const busy = useRef(false)
+    // Set when a press turns into a drag, so letting go of a throw isn't also a tap
+    const moved = useRef(false)
 
     const art = STICKERS.aliensheen
 
@@ -214,11 +217,17 @@ export function HeroStickers() {
                 className={cn('sticker hero-alien absolute', yellow && 'is-yellow', carried && 'is-carried')}
                 data-drag={fine ? 'on' : 'off'}
                 data-dragging={dragging}
-                style={{ x, y, rotate, scale }}
-                drag={fine && !carried}
+                // On a phone too: it's the one sticker worth fighting the scroll for,
+                // so a swipe that starts on it picks it up (a tap still turns it yellow)
+                style={{ x, y, rotate, scale, touchAction: 'none' }}
+                drag={!carried}
                 dragMomentum={false}
                 whileDrag={reduce ? undefined : { scale: 1.06 }}
-                onDragStart={() => setDragging(true)}
+                onPointerDown={() => (moved.current = false)}
+                onDragStart={() => {
+                    moved.current = true
+                    setDragging(true)
+                }}
                 onDragEnd={onDragEnd}
                 onDoubleClick={fix}
                 onKeyDown={(e) => {
@@ -231,7 +240,7 @@ export function HeroStickers() {
                 whileTap={!fine && !reduce ? { scale: 0.96 } : undefined}
                 onTap={() => {
                     // On a phone, a tap is the double click: it's the only gesture left
-                    if (!fine) fix()
+                    if (!fine && !moved.current) fix()
                 }}
                 // A toggle: pressing it (double click, tap, Enter) turns it yellow and back
                 role="button"

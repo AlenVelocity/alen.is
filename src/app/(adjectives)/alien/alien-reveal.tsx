@@ -303,6 +303,15 @@ export function AlienReveal() {
                     <Persona alen="i saw nothing" ban="I saw nothing" />
                 </span>
             </Link>
+
+            {/* Narrower screens have no margin for the evidence, so it goes under
+                everything, a scroll away */}
+            <figure className="mt-10 flex flex-col items-center xl:hidden">
+                <Sticker name="alienme" width={180} tilt={3} flipOrder={3} />
+                <Note arrow="up" arrowSide="before" tilt={-3} arrowWidth={46} className="mt-1 ml-10 whitespace-nowrap">
+                    <Persona alen="proof. my friends drew it" ban="Exhibit B. Accurate now." />
+                </Note>
+            </figure>
         </div>
     )
 }
