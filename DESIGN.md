@@ -134,7 +134,7 @@ black page.
 Current stickers: `aliensheen` (watermelon alien), `ufosheens` (saucer),
 `pusheen`, `naho`, `logo` (his old logo, drawn by Bilal), `rakko` (the otter, him), `rinu`,
 `bicat`, `setup` (his desk), `shelf` (his figures on his IEM boxes), `alienme` and `alienme-head` (him as an alien, drawn by
-Aarin, Diana and Aneth for his birthday; Ban's side is his own edit, with the red antenna
+Aneth, Diana and Aarin for his birthday; Ban's side is his own edit, with the red antenna
 and the eyebrows, passed as `banSrc`).
 
 ### Lettering
@@ -190,7 +190,7 @@ something. On the toy pages that fill the screen (`/lost`, `/drowning`) and on
 `/management` the nav and footer are hidden.
 
 The footer says who drew what, each name linked to that friend's own page:
-Aarin, Diana and Aneth drew him as an alien, Bilal drew the logo. The list is
+Aneth, Diana and Aarin drew him as an alien, Bilal drew the logo. The list is
 `src/data/art-credits.ts` and the names are drawn by `ArtistNames`
 (`src/components/artist-names.tsx`). Both people show the same names and
 links; Ban only adds what he did to it. `/alien` has no footer, so the note
