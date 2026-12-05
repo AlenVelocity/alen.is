@@ -1,0 +1,218 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   UFO ABDUCTION (components/ui/ufo-abduction.tsx)
+   Alen's page change, and the long version of it behind the Konami code.
+   Ban's page change is not here: see THE RIP in styles/ban.css.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* Saucer flight path */
+@keyframes ufoArrive {
+    from {
+        transform: translate(-60vw, -18vh) rotate(-10deg);
+        opacity: 0;
+    }
+
+    to {
+        transform: translate(-50%, 0) rotate(0deg);
+        opacity: 1;
+    }
+}
+
+@keyframes ufoDepart {
+    from {
+        transform: translate(-50%, 0) rotate(0deg);
+        opacity: 1;
+    }
+
+    to {
+        transform: translate(60vw, -30vh) rotate(12deg);
+        opacity: 0;
+    }
+}
+
+/* On the home page the ship does not arrive from off screen: it is already
+   there, parked in the hero. It lifts off from that spot to the top of the
+   screen, and on the way back it comes down and parks on it. --hero-dx/dy are
+   the distance between the two spots (centre to centre) and --hero-scale is
+   how much bigger it is drawn in the hero; ufo-abduction.tsx measures them. */
+@keyframes ufoFromHero {
+    from {
+        transform: translate(calc(-50% + var(--hero-dx)), var(--hero-dy)) scale(var(--hero-scale));
+    }
+
+    to {
+        transform: translate(-50%, 0) scale(1);
+    }
+}
+
+@keyframes ufoToHero {
+    from {
+        transform: translate(-50%, 0) scale(1);
+    }
+
+    to {
+        transform: translate(calc(-50% + var(--hero-dx)), var(--hero-dy)) scale(var(--hero-scale));
+    }
+}
+
+@keyframes ufoBob {
+    0%,
+    100% {
+        transform: translate(-50%, 0);
+    }
+
+    50% {
+        transform: translate(-50%, -8px);
+    }
+}
+
+/* Tractor beam unfurls downward from the hull, then shimmers */
+@keyframes beamDrop {
+    from {
+        transform: translateX(-50%) scaleY(0);
+        opacity: 0;
+    }
+
+    to {
+        transform: translateX(-50%) scaleY(1);
+        opacity: 1;
+    }
+}
+
+@keyframes beamFlicker {
+    0%,
+    100% {
+        opacity: 1;
+    }
+
+    50% {
+        opacity: 0.75;
+    }
+}
+
+/* Beam switching off after delivering the new page (warp-in phase) */
+@keyframes beamRetract {
+    from {
+        transform: translateX(-50%) scaleY(1);
+        opacity: 1;
+    }
+
+    to {
+        transform: translateX(-50%) scaleY(0);
+        opacity: 0;
+    }
+}
+
+/* One page piece getting sucked up the tractor beam. Each piece gets its own
+   --abduct-dx/--abduct-dy (vector to the beam axis / saucer mouth) and
+   --abduct-spin/--abduct-wobble, set inline by UfoAbduction.
+   Choreography: cartoon anticipation (recoil away from the beam), yank onto
+   the beam axis while shrinking enough to fit inside the light cone, then
+   ride the beam straight up into the hull. */
+@keyframes abductPiece {
+    0% {
+        transform: translate(0, 0) rotate(0deg) scale(1);
+        opacity: 1;
+        filter: blur(0);
+    }
+
+    /* Anticipation: a slight lean against the pull before letting go */
+    14% {
+        transform: translate(calc(var(--abduct-dx) * -0.02), 5px) rotate(var(--abduct-wobble)) scale(1.01);
+        opacity: 1;
+    }
+
+    /* Drawn sideways onto the beam axis, shrunk to fit inside the cone */
+    52% {
+        transform: translate(var(--abduct-dx), calc(var(--abduct-dy) * 0.45)) rotate(calc(var(--abduct-spin) * 0.45))
+            scale(0.42);
+        opacity: 1;
+        filter: blur(0.5px);
+    }
+
+    /* Riding the beam up — stays on the axis, spiraling and vanishing into the mouth */
+    100% {
+        transform: translate(var(--abduct-dx), var(--abduct-dy)) rotate(var(--abduct-spin)) scale(0.02);
+        opacity: 0;
+        filter: blur(2px);
+    }
+}
+
+/* …and is beamed back down afterwards. Stretched tall as it leaves the hull,
+   settling to its own shape on the ground: the beam's pull in reverse. */
+@keyframes abductReturn {
+    from {
+        transform: translateY(-22px) scale(0.985, 1.03);
+        opacity: 0;
+    }
+
+    55% {
+        opacity: 1;
+    }
+
+    to {
+        transform: none;
+        opacity: 1;
+    }
+}
+
+/* Saucer gulp once the content is fully consumed — a restrained squash & settle */
+@keyframes ufoSwallow {
+    0% {
+        transform: translate(-50%, 0) scale(1, 1);
+    }
+
+    35% {
+        transform: translate(-50%, 2px) scale(1.06, 0.93);
+    }
+
+    65% {
+        transform: translate(-50%, -2px) scale(0.97, 1.04);
+    }
+
+    100% {
+        transform: translate(-50%, 0) scale(1, 1);
+    }
+}
+
+/* Phase classes toggled on <body> by UfoAbduction. The piece
+   animations themselves are applied inline per element (see abductPiece). */
+body.ufo-abduct main {
+    pointer-events: none;
+}
+
+/* Animate main's children, never main itself: a transform/filter on main would
+   make it the containing block for every position:fixed descendant (the
+   adjective stage, /alien's shader) and they'd jump for the length of the
+   return. The adjective stage is itself fixed, so the same goes one level down. */
+body.ufo-return main > :not(.adjective-stage),
+body.ufo-return .adjective-stage > * {
+    transform-origin: 50% 0;
+    animation: abductReturn 0.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Once a warp has happened, pages arrive by beam, so the plain entrance stays off.
+   The class is never removed; a direct load is the only time the entrance plays. */
+body.ufo-navigated .animate-page-in {
+    animation: none;
+}
+
+/* The current page's name in the nav (components/ui/typed-crumb.tsx). After
+   a page change it fades in. Not on a direct load, where nothing in the nav
+   should move. */
+@keyframes crumbIn {
+    from {
+        opacity: 0;
+    }
+}
+
+body.ufo-navigated .crumb-in {
+    animation: crumbIn 260ms var(--ease-out) both;
+}
+
+/* The same goes for the toy pages' own two-step entrance, which was running
+   on top of the beam (down 22px while it went up 14px). `.opacity-0` keeps
+   this off the places that use the class to show a change of state. */
+body.ufo-navigated .animate-fade-in-up.opacity-0 {
+    animation: none;
+    opacity: 1;
+}

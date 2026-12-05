@@ -1,3 +1,6 @@
+import type { CSSProperties, ReactNode } from 'react'
+import { Persona } from '@/components/persona'
+
 /**
  * Alen's script. Sixteen glyphs built from the same few parts (a ring, half a
  * ring, a nucleus, a stem), so they read as one hand. They are drawn, not
@@ -51,15 +54,26 @@ export function glyphIndex(char: string, position: number): number {
     return (char.charCodeAt(0) * 7 + position * 3) % GLYPHS.length
 }
 
-export function AlienGlyph({
-    index,
-    className,
-    style
-}: {
-    index: number
-    className?: string
-    style?: React.CSSProperties
-}) {
+/**
+ * The sixteen glyphs, drawn once per page as SVG symbols. Every glyph anywhere
+ * else is a <use> of one of these, so a margin full of his writing costs a few
+ * bytes a letter. Rendered in the root layout.
+ */
+export function AlienSprite() {
+    return (
+        <svg width="0" height="0" className="absolute" aria-hidden="true">
+            <defs>
+                {GLYPHS.map((d, index) => (
+                    <symbol key={index} id={`ag${index}`} viewBox="0 0 20 20">
+                        <path d={d} />
+                    </symbol>
+                ))}
+            </defs>
+        </svg>
+    )
+}
+
+export function AlienGlyph({ index, className, style }: { index: number; className?: string; style?: CSSProperties }) {
     return (
         <svg
             viewBox="0 0 20 20"
@@ -72,7 +86,122 @@ export function AlienGlyph({
             strokeLinejoin="round"
             aria-hidden="true"
         >
-            <path d={GLYPHS[index % GLYPHS.length]} />
+            <use href={`#ag${index % GLYPHS.length}`} />
         </svg>
+    )
+}
+
+/**
+ * A phrase the way he would write it: a glyph per letter (his words are
+ * shorter than ours, so five at most), broken into lines. The same text always
+ * gives the same glyphs, on the server and in the browser.
+ */
+export function scriptLines(text: string, lines = 3, perLine = 9): (number | null)[][] {
+    const words = text
+        .toLowerCase()
+        .split(/\s+/)
+        .map((word) => word.replace(/[^a-z0-9]/g, '').slice(0, 5))
+        .filter(Boolean)
+    const out: (number | null)[][] = [[]]
+    let position = 0
+    let previous = -1
+    for (const word of words) {
+        let line = out[out.length - 1]
+        const needed = word.length + (line.length ? 1 : 0)
+        if (line.length + needed > perLine) {
+            if (out.length >= lines) break
+            line = []
+            out.push(line)
+        } else if (line.length) {
+            line.push(null)
+        }
+        for (const char of word) {
+            // Never the same glyph twice running: two alike read as a stutter
+            let index = glyphIndex(char, position++)
+            if (index === previous) index = (index + 5) % GLYPHS.length
+            previous = index
+            line.push(index)
+        }
+    }
+    return out
+}
+
+interface OriginalProps {
+    /** The English this stands beside. He wrote it first; this is that. */
+    text: string
+    /**
+     * `h`: beside a heading. On a narrow screen one line of it sits above the heading.
+     * `p`: beside a paragraph or a row. Only shown where there is a margin for it.
+     * `title`: always above, lit. The home page's name only.
+     */
+    kind?: 'h' | 'p' | 'title'
+    lines?: number
+    perLine?: number
+    className?: string
+}
+
+/**
+ * The original. Every page here is a translation, and what he actually wrote
+ * is still printed beside it: in the right margin on a wide screen, as one
+ * line above each heading on a narrow one. It is the thing on the page that
+ * is his at rest, with nothing moving and nothing hovered.
+ *
+ * Put it as the FIRST child of an element with the class `has-orig`, inside a
+ * column with the class `orig-col` (48rem pages) or `orig-col-wide` (wider
+ * ones). The reading lamp (components/ui/reading-lamp.tsx) lights the one
+ * beside whatever is being read. All spans, so it can sit inside a heading or
+ * a paragraph. Decorative: hidden from screen readers, and Ban's page shows
+ * it drained, as something he pasted over.
+ */
+export function Original({ text, kind = 'p', lines = 3, perLine = 9, className }: OriginalProps) {
+    const rows = scriptLines(text, kind === 'title' ? 1 : lines, kind === 'title' ? 14 : perLine)
+    let count = 0
+    return (
+        <span className={`orig ${className ?? ''}`} data-kind={kind} aria-hidden="true">
+            {rows.map((row, r) => (
+                <span key={r} className="orig-ln">
+                    {row.map((index, g) =>
+                        index === null ? (
+                            <span key={g} className="orig-gap" />
+                        ) : (
+                            <svg key={g} className="orig-g" style={{ '--i': Math.min(count++, 36) } as CSSProperties}>
+                                <use href={`#ag${index}`} />
+                            </svg>
+                        )
+                    )}
+                </span>
+            ))}
+        </span>
+    )
+}
+
+interface SectionHeadingProps {
+    /** Alen's name for the section. Also what the original beside it says. */
+    alen: string
+    /** Ban's name for it. Defaults to Alen's. */
+    ban?: string
+    as?: 'h2' | 'h3'
+    /**
+     * Leave the original out. For a heading that shares a row with something
+     * else: the original has to belong to a block as wide as the column, so
+     * put `has-orig` and an <Original kind="h" className="basis-full"> on the row.
+     */
+    bare?: boolean
+    className?: string
+    /** Anything after the words, inside the heading */
+    children?: ReactNode
+}
+
+/**
+ * The heading of a section: the words, and his original of them. Replaces the
+ * small uppercase label with a mark in front.
+ */
+export function SectionHeading({ alen, ban, as: Tag = 'h2', bare, className, children }: SectionHeadingProps) {
+    return (
+        <Tag className={`section-label ${bare ? '' : 'has-orig'} ${className ?? ''}`}>
+            {!bare && <Original text={alen} kind="h" />}
+            <Persona alen={alen} ban={ban ?? alen} />
+            {children}
+        </Tag>
     )
 }

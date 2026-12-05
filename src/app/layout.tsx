@@ -1,5 +1,5 @@
 import type React from 'react'
-import { Bricolage_Grotesque, JetBrains_Mono, Grenze_Gotisch, Libre_Caslon_Text } from 'next/font/google'
+import { Unbounded, Atkinson_Hyperlegible_Next, Martian_Mono, Archivo } from 'next/font/google'
 import ClientLayout from './ClientLayout'
 import { PERSONA_BOOT_SCRIPT } from '@/lib/persona'
 import { TRPCReactProvider } from '@/trpc/react'
@@ -7,37 +7,46 @@ import { ThemeProvider } from '@/components/theme-provider'
 import { PostHogProvider } from '@/components/posthog-provider'
 import { Databuddy } from '@databuddy/sdk'
 import { Analytics } from '@vercel/analytics/next'
+import { AlienSprite } from '@/components/ui/alien-script'
 import './globals.css'
+// Order matters: these come after the base and each owns one area
+import '@/styles/original.css'
+import '@/styles/hero.css'
+import '@/styles/image-reveal.css'
+import '@/styles/abduction.css'
+import '@/styles/drowning.css'
+import '@/styles/ban.css'
 
-// Alen's type: one family for headings and reading text. The optical-size axis
-// gives the big sizes their odd, grown shapes and keeps the small sizes plain;
-// the width axis lets headings sit a little narrow.
-const bricolage = Bricolage_Grotesque({
-    variable: '--font-bricolage',
+// Alen's type. Unbounded for headings: wide and round, the nearest thing in
+// type to the rings his own script is built from. Atkinson Hyperlegible for
+// reading: a face designed so no two letters can be mistaken for each other,
+// which is what someone learning our alphabet would pick.
+const unbounded = Unbounded({
+    variable: '--font-unbounded',
     subsets: ['latin'],
-    axes: ['opsz', 'wdth']
+    weight: ['500', '600', '700']
 })
 
-// Monospace is for data only now: dates, counts, code, keys.
-const jetbrainsMono = JetBrains_Mono({
-    variable: '--font-jetbrains-mono',
+const atkinson = Atkinson_Hyperlegible_Next({
+    variable: '--font-atkinson',
     subsets: ['latin'],
-    weight: ['400', '500', '600', '700']
+    weight: ['400', '500', '600', '700'],
+    style: ['normal', 'italic']
 })
 
-// Ban's type: a blackletter masthead over a Caslon body. Not preloaded, so
-// nobody downloads them until Ban is actually in.
-const banDisplay = Grenze_Gotisch({
-    variable: '--font-ban-display',
+// Monospace is for data only: dates, counts, code, keys. Set narrow.
+const martianMono = Martian_Mono({
+    variable: '--font-martian-mono',
     subsets: ['latin'],
-    weight: ['500', '600', '700'],
-    preload: false
+    axes: ['wdth']
 })
 
-const banText = Libre_Caslon_Text({
-    variable: '--font-ban-text',
+// Ban's type: one family, condensed and heavy for his posters, plain for
+// reading. Not preloaded, so nobody downloads it until Ban is actually in.
+const archivo = Archivo({
+    variable: '--font-archivo',
     subsets: ['latin'],
-    weight: ['400', '700'],
+    axes: ['wdth'],
     style: ['normal', 'italic'],
     preload: false
 })
@@ -110,7 +119,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             lang="en"
             suppressHydrationWarning
             data-scroll-behavior="smooth"
-            className={`${bricolage.variable} ${jetbrainsMono.variable} ${banDisplay.variable} ${banText.variable}`}
+            className={`${unbounded.variable} ${atkinson.variable} ${martianMono.variable} ${archivo.variable}`}
         >
             <head>
                 {/* Decides who is in (Alen or Ban) before anything paints. See lib/persona.ts.
@@ -119,6 +128,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 <script dangerouslySetInnerHTML={{ __html: PERSONA_BOOT_SCRIPT }} />
             </head>
             <body className="font-mono-ui">
+                {/* His sixteen glyphs, drawn once. Every glyph on the page is a <use> of these. */}
+                <AlienSprite />
                 {/* Images ship hidden so they can beam in; without JavaScript they just show */}
                 <noscript>
                     <style>{`.beam-image img { opacity: 1 !important; }`}</style>

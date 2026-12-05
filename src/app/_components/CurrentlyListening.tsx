@@ -1,46 +1,53 @@
-import { api } from '@/trpc/server'
-import { FiHeadphones } from 'react-icons/fi'
 import Link from 'next/link'
-import Image from 'next/image'
-import { calculateFrequency, getStreakInfo, RING_FROM } from '@/lib/streak'
-import { SkeletonBar, SkeletonTile } from '@/components/ui/signal-skeleton'
-import { StreamFade } from '@/components/ui/stream-fade'
-import { RepeatRing } from '@/components/ui/repeat-ring'
+import { api } from '@/trpc/server'
+import { Original, SectionHeading } from '@/components/ui/alien-script'
+import { calculateFrequency, RING_FROM } from '@/lib/streak'
 import { Persona } from '@/components/persona'
+import { Cover } from '@/app/(utils)/listening/_components/cover'
+import { LiveMark } from '@/app/(utils)/listening/_components/live-mark'
+import { SkeletonBlock, SkeletonLine, skeletonPulse } from '@/app/(utils)/listening/_components/skeleton'
+import { playedAgo } from '@/app/(utils)/listening/_components/track'
 
 /**
- * The section and its label travel with the card, so the two states that have
- * a card (loading, loaded) have a label and the one that has none (Last.fm is
- * down, or nothing has been scrobbled) leaves no label behind over a gap.
- * The label names the section, and the card says whether the track is playing
- * now or was played earlier.
+ * The home page's listening row: one line of the column that says what is
+ * playing, or what played last, and leads to /listening.
+ *
+ * Every state is the same height (ROW), so the page below it does not move
+ * when Last.fm answers, or when it does not: a failure is one quiet line in
+ * the place the track would have been.
  */
+const ROW = 'flex min-h-[3.75rem] items-center gap-3.5 border-y border-border py-2'
+
 function ListeningSection({ children }: { children: React.ReactNode }) {
     return (
         <section className="mb-20">
-            <h2 className="section-label mb-5">
-                <Persona alen="listening" ban="noise" />
-            </h2>
+            <SectionHeading alen="listening" ban="Noise" className="mb-5" />
             {children}
         </section>
     )
 }
 
-/**
- * Placeholder rendered by the home page's Suspense boundary while the
- * Last.fm round trip is in flight: shimmer bars in the shape of the card.
- */
+/** Rendered by the home page's Suspense boundary while the Last.fm round trip is in flight */
 export function CurrentlyListeningSkeleton() {
     return (
         <ListeningSection>
-            <div className="membrane rounded-xl p-3.5 flex items-center gap-4" aria-hidden="true">
-                <SkeletonTile className="w-11 h-11" />
-                <div className="flex-1 min-w-0 space-y-2.5">
-                    <SkeletonBar width="45%" height="0.7rem" delay={0} />
-                    <SkeletonBar width="28%" height="0.55rem" delay={0.1} />
+            <div className={`${ROW} ${skeletonPulse}`} aria-hidden="true">
+                <SkeletonBlock className="h-11 w-11" />
+                <div className="min-w-0 flex-1">
+                    <SkeletonLine className="leading-snug" width="45%" />
+                    <SkeletonLine className="text-sm" width="28%" />
                 </div>
-                <SkeletonBar width="4.5rem" height="0.5rem" delay={0.2} className="shrink-0 mr-1.5" />
+                <SkeletonLine className="mono-label shrink-0" width="5rem" />
             </div>
+        </ListeningSection>
+    )
+}
+
+/** The row when there is no track to put in it. Said once, quietly, and still a way through to the page */
+function NothingPlaying({ children }: { children: React.ReactNode }) {
+    return (
+        <ListeningSection>
+            <p className={`${ROW} text-sm text-muted-foreground`}>{children}</p>
         </ListeningSection>
     )
 }
@@ -55,86 +62,76 @@ export async function CurrentlyListening() {
     try {
         lastFmData = await api.lastfm.getRecentTracks()
     } catch {
-        // Last.fm being down shouldn't break the home page, so the section is dropped
-        return null
+        // Last.fm being down shouldn't break the home page, or leave a hole in it
+        return (
+            <NothingPlaying>
+                <Persona
+                    alen="last.fm isn't answering right now."
+                    ban="Last.fm isn't answering. I'm still playing, you just can't see it."
+                />
+            </NothingPlaying>
+        )
     }
 
-    if (!lastFmData || (lastFmData.recentlyPlayed.length === 0 && !lastFmData.nowPlaying)) {
-        return null
+    const currentTrack = lastFmData?.nowPlaying || lastFmData?.recentlyPlayed[0]
+    if (!currentTrack) {
+        return (
+            <NothingPlaying>
+                <Persona alen="nothing scrobbled lately." ban="Nothing played lately. It won't last." />
+            </NothingPlaying>
+        )
     }
 
-    const currentTrack = lastFmData.nowPlaying || lastFmData.recentlyPlayed[0]
     const isNowPlaying = !!lastFmData.nowPlaying
     // A streak only counts while the track is the one playing, as on /listening
     const frequency = isNowPlaying ? calculateFrequency(currentTrack, lastFmData.recentlyPlayed) : 1
     const onRepeat = frequency >= RING_FROM
-    const { subtitle, banSubtitle, borderGradient, shadowStyle } = getStreakInfo(frequency, isNowPlaying, 'small', true)
+    const ago = playedAgo(currentTrack.date)
 
     return (
         <ListeningSection>
-            <StreamFade>
-                <RepeatRing
-                    frequency={frequency}
-                    gradient={borderGradient}
-                    shadow={shadowStyle}
-                    rounded="rounded-[calc(var(--radius)*1.6+2px)]"
-                >
-                    {/* On repeat the ring is the edge, so the card under it is solid.
-                        Otherwise it has the soft edge every card has. */}
-                    <Link
-                        href="/listening"
-                        className={`group relative z-10 flex items-center gap-4 p-3.5 pr-5 rounded-xl transition-[scale] duration-150 ease-out active:[scale:0.99] ${
-                            onRepeat ? 'bg-card' : 'membrane'
-                        }`}
-                    >
-                        {/* Album art or fallback */}
-                        {currentTrack.image ? (
-                            <div className="relative w-11 h-11 rounded-md overflow-hidden shrink-0">
-                                <Image
-                                    src={currentTrack.image}
-                                    alt={`${currentTrack.name} album art`}
-                                    fill
-                                    className="object-cover"
-                                />
-                            </div>
-                        ) : (
-                            <div className="w-11 h-11 bg-muted flex items-center justify-center shrink-0 rounded-md">
-                                <FiHeadphones className="w-4 h-4 text-muted-foreground" />
-                            </div>
-                        )}
+            <Link
+                href="/listening"
+                className={`has-orig group ${ROW} transition-opacity duration-150 active:opacity-70`}
+            >
+                <Original text={`${currentTrack.name} ${currentTrack.artist}`} lines={2} />
+                {/* Decorative: the track's name is right beside it */}
+                <Cover src={currentTrack.image} name={currentTrack.name} sizes="44px" className="h-11 w-11" />
 
-                        <div className="flex-1 min-w-0">
-                            {/* Track name */}
-                            <p className="font-semibold truncate group-hover:text-accent transition-colors duration-150">
-                                {currentTrack.name}
-                            </p>
+                <div className="min-w-0 flex-1">
+                    <p className="truncate font-medium leading-snug transition-colors duration-150 group-hover:text-accent">
+                        {currentTrack.name}
+                    </p>
+                    <p className="truncate text-sm text-muted-foreground">{currentTrack.artist}</p>
+                </div>
 
-                            {/* Artist */}
-                            <p className="text-sm text-muted-foreground truncate">{currentTrack.artist}</p>
-                        </div>
-
-                        {/* Status, after the track and not over it. Playing right now is live,
-                            so it takes the signal colour; a track that has finished does not.
-                            The repeat count is a number, so it alone is in the data face. */}
-                        <div
-                            className={`flex items-center gap-2 shrink-0 text-xs font-medium ${
-                                isNowPlaying ? 'text-signal' : 'text-muted-foreground'
-                            }`}
-                        >
-                            {isNowPlaying && (
-                                <span
-                                    className="inline-block w-1.5 h-1.5 rounded-full ban:rounded-none bg-signal shrink-0"
-                                    aria-hidden="true"
-                                />
+                {/* Status, after the track and not over it. Playing right now is live,
+                    so it takes the signal colour and the live mark; a track that has
+                    finished says when, plainly. */}
+                {isNowPlaying ? (
+                    <p className="mono-label flex shrink-0 items-center gap-2 text-signal">
+                        <LiveMark />
+                        <span>
+                            <Persona alen="now playing" ban="Playing now." />
+                            {/* On repeat. The count is all the row has room for; /listening says the rest */}
+                            {onRepeat && (
+                                <span className="ml-1.5">
+                                    <span aria-hidden="true">×{frequency}</span>
+                                    <span className="sr-only">{frequency} times in a row</span>
+                                </span>
                             )}
-                            <span>
-                                <Persona alen={subtitle} ban={banSubtitle} />
-                                {onRepeat && <span className="ml-1.5 font-data opacity-80">×{frequency}</span>}
-                            </span>
-                        </div>
-                    </Link>
-                </RepeatRing>
-            </StreamFade>
+                        </span>
+                    </p>
+                ) : (
+                    <p className="mono-label shrink-0 text-muted-foreground">
+                        {ago ? (
+                            <Persona alen={`last played ${ago}`} ban={`Played ${ago}.`} />
+                        ) : (
+                            <Persona alen="recently played" ban="Played earlier." />
+                        )}
+                    </p>
+                )}
+            </Link>
         </ListeningSection>
     )
 }

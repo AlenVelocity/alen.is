@@ -48,7 +48,8 @@ export function Signature({ name, banName, className }: SignatureProps) {
         <div
             className={cn(
                 'signature-text text-6xl relative overflow-hidden',
-                'text-foreground/80 mt-4 pr-2',
+                // Ban signs in red: his sheet is the only place he puts his name
+                'text-foreground/80 ban:text-accent mt-4 pr-2',
                 className
             )}
             style={{

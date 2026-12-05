@@ -1,0 +1,117 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   TOYS (app/(adjectives)/_components/toy.tsx, CoolPoll, /lost)
+   The adjective pages: one claim each, set in the site's own column under
+   the nav. They are where his script is allowed further into the page than
+   the margin: a word he started in it and crossed out, and on /alien a
+   whole line of it above the heading.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* A word he began in his own script, caught, and crossed out. The English he
+   meant to write follows it in the text. Decorative: the glyphs are hidden
+   from screen readers and the sentence is whole without them. For Ban it is
+   drained like the rest of Alen's writing (--orig-lit is grey for him). */
+.toy-slip {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.1em;
+    margin: 0 0.34em 0 0.12em;
+    vertical-align: -0.1em;
+    color: var(--orig-lit);
+    white-space: nowrap;
+}
+
+.toy-slip svg,
+.toy-script svg {
+    flex: none;
+    overflow: visible;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.1;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.toy-slip svg {
+    width: 0.78em;
+    height: 0.78em;
+}
+
+/* The stroke through it, in the ink the English is written in */
+.toy-slip::after {
+    content: '';
+    position: absolute;
+    left: -0.14em;
+    right: -0.14em;
+    top: 50%;
+    height: 0.09em;
+    min-height: 1.5px;
+    background: hsl(var(--foreground));
+    transform: translateY(-50%) rotate(-2deg);
+}
+
+/* A line of his script at reading size or larger: the caption on /thinking,
+   the line over the heading on /alien. Sized by the font-size it is given. */
+.toy-script {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5em 0.72em;
+    color: var(--orig-lit);
+    pointer-events: none;
+    user-select: none;
+}
+
+/* A word: it never breaks inside */
+.toy-script > span {
+    display: flex;
+    gap: 0.22em;
+}
+
+.toy-script svg {
+    width: 1em;
+    height: 1em;
+}
+
+/* The proportion bar on /cool grows out from the left once, when the count
+   is shown. Reduced motion lands it at full width (globals.css). */
+@keyframes toyBarIn {
+    from {
+        transform: scaleX(0);
+    }
+}
+
+.toy-bar-fill {
+    transform-origin: 0 50%;
+    animation: toyBarIn 240ms var(--ease-out) both;
+}
+
+/* A dot thrown out by a click on /bi (see BiClient). One animation each,
+   transform and opacity only, and the element removes itself at the end. */
+@keyframes toyBurst {
+    to {
+        transform: translate(var(--dx), var(--dy));
+        opacity: 0;
+    }
+}
+
+.toy-burst {
+    position: fixed;
+    z-index: 5;
+    width: 6px;
+    height: 6px;
+    margin: -3px 0 0 -3px;
+    border-radius: 50%;
+    pointer-events: none;
+    animation: toyBurst 520ms var(--ease-out) forwards;
+}
+
+/* Round for Alen, like his cells on /lost. Square for Ban, like his. */
+html[data-persona='ban'] .toy-burst {
+    border-radius: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .toy-burst {
+        display: none;
+    }
+}

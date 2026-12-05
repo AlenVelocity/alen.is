@@ -17,8 +17,9 @@ const HOLD_EXTRA_MS = 4200
 /**
  * The answer to "alen is evil". Alen's is "no". Every few seconds it slips for
  * about a tenth of a second and Ban's answer shows through, in his type and
- * his red. Hovering or focusing the word holds the slip open, and following it
- * leads to /ban, which is the only way anyone finds that page.
+ * his red (.ban-slip: the one place red is seen while Alen is in). Hovering or
+ * focusing the word holds the slip open, and following it leads to /ban, which
+ * is the only way anyone finds that page.
  *
  * While Ban is in there is nothing to slip: the answer is his.
  */

@@ -4,6 +4,7 @@ import { PageTransition } from '@/components/ui/page-transition'
 import { constructMetadata } from '@/lib/metadata'
 import { EmptyState } from '@/components/ui/empty-state'
 import { PageHeader } from '@/components/ui/page-header'
+import { SectionHeading } from '@/components/ui/alien-script'
 import { Persona } from '@/components/persona'
 
 export const metadata: Metadata = constructMetadata({
@@ -43,39 +44,29 @@ const gratitudeSections: GratitudeSection[] = [
 ]
 
 function GratitudeRow({ item }: { item: Gratitude }) {
-    // The name over the reason on a phone, side by side with a leader from sm up
-    const content = (
-        <>
-            <span
-                className={`font-mono-ui text-sm font-medium transition-colors duration-150 ${item.link ? 'group-hover:text-accent' : ''}`}
-            >
-                {item.name}
-                {item.link && (
-                    <span className="mono-label text-muted-foreground/80 ml-2" aria-hidden="true">
-                        <ExternalMark />
-                    </span>
+    // Who on the left, why on the right, the way /working sets when beside what.
+    // On a phone the reason goes under the name.
+    return (
+        <li className="grid gap-x-8 gap-y-1 sm:grid-cols-[14rem_1fr] py-3.5 border-b border-border">
+            <span className="text-sm font-medium">
+                {item.link ? (
+                    <a
+                        href={item.link}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        // py-3 -my-3: a thumb-sized target that takes no more room than the name
+                        className="inline-flex items-center gap-1.5 py-3 -my-3 underline decoration-accent/40 decoration-1 underline-offset-4 hover:text-accent hover:decoration-accent active:text-accent transition-colors duration-150"
+                    >
+                        {item.name}
+                        <ExternalMark className="text-muted-foreground" />
+                        <span className="sr-only">(opens in a new tab)</span>
+                    </a>
+                ) : (
+                    item.name
                 )}
             </span>
-            {item.note && (
-                <>
-                    <span className="flex-1 border-b border-dotted border-muted-foreground/10 translate-y-[-4px] hidden md:block" />
-                    <span className="mono-label text-muted-foreground/80 sm:text-right sm:ml-auto md:ml-0 sm:shrink-0 sm:max-w-[280px]">
-                        {item.note}
-                    </span>
-                </>
-            )}
-        </>
-    )
-
-    const className =
-        'group flex flex-col sm:flex-row sm:items-baseline gap-x-3 gap-y-0.5 py-3 border-b border-dashed border-border/40'
-
-    return item.link ? (
-        <a href={item.link} target="_blank" rel="noopener noreferrer" className={className}>
-            {content}
-        </a>
-    ) : (
-        <div className={className}>{content}</div>
+            {item.note && <span className="text-sm text-muted-foreground leading-relaxed">{item.note}</span>}
+        </li>
     )
 }
 
@@ -84,7 +75,7 @@ export default function Thankful() {
 
     return (
         <PageTransition>
-            <div className="container max-w-3xl py-10 md:py-14 px-4">
+            <div className="container orig-col max-w-3xl py-10 md:py-14 px-4">
                 {/* Header */}
                 <PageHeader eyebrow="keeping track" title="Thankful" banTitle="Debts">
                     <p className="text-sm text-muted-foreground">
@@ -97,25 +88,24 @@ export default function Thankful() {
 
                 {/* Sections */}
                 {sectionsWithItems.length > 0 ? (
-                    <div className="space-y-12">
+                    <div className="space-y-14">
                         {sectionsWithItems.map((section) => (
                             <section key={section.title}>
-                                <div className="section-label mb-3">
-                                    <Persona
-                                        alen={section.title.toLowerCase()}
-                                        ban={(section.ban ?? section.title).toLowerCase()}
-                                    />
-                                </div>
-                                <div>
+                                <SectionHeading
+                                    alen={section.title.toLowerCase()}
+                                    ban={(section.ban ?? section.title).toLowerCase()}
+                                    className="mb-4"
+                                />
+                                <ul className="border-t border-border">
                                     {section.items.map((item) => (
                                         <GratitudeRow key={item.name} item={item} />
                                     ))}
-                                </div>
+                                </ul>
                             </section>
                         ))}
                     </div>
                 ) : (
-                    <EmptyState>
+                    <EmptyState original="still counting">
                         <Persona alen="still counting" ban="Nothing owed. I checked." />
                     </EmptyState>
                 )}

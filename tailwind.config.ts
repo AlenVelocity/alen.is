@@ -22,7 +22,7 @@ const config = {
             // monospace; it is used in too many places to be worth renaming.)
             fontFamily: {
                 sans: ['var(--font-display)'],
-                mono: ['var(--font-jetbrains-mono)', 'monospace'],
+                mono: ['var(--font-data)'],
                 serif: ['var(--font-display)'],
                 'mono-ui': ['var(--font-ui)'],
                 // Things that are measured or typed: dates, counts, keys, paths.

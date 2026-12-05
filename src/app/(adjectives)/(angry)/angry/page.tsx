@@ -1,9 +1,9 @@
 import { Metadata } from 'next'
 import Image from 'next/image'
-import { CenteredPage } from '@/components/ui/centered-page'
 
 import { constructMetadata } from '@/lib/metadata'
-import { Persona } from '@/components/persona'
+import { Persona, OnlyBan } from '@/components/persona'
+import { ToyPage, ToyTitle } from '../../_components/toy'
 
 export const metadata: Metadata = constructMetadata({
     title: 'angry',
@@ -19,20 +19,31 @@ export const metadata: Metadata = constructMetadata({
  */
 export default function Angry() {
     return (
-        <CenteredPage className="gap-6">
+        <ToyPage>
             <Image
                 src="/pusheen/pusheen-not-talking.gif"
                 alt="pusheen on a pillow with its back turned"
                 width={200}
                 height={200}
-                className="rounded ban:rounded-none"
+                className="mb-6 rounded-sm"
             />
-            <p className="text-lg text-muted-foreground text-center max-w-sm">
-                <Persona
-                    alen="Don't talk to me ( ｡ •`ᴖ´• ｡)"
-                    ban="That's him sulking. I keep a list. He's on it twice."
-                />
-            </p>
-        </CenteredPage>
+            {/* The face is not in the display type: Unbounded has none of its letters */}
+            <ToyTitle
+                original="dont talk to me"
+                size="text-[2.2rem] sm:text-5xl md:text-[4rem] ban:text-6xl ban:sm:text-7xl ban:md:text-[6.5rem]"
+                small={
+                    <Persona
+                        alen={<span className="text-xl sm:text-2xl whitespace-nowrap">( ｡ •`ᴖ´• ｡)</span>}
+                        ban={null}
+                    />
+                }
+                className="mb-0"
+            >
+                <Persona alen="Don't talk to me" ban="That's him sulking." />
+            </ToyTitle>
+            <OnlyBan as="div">
+                <p className="mt-4 text-xl text-foreground/85">I keep a list. He&apos;s on it twice.</p>
+            </OnlyBan>
+        </ToyPage>
     )
 }

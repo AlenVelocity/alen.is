@@ -1,17 +1,24 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
+import { PERSONA_EVENT } from '@/lib/persona'
 
 /**
- * Where the visitor ends up after the abduction: low orbit. A full-screen GLSL
- * view — parallax starfield, drifting nebula, the odd meteor, and a planet limb
- * along the bottom edge with an atmospheric rim light.
+ * Where the visitor ends up after the abduction: low orbit. The one full-bleed
+ * picture on the site, and it is drawn the way the ship is drawn: flat and
+ * matte. The page colour for space, hard dots for stars drifting past at three
+ * depths, and the planet along the bottom edge as a flat disc with flat land
+ * on it and one ruled line for its edge, turning slowly. No nebula, no glow,
+ * no grain, and every colour comes from the palette in use, so it is the same
+ * drawing by day, by night, and (drained to grey) for Ban.
  *
- * Raw WebGL on purpose. This is one page's set piece and doesn't justify
- * pulling a 3D library into the bundle.
+ * Raw WebGL on purpose: one triangle and a short fragment shader. The land is
+ * the only part a canvas could not do as cheaply, and it does not justify a 3D
+ * library. Nothing is drawn while it is not showing.
  *
- * `visible` cross-fades the whole thing via a uniform rather than CSS opacity,
- * so the starfield keeps drifting while it arrives and leaves.
+ * `visible` fades the whole thing through a uniform rather than CSS opacity,
+ * so the stars keep drifting while it arrives and leaves. Under reduced motion
+ * it is a still: no drift, no turning, and it is simply there or not.
  */
 
 const VERT = `
@@ -25,10 +32,16 @@ const FRAG = `
 precision highp float;
 
 uniform vec2  uRes;
+/** Device pixels per CSS pixel, so a line is the same weight on every screen */
+uniform float uDpr;
 uniform float uTime;
 /** 0 = fully transparent, 1 = full orbit view */
 uniform float uFade;
-uniform vec3  uAccent;
+uniform vec3  uBg;
+uniform vec3  uStar;
+uniform vec3  uSea;
+uniform vec3  uLand;
+uniform vec3  uLine;
 
 float hash(vec2 p) {
     return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
@@ -48,7 +61,7 @@ float noise(vec2 p) {
 float fbm(vec2 p) {
     float v = 0.0;
     float a = 0.5;
-    for (int i = 0; i < 5; i++) {
+    for (int i = 0; i < 4; i++) {
         v += a * noise(p);
         p *= 2.02;
         a *= 0.5;
@@ -56,95 +69,59 @@ float fbm(vec2 p) {
     return v;
 }
 
-/** Parallax star layers — nearer layers are bigger, brighter and drift faster */
-float starfield(vec2 p, float time) {
+/** Three depths of stars. Nearer ones are bigger, brighter and pass faster. Hard dots. */
+float starfield(vec2 p, float time, float px, float aa) {
     float acc = 0.0;
     for (int i = 0; i < 3; i++) {
         float fi = float(i);
-        float scale = 8.0 + fi * 11.0;
-        vec2 gv = p * scale + vec2(time * (0.012 + fi * 0.010) * scale, fi * 23.4);
+        float scale = 7.0 + fi * 9.0;
+        vec2 gv = p * scale + vec2(time * (0.016 - fi * 0.004) * scale, fi * 23.4);
         vec2 id = floor(gv);
         vec2 f = fract(gv) - 0.5;
         float h = hash(id + fi * 41.0);
         // Only a sparse fraction of cells hold a star
-        float present = step(0.90, h);
-        vec2 off = (vec2(hash(id + 3.1), hash(id + 8.7)) - 0.5) * 0.55;
-        float d = length(f - off);
-        float twinkle = 0.65 + 0.35 * sin(time * 1.4 + h * 60.0);
-        acc += present * twinkle * smoothstep(0.055 - fi * 0.012, 0.0, d) * (1.0 - fi * 0.22);
+        float present = step(0.88, h);
+        vec2 off = (vec2(hash(id + 3.1), hash(id + 8.7)) - 0.5) * 0.6;
+        float d = length(f - off) / scale;
+        float r = px * (1.6 - fi * 0.4);
+        acc = max(acc, present * (1.0 - fi * 0.3) * smoothstep(r + aa, r - aa, d));
     }
     return acc;
-}
-
-/** A meteor streaking across on its own slow cycle */
-float meteor(vec2 p, float time, float seed) {
-    float cycle = 9.0;
-    float phase = time * 0.55 + seed * 4.7;
-    float local = mod(phase, cycle);
-    float idx = floor(phase / cycle);
-    float prog = clamp(local / 1.1, 0.0, 1.0);
-    float alive = step(local, 1.1);
-
-    vec2 start = vec2(0.55 + hash(vec2(idx, seed)) * 0.5, 0.30 + hash(vec2(idx + 7.0, seed)) * 0.28);
-    vec2 dir = normalize(vec2(-0.88, -0.48));
-    vec2 head = start + dir * prog * 1.7;
-    vec2 tail = head - dir * 0.18;
-
-    vec2 pa = p - tail;
-    vec2 ba = head - tail;
-    float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-5), 0.0, 1.0);
-    float d = length(pa - ba * h);
-
-    // Fades in and out over its flight so it never pops
-    float envelope = sin(prog * 3.14159);
-    return smoothstep(0.010, 0.0, d) * h * alive * envelope;
 }
 
 void main() {
     vec2 uv = gl_FragCoord.xy / uRes;
     float aspect = uRes.x / uRes.y;
     vec2 p = vec2((uv.x - 0.5) * aspect, uv.y - 0.5);
+    // One CSS pixel and one device pixel, in the same units as p
+    float px = uDpr / uRes.y;
+    float aa = 1.0 / uRes.y;
 
-    // Deep space base — near black, faintly blue
-    vec3 col = vec3(0.004, 0.010, 0.014);
+    vec3 col = mix(uBg, uStar, starfield(p, uTime, px, aa));
 
-    /* ── Nebula ──────────────────────────────────────────────────────── */
-    vec2 nq = p * 1.5 + vec2(uTime * 0.008, uTime * 0.003);
-    float n1 = fbm(nq * 2.0);
-    float n2 = fbm(nq * 3.6 + 4.7);
-    // Accent green bleeding into a cold violet, so it reads cosmic not swampy
-    vec3 neb = mix(uAccent * 0.5, vec3(0.28, 0.12, 0.55), n2);
-    col += neb * pow(n1, 3.0) * 1.1;
-
-    /* ── Stars + meteors ─────────────────────────────────────────────── */
-    float stars = starfield(p, uTime);
-    col += vec3(0.85, 0.95, 1.0) * stars;
-    float streaks = meteor(p, uTime, 0.0) + meteor(p, uTime, 2.3);
-    col += mix(vec3(1.0), uAccent, 0.35) * streaks * 1.3;
-
-    /* ── Planet limb along the bottom ────────────────────────────────── */
-    vec2 centre = vec2(0.05, -1.42);
-    float radius = 1.18;
+    /* ── The planet, along the bottom ────────────────────────────────── */
+    vec2 centre = vec2(0.0, -1.5);
+    float radius = 1.22;
     float d = length(p - centre);
-    float disc = smoothstep(radius, radius - 0.006, d);
 
-    // Surface: banded cloud/landmass noise, lit from the upper left
-    vec2 sp = (p - centre) / radius;
-    float surf = fbm(sp * 3.2 + vec2(uTime * 0.012, 0.0));
-    vec3 land = mix(vec3(0.03, 0.11, 0.17), uAccent * 0.60, smoothstep(0.40, 0.68, surf));
-    float lambert = clamp(dot(normalize(vec3(sp, 0.75)), normalize(vec3(-0.45, 0.7, 0.55))), 0.0, 1.0);
-    vec3 planet = land * (0.10 + 0.95 * lambert);
+    if (d < radius + px * 2.0) {
+        // Land: noise cut off hard, so it is two flat colours and an edge.
+        // It turns about the middle of the disc, which slides it along the
+        // horizon, and it is squeezed toward the edge the way a globe is.
+        vec2 sp = (p - centre) / radius;
+        float a = uTime * 0.012;
+        vec2 q = vec2(sp.x * cos(a) - sp.y * sin(a), sp.x * sin(a) + sp.y * cos(a));
+        float z = sqrt(max(1.0 - dot(sp, sp), 0.0));
+        float surf = fbm(q / (0.42 + z) * 3.1 + 11.0);
+        vec3 planet = mix(uSea, uLand, smoothstep(0.515, 0.525, surf));
 
-    col = mix(col, planet, disc);
+        float disc = smoothstep(radius + aa, radius - aa, d);
+        col = mix(col, planet, disc);
 
-    // Atmosphere: a thin rim outside the disc, brightest where the sun grazes it
-    float rim = smoothstep(radius + 0.085, radius, d) * (1.0 - disc);
-    float sunSide = clamp(dot(normalize(p - centre), normalize(vec2(-0.45, 0.7))), 0.0, 1.0);
-    col += mix(uAccent, vec3(0.4, 0.7, 1.0), 0.5) * rim * (0.25 + 0.9 * sunSide);
-
-    /* ── Grain + vignette ────────────────────────────────────────────── */
-    col += (hash(gl_FragCoord.xy + fract(uTime) * 71.3) - 0.5) * 0.022;
-    col *= smoothstep(1.45, 0.30, length(vec2(p.x, p.y) * 1.25));
+        // Its edge: one ruled line, a pixel and a half wide
+        float line = smoothstep(px * 0.75 + aa, px * 0.75 - aa * 0.5, abs(d - radius));
+        col = mix(col, uLine, line);
+    }
 
     gl_FragColor = vec4(col, uFade);
 }
@@ -163,8 +140,49 @@ function compile(gl: WebGLRenderingContext, type: number, src: string) {
     return shader
 }
 
-/** Site accent (152 100% 48%) as rgb for the shader */
-const ACCENT_RGB = [0.0, 0.96, 0.51]
+type Rgb = [number, number, number]
+
+/** A token's bare "h s% l%" triple as 0..1 rgb */
+function tokenRgb(style: CSSStyleDeclaration, name: string): Rgb {
+    const [h, s, l] = style
+        .getPropertyValue(name)
+        .trim()
+        .split(/\s+/)
+        .map((part) => parseFloat(part))
+    const sat = (s || 0) / 100
+    const light = (l || 0) / 100
+    const chroma = sat * Math.min(light, 1 - light)
+    const channel = (n: number) => {
+        const k = (n + (h || 0) / 30) % 12
+        return light - chroma * Math.max(-1, Math.min(k - 3, 9 - k, 1))
+    }
+    return [channel(0), channel(8), channel(4)]
+}
+
+const mix = (a: Rgb, b: Rgb, t: number): Rgb => [
+    a[0] + (b[0] - a[0]) * t,
+    a[1] + (b[1] - a[1]) * t,
+    a[2] + (b[2] - a[2]) * t
+]
+
+/**
+ * The drawing's five colours, from whichever palette is in use. Alen's planet
+ * is his green. Ban's has no colour in it: it is Alen's planet, drained.
+ */
+function readColours() {
+    const root = document.documentElement
+    const style = getComputedStyle(root)
+    const bg = tokenRgb(style, '--background')
+    const fg = tokenRgb(style, '--foreground')
+    const ink = root.dataset.persona === 'ban' ? fg : tokenRgb(style, '--accent')
+    return {
+        bg,
+        star: mix(bg, fg, 0.62),
+        sea: mix(bg, ink, 0.1),
+        land: mix(bg, ink, 0.3),
+        line: ink
+    }
+}
 
 export function SpaceShader({ visible }: { visible: boolean }) {
     const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -206,17 +224,35 @@ export function SpaceShader({ visible }: { visible: boolean }) {
         gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0)
 
         const uRes = gl.getUniformLocation(program, 'uRes')
+        const uDpr = gl.getUniformLocation(program, 'uDpr')
         const uTime = gl.getUniformLocation(program, 'uTime')
         const uFade = gl.getUniformLocation(program, 'uFade')
-        const uAccent = gl.getUniformLocation(program, 'uAccent')
+        const uniforms = {
+            bg: gl.getUniformLocation(program, 'uBg'),
+            star: gl.getUniformLocation(program, 'uStar'),
+            sea: gl.getUniformLocation(program, 'uSea'),
+            land: gl.getUniformLocation(program, 'uLand'),
+            line: gl.getUniformLocation(program, 'uLine')
+        }
 
-        gl.uniform3f(uAccent, ACCENT_RGB[0], ACCENT_RGB[1], ACCENT_RGB[2])
+        // The colours follow the theme (the `dark` class on <html>) and the person
+        const paint = () => {
+            const colours = readColours()
+            for (const key of Object.keys(uniforms) as (keyof typeof uniforms)[]) {
+                gl.uniform3f(uniforms[key], ...colours[key])
+            }
+        }
+        paint()
+        const observer = new MutationObserver(paint)
+        observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
+        window.addEventListener(PERSONA_EVENT, paint)
+
         gl.enable(gl.BLEND)
         gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
         gl.clearColor(0, 0, 0, 0)
 
-        // Decorative full-screen pass — not worth 3x pixels on a phone
-        const dpr = Math.min(window.devicePixelRatio || 1, 1.5)
+        // Hard edges want real pixels, but not three times as many on a phone
+        const dpr = Math.min(window.devicePixelRatio || 1, 2)
         const resize = () => {
             const w = Math.floor(canvas.clientWidth * dpr)
             const h = Math.floor(canvas.clientHeight * dpr)
@@ -226,6 +262,7 @@ export function SpaceShader({ visible }: { visible: boolean }) {
                 gl.viewport(0, 0, w, h)
             }
             gl.uniform2f(uRes, canvas.width, canvas.height)
+            gl.uniform1f(uDpr, dpr)
         }
         resize()
         window.addEventListener('resize', resize)
@@ -241,13 +278,20 @@ export function SpaceShader({ visible }: { visible: boolean }) {
             const dt = Math.min((now - last) / 1000, 0.1)
             last = now
 
-            // Arrive quickly — orbit has to be there as the page is beamed back
-            // down — but leave more gently.
+            // Arrive quickly (orbit has to be there as the page is beamed back
+            // down) but leave more gently. Reduced motion: there, or not.
             const target = visibleRef.current ? 1 : 0
-            fade += (target - fade) * (1 - Math.exp(-dt * (target > fade ? 6.5 : 2.2)))
+            if (reduced) fade = target
+            else fade += (target - fade) * (1 - Math.exp(-dt * (target > fade ? 6.5 : 2.2)))
 
-            // Nothing to draw and nothing fading — skip the GPU work entirely
-            if (fade < 0.002 && target === 0) return
+            // Nothing to draw and nothing fading: clear once and skip the GPU work
+            if (fade < 0.002 && target === 0) {
+                if (fade !== 0) {
+                    fade = 0
+                    gl.clear(gl.COLOR_BUFFER_BIT)
+                }
+                return
+            }
             if (document.hidden) return
 
             resize()
@@ -260,6 +304,8 @@ export function SpaceShader({ visible }: { visible: boolean }) {
 
         return () => {
             cancelAnimationFrame(raf)
+            observer.disconnect()
+            window.removeEventListener(PERSONA_EVENT, paint)
             window.removeEventListener('resize', resize)
             gl.deleteProgram(program)
             gl.deleteShader(vs)

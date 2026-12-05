@@ -1,0 +1,45 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   WRITING (app/(utils)/writing, components/ui/mdx-components.tsx, beam-up.tsx)
+   Only what Tailwind classes cannot say.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* Code is set in a real monospace for both of them. Ban's data face is his
+   text face, and code set in a text face is not code. A little wider than the
+   site's data labels, because code is read and not glanced at. */
+.writing-code {
+    font-family: var(--font-martian-mono), ui-monospace, 'SF Mono', Menlo, monospace;
+    font-stretch: 80%;
+    font-variant-ligatures: none;
+    letter-spacing: 0;
+}
+
+/* The scroll of a wide code block or table stays inside it, with a thin bar */
+.writing-scroll {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--border)) transparent;
+}
+
+/* The answer to a tap on the beam button: the icon lifts and comes back. Once
+   per tap, and reduced motion collapses it (see globals.css). */
+@keyframes writingBeamHop {
+    40% {
+        transform: translateY(-5px);
+    }
+}
+
+.writing-beam-hop {
+    animation: writingBeamHop 220ms var(--ease-out);
+}
+
+/* Ban's stamp comes down instead of going up */
+html[data-persona='ban'] .writing-beam-hop {
+    animation-name: writingBeamPress;
+}
+
+@keyframes writingBeamPress {
+    40% {
+        transform: translateY(2px) scale(0.92);
+    }
+}

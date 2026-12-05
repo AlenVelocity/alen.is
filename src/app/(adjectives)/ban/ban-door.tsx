@@ -4,10 +4,7 @@ import Link from 'next/link'
 import { Persona } from '@/components/persona'
 import { switchPersona, type Persona as Who } from '@/lib/persona'
 import { posthog } from '@/components/posthog-provider'
-
-// Pressing it shrinks it a touch (the `scale` property, as on the other adjective pages)
-const BUTTON =
-    'mono-label inline-flex items-center px-4 py-2.5 border border-border/60 rounded-sm text-muted-foreground hover:text-accent hover:border-accent/50 transition-[color,background-color,border-color,scale] duration-150 active:[scale:0.97]'
+import { DOOR_BUTTON, DOOR_BUTTON_BAN } from './door-button'
 
 /** The one control on /ban: lets Ban out, and once he is out, puts him back. */
 export function BanDoor() {
@@ -20,18 +17,19 @@ export function BanDoor() {
         <Persona
             as="div"
             alen={
-                <button onClick={() => letIn('ban')} className={BUTTON}>
+                <button type="button" onClick={() => letIn('ban')} className={DOOR_BUTTON}>
                     let him out
                 </button>
             }
             ban={
-                <div className="flex flex-col items-center gap-4">
-                    <Link href="/" className={BUTTON}>
+                <div className="flex flex-col items-center gap-1">
+                    <Link href="/" className={DOOR_BUTTON_BAN}>
                         Look around
                     </Link>
                     <button
+                        type="button"
                         onClick={() => letIn('alen')}
-                        className="mono-label text-muted-foreground/80 hover:text-accent transition-colors duration-200"
+                        className="inline-flex items-center min-h-11 px-3 text-sm text-muted-foreground underline decoration-1 underline-offset-4 hover:text-accent transition-colors duration-150"
                     >
                         Put him back
                     </button>

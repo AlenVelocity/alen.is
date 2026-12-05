@@ -1,11 +1,9 @@
 import { Metadata } from 'next'
-import Link from 'next/link'
-import { format } from 'date-fns'
 import { Persona } from '@/components/persona'
 import { PageTransition } from '@/components/ui/page-transition'
 import { PageHeader } from '@/components/ui/page-header'
-import { EmptyState } from '@/components/ui/empty-state'
 import { getAllPosts } from '@/lib/blog'
+import { PostIndex } from './_components/post-index'
 
 export const metadata: Metadata = {
     title: 'Writing',
@@ -23,7 +21,7 @@ export default function Writing() {
 
     return (
         <PageTransition>
-            <div className="container max-w-3xl py-10 md:py-14 px-4">
+            <div className="container orig-col max-w-3xl py-10 md:py-14 px-4">
                 <PageHeader
                     eyebrow={`${posts.length} ${posts.length === 1 ? 'post' : 'posts'} so far`}
                     title="Writing"
@@ -37,51 +35,7 @@ export default function Writing() {
                     </p>
                 </PageHeader>
 
-                {/* Ledger: when on the left, what on the right */}
-                {posts.length > 0 ? (
-                    <div className="border-t border-dashed border-border/40">
-                        {posts.map((post, i) => (
-                            <Link
-                                key={post.slug}
-                                href={`/writing/about/${post.slug}`}
-                                className="group grid gap-x-8 gap-y-2 md:grid-cols-[10rem_1fr] py-6 border-b border-dashed border-border/40"
-                            >
-                                <div className="mono-label tabular-nums md:pt-1 flex md:flex-col gap-x-3 gap-y-0.5 flex-wrap">
-                                    <span className="text-muted-foreground/60">{String(i + 1).padStart(3, '0')}</span>
-                                    <span className="text-muted-foreground/60">
-                                        {format(new Date(post.date), 'MMM d, yyyy')}
-                                    </span>
-                                    <span className="text-muted-foreground/80">
-                                        <Persona
-                                            alen={`${post.readingMinutes} min read`}
-                                            ban={`${post.readingMinutes} min of your time`}
-                                        />
-                                    </span>
-                                </div>
-                                <div className="min-w-0">
-                                    <h2 className="text-display text-lg mb-1 group-hover:text-accent transition-colors duration-200">
-                                        {post.title}
-                                    </h2>
-                                    <p className="text-sm text-muted-foreground leading-relaxed line-clamp-2">
-                                        {post.description}
-                                    </p>
-                                    {post.tags.length > 0 && (
-                                        <p className="mono-label text-muted-foreground/80 mt-2">
-                                            {post.tags.join(' · ')}
-                                        </p>
-                                    )}
-                                </div>
-                            </Link>
-                        ))}
-                    </div>
-                ) : (
-                    <EmptyState>
-                        <Persona
-                            alen="nothing written yet. the next thing i have to figure out goes here."
-                            ban="No statements. I said nothing and I'm sticking to it."
-                        />
-                    </EmptyState>
-                )}
+                <PostIndex posts={posts} />
             </div>
         </PageTransition>
     )

@@ -1,18 +1,17 @@
+import { cache, Suspense } from 'react'
 import { Metadata } from 'next'
-import { PageTransition } from '@/components/ui/page-transition'
-import { api } from '@/trpc/server'
-import { GiGamepad } from 'react-icons/gi'
-import { FaXbox } from 'react-icons/fa'
 import Image from 'next/image'
 import Link from 'next/link'
+import { PageTransition } from '@/components/ui/page-transition'
+import { api } from '@/trpc/server'
 import { slugify, fetchXboxGames, fetchGameDetails, formatHours } from '@/lib/steam'
-import { CollapsibleSection } from '@/components/ui/collapsible-section'
-import { GamePortrait } from './_components/game-portrait'
-
 import { constructMetadata } from '@/lib/metadata'
 import { EmptyState } from '@/components/ui/empty-state'
 import { PageHeader } from '@/components/ui/page-header'
+import { Original, SectionHeading } from '@/components/ui/alien-script'
 import { Persona } from '@/components/persona'
+import { GameCover } from './_components/game-cover'
+import { CoverTile } from './_components/cover-tile'
 
 export const metadata: Metadata = constructMetadata({
     title: 'Playing',
@@ -25,23 +24,25 @@ const steamHeader = (appid: number) => `https://cdn.cloudflare.steamstatic.com/s
 const steamPortrait = (appid: number) =>
     `https://cdn.cloudflare.steamstatic.com/steam/apps/${appid}/library_600x900.jpg`
 
-/** A library capsule. Its one answer to the pointer is the ring (plus the scan, which is Alen's only). */
-const tileClassName =
-    'relative aspect-[2/3] rounded ban:rounded-none overflow-hidden ring-1 ring-border/50 bg-muted/30 transition-shadow duration-200 group-hover:ring-accent/60 scanline-hover'
+/** A Steam game's pictures, best first: the upright capsule, then the store header */
+const steamCovers = (appid: number, header = steamHeader(appid)) => [
+    { src: steamPortrait(appid) },
+    { src: header, wide: true }
+]
+
+/** The wall: three covers across on a phone, six from a tablet up */
+const wallClassName = 'grid grid-cols-3 gap-x-2.5 gap-y-4 sm:grid-cols-6 sm:gap-x-3'
+const wallSizes = '(min-width: 768px) 116px, (min-width: 640px) 16vw, 33vw'
+
+/** The pile: smaller and closer together, because nothing in it has been opened */
+const pileClassName = 'grid grid-cols-4 gap-2 sm:grid-cols-8'
+const pileSizes = '(min-width: 768px) 88px, (min-width: 640px) 12vw, 25vw'
 
 /**
- * How bad the unplayed share of the library is. Alen reads it as a status,
- * Ban as a charge he pleads to. The bar takes the same tone as the label.
+ * Everything the page asks Steam and Xbox for, once. The header's count and
+ * the shelf under it both wait on this, so `cache` keeps it to one round.
  */
-function backlogStatus(ratio: number) {
-    if (ratio < 0.15) return { alen: 'under control', ban: 'not a crime', tone: 'text-accent', bar: 'bg-accent' }
-    if (ratio < 0.35) return { alen: 'fine', ban: 'not guilty', tone: 'text-accent', bar: 'bg-accent' }
-    if (ratio < 0.55) return { alen: 'getting bad', ban: 'no comment', tone: 'text-yellow-500', bar: 'bg-yellow-500' }
-    if (ratio < 0.75) return { alen: 'bad', ban: 'they were on sale', tone: 'text-orange-500', bar: 'bg-orange-500' }
-    return { alen: 'beyond saving', ban: 'guilty, and happy about it', tone: 'text-destructive', bar: 'bg-destructive' }
-}
-
-export default async function Playing() {
+const loadShelf = cache(async () => {
     const showReviews = process.env.SHOW_REVIEWS === 'true'
     const [recentData, ownedData, xboxGames, reviewsData] = await Promise.all([
         api.gaming.getRecentlyPlayed(),
@@ -52,16 +53,30 @@ export default async function Playing() {
 
     const recentGames = recentData.steam
     const ownedGames = ownedData.steam
-    const hasData = recentGames || ownedGames || xboxGames.length > 0
 
     // The store API knows the real (hashed) header path for newer apps. Only the
-    // handful of recently played games get this lookup; the archive falls back
-    // to a name tile client-side instead of making 60+ store requests.
+    // handful of recently played games get this lookup; the wall falls back to
+    // a name tile client-side instead of making 60+ store requests.
     const recentCovers = recentGames
         ? await Promise.all(
               recentGames.map((g) => fetchGameDetails(g.appid).then((d) => d?.headerImage ?? steamHeader(g.appid)))
           )
         : []
+
+    return { recentGames, ownedGames, xboxGames, recentCovers, reviews: showReviews ? reviewsData : [] }
+})
+
+/** "Mar 3, 2025", or nothing when the platform sent a date that is not one */
+function formatDay(iso?: string): string | null {
+    if (!iso) return null
+    const date = new Date(iso)
+    if (Number.isNaN(date.getTime())) return null
+    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+}
+
+/** The line under the title: how much there is. It reads "asking" until the platforms answer. */
+async function LibraryCount() {
+    const { ownedGames, xboxGames } = await loadShelf()
 
     // Total Steam playtime, and the same number in days
     const totalHours = ownedGames
@@ -78,8 +93,53 @@ export default async function Playing() {
         .filter((part): part is string => part !== null)
         .join(', ')
 
-    // Get recently played appids to exclude from Steam library list
+    if (!libraryCounts) return null
+
+    return (
+        <>
+            {libraryCounts}.
+            {totalHours > 0 && (
+                <Persona
+                    alen={` ${hours} hours, which is ${totalDays} days.`}
+                    ban={` ${hours} hours. That's ${totalDays} days and I'd do it again.`}
+                />
+            )}
+        </>
+    )
+}
+
+/** The shelf itself: what he is on now, then the walls */
+async function Shelf() {
+    const { recentGames, ownedGames, xboxGames, recentCovers, reviews } = await loadShelf()
+    const hasData = recentGames || ownedGames || xboxGames.length > 0
+
+    // Neither platform answered
+    if (!hasData) {
+        return (
+            <EmptyState>
+                <Persona
+                    alen="steam and xbox aren't answering right now"
+                    ban="Steam and Xbox have gone quiet. The conquests stand."
+                />
+            </EmptyState>
+        )
+    }
+
+    // What he has had open in the past two weeks. The most played of them leads the page
+    const lead = recentGames?.[0]
+    const alsoLately = recentGames?.slice(1) ?? []
     const recentAppIds = new Set(recentGames?.map((g) => g.appid) || [])
+
+    // Steam, with hours on it, most hours first. The ones above are left out
+    const played = ownedGames
+        ? ownedGames.games.filter((game) => game.playtime_forever > 0 && !recentAppIds.has(game.appid))
+        : []
+
+    // Bought and never opened
+    const backlog = ownedGames ? ownedGames.games.filter((g) => g.playtime_forever === 0) : []
+    const backlogPct =
+        ownedGames && ownedGames.total_games > 0 ? Math.round((backlog.length / ownedGames.total_games) * 100) : 0
+    const backlogGames = backlog.length === 1 ? 'game' : 'games'
 
     // Xbox entries, minus anything also owned on Steam, most recently played first
     const steamSlugs = new Set(ownedGames?.games.map((g) => slugify(g.name)) || [])
@@ -88,234 +148,262 @@ export default async function Playing() {
         .filter((g) => !steamSlugs.has(slugify(g.name)))
         .sort((a, b) => playedAt(b.lastPlayed) - playedAt(a.lastPlayed))
 
-    // Steam library, ranked by hours
-    const libraryGames = ownedGames
-        ? ownedGames.games.filter((game) => game.playtime_forever > 0 && !recentAppIds.has(game.appid))
-        : []
-
-    // Backlog meter
-    const unplayed = ownedGames ? ownedGames.games.filter((g) => g.playtime_forever === 0).length : 0
-    const backlogRatio = ownedGames && ownedGames.total_games > 0 ? unplayed / ownedGames.total_games : 0
-    const backlog = backlogStatus(backlogRatio)
-    const backlogPct = Math.round(backlogRatio * 100)
-    const unplayedGames = unplayed === 1 ? 'game' : 'games'
+    const steamAnswered = Boolean(recentGames || ownedGames)
 
     return (
-        <PageTransition>
-            <div className="container max-w-3xl py-10 md:py-14">
-                <PageHeader eyebrow="human simulation logs" title="Playing" banTitle="Wins">
-                    {libraryCounts && (
-                        <p className="font-mono-ui text-xs text-muted-foreground tabular-nums">
-                            {libraryCounts}.
-                            {totalHours > 0 && (
-                                <Persona
-                                    alen={` ${hours} hours, which is ${totalDays} days.`}
-                                    ban={` ${hours} hours. That's ${totalDays} days and I'd do it again.`}
+        <>
+            {!steamAnswered && (
+                <p className="mb-12 text-sm text-muted-foreground">
+                    <Persona
+                        alen="Steam isn't answering right now, so this is only the Xbox half."
+                        ban="Steam has gone quiet. This is the Xbox half."
+                    />
+                </p>
+            )}
+
+            {/* ── What he is playing now ─────────────────────── */}
+            {lead && (
+                <section className="mb-16" aria-label="Playing now">
+                    <div className="has-orig grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-x-4 gap-y-6 sm:grid-cols-[15rem_minmax(0,1fr)] sm:gap-x-8">
+                        <Original
+                            text={`${lead.name} ${formatHours(lead.playtime_2weeks_hours)} in the past two weeks`}
+                        />
+                        {/* The name beside it is the link a keyboard meets; the cover is the bigger target for a pointer */}
+                        <Link
+                            href={`/playing/${slugify(lead.name)}`}
+                            tabIndex={-1}
+                            aria-hidden="true"
+                            className="group block self-start transition-[scale] duration-150 active:[scale:0.99] sm:row-span-2"
+                        >
+                            <div className="relative aspect-[2/3] overflow-hidden rounded-sm border border-border bg-card transition-colors duration-150 group-hover:border-accent">
+                                <GameCover
+                                    sources={steamCovers(lead.appid, recentCovers[0])}
+                                    name={lead.name}
+                                    sizes="(min-width: 640px) 240px, 40vw"
+                                    reveal
+                                    priority
                                 />
-                            )}
-                        </p>
-                    )}
+                            </div>
+                        </Link>
+
+                        <div className="min-w-0 self-start">
+                            <p className="mb-2 text-sm text-muted-foreground">
+                                <Persona alen="playing now, on steam" ban="On now, on Steam" />
+                            </p>
+                            <h2 className="text-display break-words text-xl sm:text-[1.75rem] md:text-3xl ban:text-3xl ban:sm:text-4xl ban:md:text-5xl">
+                                <Link
+                                    href={`/playing/${slugify(lead.name)}`}
+                                    className="underline decoration-transparent decoration-1 underline-offset-4 transition-colors duration-150 hover:text-accent hover:decoration-accent active:text-accent"
+                                >
+                                    {lead.name}
+                                </Link>
+                            </h2>
+                            <p className="font-data mt-4 text-[0.72rem] leading-relaxed tabular-nums text-muted-foreground sm:text-[0.8rem]">
+                                {lead.playtime_2weeks_hours > 0 && (
+                                    <span className="block text-signal">
+                                        {formatHours(lead.playtime_2weeks_hours)} in the past two weeks
+                                    </span>
+                                )}
+                                {lead.playtime_forever_hours > 0 && (
+                                    <span className="block">{formatHours(lead.playtime_forever_hours)} in total</span>
+                                )}
+                            </p>
+                        </div>
+
+                        {alsoLately.length > 0 && (
+                            <div className="col-span-2 min-w-0 self-end border-t border-border pt-4 sm:col-span-1 sm:col-start-2">
+                                <h3 className="mb-1 text-sm text-muted-foreground">
+                                    <Persona alen="also in the past two weeks" ban="Also in the past two weeks" />
+                                </h3>
+                                <ul>
+                                    {alsoLately.map((game, i) => (
+                                        <li key={game.appid}>
+                                            <Link
+                                                href={`/playing/${slugify(game.name)}`}
+                                                className="group flex min-h-11 items-center gap-3 py-1.5"
+                                            >
+                                                <div className="relative aspect-[2/3] w-8 shrink-0 overflow-hidden rounded-sm border border-border bg-card transition-colors duration-150 group-hover:border-accent">
+                                                    <GameCover
+                                                        sources={steamCovers(game.appid, recentCovers[i + 1])}
+                                                        name={game.name}
+                                                        sizes="32px"
+                                                        decorative
+                                                    />
+                                                </div>
+                                                <span className="min-w-0 flex-1 truncate text-sm font-medium transition-colors duration-150 group-hover:text-accent group-active:text-accent">
+                                                    {game.name}
+                                                </span>
+                                                <span className="mono-label shrink-0 text-muted-foreground">
+                                                    {game.playtime_2weeks_hours > 0
+                                                        ? `${formatHours(game.playtime_2weeks_hours)} of ${formatHours(game.playtime_forever_hours)}`
+                                                        : formatHours(game.playtime_forever_hours)}
+                                                </span>
+                                            </Link>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </div>
+                        )}
+                    </div>
+                </section>
+            )}
+
+            {/* Steam answered, and he has not had anything open */}
+            {recentGames && recentGames.length === 0 && (
+                <p className="mb-12 text-sm text-muted-foreground">
+                    <Persona
+                        alen="Nothing on Steam in the past two weeks."
+                        ban="Nothing in two weeks. I've been busy."
+                    />
+                </p>
+            )}
+
+            {/* ── Reviews ────────────────────────────────────── */}
+            {reviews.length > 0 && (
+                <section className="mb-16">
+                    <SectionHeading alen="reviews" ban="His reviews" className="mb-4" />
+                    <ul className="border-t border-border">
+                        {reviews.map((review) => (
+                            <li key={review.id} className="flex items-start gap-4 border-b border-border py-4">
+                                {/* The name is right beside it, so the picture says nothing of its own */}
+                                {review.image && (
+                                    <div className="relative h-[52px] w-28 shrink-0 overflow-hidden rounded-sm border border-border bg-card">
+                                        <Image src={review.image} alt="" fill sizes="112px" className="object-cover" />
+                                    </div>
+                                )}
+                                <div className="min-w-0 flex-1">
+                                    <p className="flex items-baseline gap-2">
+                                        <span className="truncate font-semibold">{review.name}</span>
+                                        {review.rating && (
+                                            <span className="mono-label shrink-0 text-muted-foreground">
+                                                {review.rating} out of 10
+                                            </span>
+                                        )}
+                                    </p>
+                                    <p className="mt-0.5 line-clamp-2 text-sm leading-relaxed text-muted-foreground">
+                                        {review.content}
+                                    </p>
+                                </div>
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+            )}
+
+            {/* ── Played: Steam, most hours first ────────────── */}
+            {played.length > 0 && (
+                <section className="mb-16">
+                    <SectionHeading alen="played" ban="Conquests" className="mb-1.5" />
+                    <p className="mb-5 text-sm text-muted-foreground">
+                        <Persona
+                            alen={`${played.length} more on Steam. Most hours first.`}
+                            ban={`${played.length} more on Steam. Most hours first, all of them mine.`}
+                        />
+                    </p>
+                    <ul className={wallClassName}>
+                        {played.map((game) => (
+                            <CoverTile
+                                key={game.appid}
+                                href={`/playing/${slugify(game.name)}`}
+                                name={game.name}
+                                sources={steamCovers(game.appid)}
+                                sizes={wallSizes}
+                                // A minute or two rounds to 0.0 hours, so those are given in minutes
+                                caption={
+                                    game.playtime_forever_hours > 0
+                                        ? formatHours(game.playtime_forever_hours)
+                                        : `${game.playtime_forever} min`
+                                }
+                            />
+                        ))}
+                    </ul>
+                </section>
+            )}
+
+            {/* ── Backlog: bought, never opened ──────────────── */}
+            {backlog.length > 0 && (
+                <section className="mb-16">
+                    <SectionHeading alen="backlog" ban="The backlog" className="mb-1.5" />
+                    <p className="mb-5 text-sm text-muted-foreground">
+                        <Persona
+                            alen={`${backlog.length} ${backlogGames} bought and never opened. That is ${backlogPct}% of the library.`}
+                            ban={`${backlog.length} ${backlogGames} bought and never opened, ${backlogPct}% of the library. That's the backlog's fault.`}
+                        />
+                    </p>
+                    <ul className={pileClassName}>
+                        {backlog.map((game) => (
+                            <CoverTile
+                                key={game.appid}
+                                href={`/playing/${slugify(game.name)}`}
+                                name={game.name}
+                                sources={steamCovers(game.appid)}
+                                sizes={pileSizes}
+                            />
+                        ))}
+                    </ul>
+                </section>
+            )}
+
+            {/* ── Xbox: what is not also on Steam, last played first ── */}
+            {xboxOnly.length > 0 && (
+                <section className="mb-12">
+                    <SectionHeading alen="on xbox" ban="On Xbox" className="mb-1.5" />
+                    <p className="mb-5 text-sm text-muted-foreground">
+                        <Persona
+                            alen={`${xboxOnly.length} that ${xboxOnly.length === 1 ? 'is' : 'are'} not on Steam. Last played first. Xbox keeps a score, not the hours.`}
+                            ban={`${xboxOnly.length} more. Last played first. Xbox keeps a score, not the hours.`}
+                        />
+                    </p>
+                    <ul className={wallClassName}>
+                        {xboxOnly.map((game) => (
+                            <CoverTile
+                                key={game.titleId}
+                                href={`/playing/${slugify(game.name)}`}
+                                name={game.name}
+                                sources={game.image ? [{ src: game.image }] : []}
+                                sizes={wallSizes}
+                                square
+                                caption={
+                                    game.maxGamerscore > 0
+                                        ? `${game.currentGamerscore}/${game.maxGamerscore} G`
+                                        : formatDay(game.lastPlayed)
+                                }
+                                finished={
+                                    game.totalAchievements > 0 && game.currentAchievements >= game.totalAchievements
+                                }
+                            />
+                        ))}
+                    </ul>
+                </section>
+            )}
+        </>
+    )
+}
+
+export default function Playing() {
+    return (
+        <PageTransition>
+            <div className="container orig-col max-w-3xl py-10 md:py-14">
+                <PageHeader eyebrow="human simulation logs" title="Playing" banTitle="Wins">
+                    <p className="font-data text-xs tabular-nums text-muted-foreground">
+                        <Suspense fallback={<Persona alen="asking steam and xbox" ban="Asking Steam and Xbox." />}>
+                            <LibraryCount />
+                        </Suspense>
+                    </p>
                 </PageHeader>
 
                 {/* About */}
-                <section className="mb-12 text-muted-foreground leading-relaxed">
-                    <p>
-                        <Persona
-                            alen="Big fan of story-driven games and JRPGs. Persona changed my brain chemistry."
-                            ban="Story games and JRPGs. Persona changed his brain chemistry. I took it from there."
-                        />
-                    </p>
-                </section>
+                <p className="has-orig mb-12 leading-relaxed text-muted-foreground">
+                    <Original text="Big fan of story-driven games and JRPGs. Persona changed my brain chemistry." />
+                    <Persona
+                        alen="Big fan of story-driven games and JRPGs. Persona changed my brain chemistry."
+                        ban="Story games and JRPGs. Persona changed his brain chemistry. I took it from there."
+                    />
+                </p>
 
-                {/* My Reviews */}
-                {showReviews && reviewsData && reviewsData.length > 0 && (
-                    <CollapsibleSection title={<Persona alen="my reviews" ban="his reviews" />}>
-                        <div>
-                            {reviewsData.map((review) => (
-                                <div
-                                    key={review.id}
-                                    className="flex items-start gap-4 py-3 border-b border-dashed border-border/40 last:border-b-0"
-                                >
-                                    {review.image ? (
-                                        <div className="relative w-28 h-[52px] rounded ban:rounded-none overflow-hidden flex-shrink-0 ring-1 ring-border/50">
-                                            <Image
-                                                src={review.image}
-                                                alt=""
-                                                fill
-                                                sizes="112px"
-                                                className="object-cover"
-                                            />
-                                        </div>
-                                    ) : (
-                                        <div className="w-28 h-[52px] rounded ban:rounded-none bg-muted flex items-center justify-center flex-shrink-0 border border-border/50">
-                                            <GiGamepad className="w-5 h-5 text-muted-foreground/80" />
-                                        </div>
-                                    )}
-                                    <div className="flex-1 min-w-0">
-                                        <div className="flex items-baseline gap-2 mb-0.5">
-                                            <p className="font-semibold truncate">{review.name}</p>
-                                            {review.rating && (
-                                                <span className="shrink-0 mono-label text-muted-foreground/60 tabular-nums">
-                                                    {review.rating}/10
-                                                </span>
-                                            )}
-                                        </div>
-                                        <p className="text-sm text-muted-foreground line-clamp-2 leading-relaxed">
-                                            {review.content}
-                                        </p>
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    </CollapsibleSection>
-                )}
-
-                {/* Recently Played (Steam): the library's front shelf */}
-                {recentGames && recentGames.length > 0 && (
-                    <section className="mb-14">
-                        <div className="flex items-baseline justify-between gap-4 mb-4">
-                            <div className="section-label">recently played</div>
-                            <span className="mono-label text-muted-foreground/80 shrink-0">steam · past 2 weeks</span>
-                        </div>
-                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-                            {recentGames.map((game, i) => (
-                                <Link key={game.appid} href={`/playing/${slugify(game.name)}`} className="group block">
-                                    <div className={tileClassName}>
-                                        <GamePortrait
-                                            portraitSrc={steamPortrait(game.appid)}
-                                            headerSrc={recentCovers[i] ?? steamHeader(game.appid)}
-                                            name={game.name}
-                                            sizes="(min-width: 640px) 160px, 50vw"
-                                        />
-                                    </div>
-                                    <p className="mt-2 text-sm font-medium truncate">{game.name}</p>
-                                    {game.playtime_2weeks_hours > 0 && (
-                                        <p className="mono-label text-accent tabular-nums truncate">
-                                            {formatHours(game.playtime_2weeks_hours)} recently
-                                        </p>
-                                    )}
-                                    {game.playtime_forever_hours > 0 && (
-                                        <p className="mono-label text-muted-foreground/80 tabular-nums truncate">
-                                            {formatHours(game.playtime_forever_hours)} total
-                                        </p>
-                                    )}
-                                </Link>
-                            ))}
-                        </div>
-                    </section>
-                )}
-
-                {/* Steam Library, ranked by hours */}
-                {libraryGames.length > 0 && (
-                    <section className="mb-14">
-                        <div className="flex items-baseline justify-between gap-4 mb-4">
-                            <div className="section-label">steam library</div>
-                            <span className="mono-label text-muted-foreground/80 shrink-0">ranked by hours</span>
-                        </div>
-                        <div className="grid grid-cols-3 sm:grid-cols-5 gap-2.5 sm:gap-3">
-                            {libraryGames.map((game) => (
-                                <Link key={game.appid} href={`/playing/${slugify(game.name)}`} className="group block">
-                                    <div className={tileClassName}>
-                                        <GamePortrait
-                                            portraitSrc={steamPortrait(game.appid)}
-                                            headerSrc={steamHeader(game.appid)}
-                                            name={game.name}
-                                            sizes="(min-width: 640px) 128px, 33vw"
-                                        />
-                                    </div>
-                                    <p className="mt-1.5 text-xs font-medium truncate">{game.name}</p>
-                                    {/* A minute or two rounds to 0.0 hours, so those are given in minutes */}
-                                    <p className="mono-label text-muted-foreground/80 tabular-nums">
-                                        {game.playtime_forever_hours > 0
-                                            ? formatHours(game.playtime_forever_hours)
-                                            : `${game.playtime_forever} min`}
-                                    </p>
-                                </Link>
-                            ))}
-                        </div>
-
-                        {/* Backlog severity meter */}
-                        {unplayed > 0 && ownedGames && (
-                            <div className="mt-8 p-3 border border-dashed border-border/60 rounded-sm">
-                                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mb-2">
-                                    <span className="mono-label text-muted-foreground/60 tabular-nums">
-                                        <Persona
-                                            alen={`backlog: ${unplayed} unplayed ${unplayedGames}`}
-                                            ban={`${unplayed} ${unplayedGames} bought, never played`}
-                                        />
-                                    </span>
-                                    <span className={`mono-label ${backlog.tone}`}>
-                                        <Persona alen={`status: ${backlog.alen}`} ban={`I say: ${backlog.ban}`} />
-                                    </span>
-                                </div>
-                                <div
-                                    className="h-1.5 bg-muted/60 rounded-full ban:rounded-none overflow-hidden"
-                                    aria-hidden="true"
-                                >
-                                    <div
-                                        className={`h-full rounded-full ban:rounded-none ${backlog.bar}`}
-                                        style={{ width: `${backlogPct}%` }}
-                                    />
-                                </div>
-                                <p className="mono-label text-muted-foreground/80 mt-2 tabular-nums">
-                                    <Persona
-                                        alen={`${backlogPct}% of the library, never opened.`}
-                                        ban={`${backlogPct}% of the library. He bought them.`}
-                                    />
-                                </p>
-                            </div>
-                        )}
-                    </section>
-                )}
-
-                {/* Xbox Library */}
-                {xboxOnly.length > 0 && (
-                    <section className="mb-12">
-                        <div className="flex items-baseline justify-between gap-4 mb-4">
-                            <div className="section-label">xbox library</div>
-                            <span className="mono-label text-muted-foreground/80 shrink-0">by last played</span>
-                        </div>
-                        <div>
-                            {xboxOnly.map((game) => (
-                                <Link
-                                    key={game.titleId}
-                                    href={`/playing/${slugify(game.name)}`}
-                                    className="group flex items-center gap-3 py-2.5 border-b border-dashed border-border/40 last:border-b-0"
-                                >
-                                    {/* Small and repeated, so a plain image: no reveal per row */}
-                                    {game.image ? (
-                                        <div className="relative w-10 h-10 rounded ban:rounded-none overflow-hidden flex-shrink-0 ring-1 ring-border/50">
-                                            <Image src={game.image} alt="" fill sizes="40px" className="object-cover" />
-                                        </div>
-                                    ) : (
-                                        <div className="w-10 h-10 rounded ban:rounded-none border border-border/50 bg-muted/30 flex items-center justify-center flex-shrink-0">
-                                            <FaXbox className="w-3.5 h-3.5 text-muted-foreground/80" />
-                                        </div>
-                                    )}
-                                    <p className="flex-1 min-w-0 text-sm font-medium truncate group-hover:text-accent transition-colors duration-150">
-                                        {game.name}
-                                    </p>
-                                    {game.maxGamerscore > 0 && (
-                                        <span className="font-mono-ui text-xs tabular-nums text-muted-foreground/60 shrink-0">
-                                            {game.currentGamerscore}
-                                            <span className="text-muted-foreground/80">/{game.maxGamerscore} G</span>
-                                        </span>
-                                    )}
-                                </Link>
-                            ))}
-                        </div>
-                    </section>
-                )}
-
-                {/* Neither platform answered */}
-                {!hasData && (
-                    <EmptyState>
-                        <Persona
-                            alen="steam and xbox aren't answering right now"
-                            ban="Steam and Xbox have gone quiet. The conquests stand."
-                        />
-                    </EmptyState>
-                )}
+                <Suspense fallback={null}>
+                    <Shelf />
+                </Suspense>
             </div>
         </PageTransition>
     )
