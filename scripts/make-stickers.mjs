@@ -63,46 +63,81 @@ async function banPrint(png) {
     const ink = [18, 10, 11]
     const red = [229, 36, 43]
     const paper = [246, 238, 232]
+    const lum = (i) => (0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]) / 255
+
+    // Each picture is levelled first (its own 3rd to 97th percentile of
+    // brightness becomes black to white), so a pale drawing doesn't print as
+    // blank paper and a night photo doesn't print as solid ink
+    const seen = []
+    for (let i = 0; i < data.length; i += 4) if (data[i + 3] > 128) seen.push(lum(i))
+    seen.sort((a, b) => a - b)
+    const lo = seen[Math.floor(seen.length * 0.03)] ?? 0
+    const hi = seen[Math.floor(seen.length * 0.97)] ?? 1
+    const span = Math.max(0.15, hi - lo)
+
+    const smooth = (a, b, x) => {
+        const t = Math.min(1, Math.max(0, (x - a) / (b - a)))
+        return t * t * (3 - 2 * t)
+    }
     for (let i = 0; i < data.length; i += 4) {
-        const l = (0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]) / 255
-        // Posterised into three bands with a short blend between them
-        const t = Math.min(1, Math.max(0, (l - 0.18) / 0.5))
-        const from = t < 0.5 ? ink : red
-        const to = t < 0.5 ? red : paper
-        const k = t < 0.5 ? Math.min(1, t * 2.6) : Math.min(1, (t - 0.5) * 2.6)
-        for (let c = 0; c < 3; c++) data[i + c] = Math.round(from[c] + (to[c] - from[c]) * k)
+        const l = Math.min(1, Math.max(0, (lum(i) - lo) / span))
+        // Three inks: shadows in black, the middle in red, highlights in paper.
+        // The red band is wide on purpose: it is Ban's colour, not an accent.
+        const toRed = smooth(0.16, 0.34, l)
+        const toPaper = smooth(0.66, 0.86, l)
+        for (let c = 0; c < 3; c++) {
+            const base = ink[c] + (red[c] - ink[c]) * toRed
+            data[i + c] = Math.round(base + (paper[c] - base) * toPaper)
+        }
     }
     return sharp(data, { raw: info }).png().toBuffer()
 }
 
-async function withBorder(art, border, colour) {
-    const pad = border + 4
+/** The artwork's alpha grown by `by` px, softened and cut back to a clean edge */
+async function grow(png, by) {
+    return (
+        sharp(png)
+            .extractChannel('alpha')
+            .threshold(24)
+            // sharp's morphology grows the dark side, so growing the light shape
+            // is an erode
+            .erode(by)
+            .blur(1.2)
+            .threshold(128)
+            .blur(0.6)
+            .toColourspace('b-w')
+            .png()
+            .toBuffer()
+    )
+}
+
+async function fill(png, mask, colour) {
+    const meta = await sharp(png).metadata()
+    return sharp({ create: { width: meta.width, height: meta.height, channels: 3, background: colour } })
+        .joinChannel(mask)
+        .png()
+        .toBuffer()
+}
+
+/**
+ * The die-cut: a border of `colour` around the artwork's shape. `keyline`
+ * adds a thin second edge outside it (Ban's red line round his black vinyl,
+ * so the cut still shows on a black page).
+ */
+async function withBorder(art, border, colour, keyline = 0, keylineColour = '#e5242b') {
+    const pad = border + keyline + 4
     const padded = await sharp(art)
         .extend({ top: pad, bottom: pad, left: pad, right: pad, background: { r: 0, g: 0, b: 0, alpha: 0 } })
         .png()
         .toBuffer()
     if (border === 0) return padded
+    const layers = [{ input: await fill(padded, await grow(padded, border), colour) }, { input: padded }]
+    if (keyline) layers.unshift({ input: await fill(padded, await grow(padded, border + keyline), keylineColour) })
     const meta = await sharp(padded).metadata()
-    // The border: the artwork's alpha, grown by `border`, softened and cut
-    // back to a clean edge, then filled
-    const grown = await sharp(padded)
-        .extractChannel('alpha')
-        .threshold(24)
-        // sharp's morphology grows the dark side, so growing the light shape
-        // is an erode
-        .erode(border)
-        .blur(1.2)
-        .threshold(128)
-        .blur(0.6)
-        .toColourspace('b-w')
-        .png()
-        .toBuffer()
-    const backing = await sharp({ create: { width: meta.width, height: meta.height, channels: 3, background: colour } })
-        .joinChannel(grown)
-        .png()
-        .toBuffer()
-    return sharp(backing)
-        .composite([{ input: padded }])
+    return sharp({
+        create: { width: meta.width, height: meta.height, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } }
+    })
+        .composite(layers)
         .png()
         .toBuffer()
 }
@@ -119,7 +154,7 @@ async function bake({ name, src, size, border, shape }) {
     await write(await withBorder(art, border, '#ffffff'), `public/stickers/${name}.webp`)
     // Ban's are black vinyl, so they get a border even where Alen's has none
     await write(
-        await withBorder(await banPrint(art), Math.max(border, 12), '#0b0a0a'),
+        await withBorder(await banPrint(art), Math.max(border, 12), '#0b0a0a', 3),
         `public/stickers/ban/${name}.webp`
     )
 }
