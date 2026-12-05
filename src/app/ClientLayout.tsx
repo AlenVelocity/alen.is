@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import React, { Fragment, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { flushSync } from 'react-dom'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
@@ -17,6 +17,7 @@ import { Persona, OnlyBan } from '@/components/persona'
 import { usePersona } from '@/hooks/use-persona'
 import { switchPersona } from '@/lib/persona'
 import { GO_EVENT } from '@/lib/go'
+import { ARTISTS } from '@/data/art-credits'
 
 // The three pages a stranger came for. Everything else is in the command bar.
 /** The adjective pages, whose layout is a fixed stage under the nav */
@@ -286,9 +287,30 @@ function Footer() {
     return (
         <footer className="sheet relative z-10 pt-16 pb-10">
             <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 border-t border-dashed pt-6 text-sm text-muted-foreground">
-                <p>
-                    <Persona alen={`© ${year} alen yohannan`} ban={`© ${year} ban. all rights seized.`} />
-                </p>
+                <div className="space-y-1.5">
+                    <p>
+                        <Persona alen={`© ${year} alen yohannan`} ban={`© ${year} ban. all rights seized.`} />
+                    </p>
+                    {/* Same names and links for both of them: Ban only adds what he did */}
+                    <p className="text-pretty max-sm:leading-7">
+                        <Persona alen="art by my friends " ban="art by " />
+                        {ARTISTS.map((artist, i) => (
+                            <Fragment key={artist.name}>
+                                {i > 0 && (i === ARTISTS.length - 1 ? ' and ' : ', ')}
+                                {/* The ::after makes each name a 44px target without moving the line */}
+                                <a
+                                    href={artist.url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="ink-link relative after:absolute after:inset-x-0 after:-inset-y-3.5 after:content-['']"
+                                >
+                                    {artist.name}
+                                </a>
+                            </Fragment>
+                        ))}
+                        <OnlyBan>. i only fixed the eyebrows.</OnlyBan>
+                    </p>
+                </div>
                 <p className="hand text-[0.95rem] max-sm:hidden">
                     <Persona alen="psst. the stickers come off." ban="don't touch my stickers." />
                 </p>

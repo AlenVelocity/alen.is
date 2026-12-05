@@ -189,6 +189,10 @@ marker stroke drawn under it. Nothing in the nav moves unless the visitor did
 something. On the toy pages that fill the screen (`/lost`, `/drowning`) and on
 `/management` the nav and footer are hidden.
 
+The footer credits the friends who made the art, by name, each linked to
+their own page. The list is `src/data/art-credits.ts`. Both people show the
+same names and links; Ban only adds what he did to it.
+
 ### Command bar (`src/components/ui/command-bar.tsx`)
 
 `/` or ⌘K opens a card that reads "alen is \_\_\_". Typing finishes the sentence,
