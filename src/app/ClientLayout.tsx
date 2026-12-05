@@ -17,6 +17,8 @@ import { Persona, OnlyBan } from '@/components/persona'
 import { usePersona } from '@/hooks/use-persona'
 import { switchPersona } from '@/lib/persona'
 import { GO_EVENT } from '@/lib/go'
+import { ART_CREDITS } from '@/data/art-credits'
+import { ArtistNames } from '@/components/artist-names'
 
 // The three pages a stranger came for. Everything else is in the command bar.
 /** The adjective pages, whose layout is a fixed stage under the nav */
@@ -286,9 +288,17 @@ function Footer() {
     return (
         <footer className="sheet relative z-10 pt-16 pb-10">
             <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 border-t border-dashed pt-6 text-sm text-muted-foreground">
-                <p>
-                    <Persona alen={`© ${year} alen yohannan`} ban={`© ${year} ban. all rights seized.`} />
-                </p>
+                <div className="space-y-1.5">
+                    <p>
+                        <Persona alen={`© ${year} alen yohannan`} ban={`© ${year} ban. all rights seized.`} />
+                    </p>
+                    {/* Same names and links for both of them: Ban only adds what he did */}
+                    <p className="text-pretty max-sm:leading-7">
+                        <ArtistNames artists={ART_CREDITS.alien} /> drew <Persona alen="me" ban="him" /> as an alien.{' '}
+                        <ArtistNames artists={ART_CREDITS.logo} /> drew the logo.
+                        <OnlyBan> i only fixed the eyebrows.</OnlyBan>
+                    </p>
+                </div>
                 <p className="hand text-[0.95rem] max-sm:hidden">
                     <Persona alen="psst. the stickers come off." ban="don't touch my stickers." />
                 </p>
