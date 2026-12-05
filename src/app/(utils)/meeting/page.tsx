@@ -1,10 +1,10 @@
 'use client'
 
-import { ExternalMark } from '@/components/ui/external-mark'
 import Cal, { getCalApi } from '@calcom/embed-react'
 import { useEffect } from 'react'
 import { useTheme } from 'next-themes'
-import { PageTransition } from '@/components/ui/page-transition'
+import { InkLink } from '@/components/ui/link-button'
+import { Note } from '@/components/sticker/note'
 import { PageHeader } from '@/components/ui/page-header'
 import { Persona } from '@/components/persona'
 import { usePersona } from '@/hooks/use-persona'
@@ -81,30 +81,25 @@ export default function MeetingPage() {
     }, [theme, persona])
 
     return (
-        <PageTransition>
-            <div className="container max-w-3xl pt-10 md:pt-14 px-4">
-                <PageHeader eyebrow="the formal route" title="Meeting" banTitle="A word">
-                    <p className="text-sm text-muted-foreground mb-4">
-                        <Persona alen="Pick a time and I'll be on the call." ban="You're coming. Pick a time." />
-                    </p>
-                    {/* The same calendar without the embed, for when a blocker eats the iframe */}
-                    <a
-                        href={`https://cal.com/${CAL_LINK}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 font-mono-ui text-xs text-muted-foreground hover:text-accent transition-colors duration-150"
-                    >
-                        open it on cal.com
-                        <span className="text-muted-foreground/80" aria-hidden="true">
-                            <ExternalMark />
-                        </span>
-                    </a>
-                </PageHeader>
-            </div>
+        <div className="sheet page-in">
+            <PageHeader word="meeting" title="Meeting" banTitle="A word" eyebrow="the formal route">
+                <p>
+                    <Persona alen="Pick a time and I'll be on the call." ban="You're coming. Pick a time." />
+                </p>
+                {/* The same calendar without the embed, for when a blocker eats the iframe */}
+                <p className="mt-3">
+                    <InkLink href={`https://cal.com/${CAL_LINK}`} className="font-semibold">
+                        <Persona alen="or open it on cal.com" ban="Or on cal.com" />
+                    </InkLink>
+                </p>
+            </PageHeader>
 
-            {/* Wider than the text column: the month view wants the room. The height is
+            {/* The month view wants the room, so it gets the sheet's full width. The height is
                 held open before the embed arrives, and it grows with what Cal puts in it. */}
-            <div className="container max-w-4xl pb-10">
+            <div className="relative pb-10">
+                <Note arrow="down" arrowSide="after" tilt={-4} className="hidden md:flex absolute -top-16 right-6">
+                    <Persona alen="20 minutes. i'll keep it short" ban="twenty minutes. i decide when it ends" />
+                </Note>
                 <div className="min-h-[32rem]">
                     {theme && (
                         <Cal
@@ -116,6 +111,6 @@ export default function MeetingPage() {
                     )}
                 </div>
             </div>
-        </PageTransition>
+        </div>
     )
 }

@@ -1,12 +1,12 @@
-import { ExternalMark } from '@/components/ui/external-mark'
 import { Metadata } from 'next'
-import { PageTransition } from '@/components/ui/page-transition'
 import { api } from '@/trpc/server'
 
 import { constructMetadata } from '@/lib/metadata'
 import { EmptyState } from '@/components/ui/empty-state'
 import { PageHeader } from '@/components/ui/page-header'
 import { Persona } from '@/components/persona'
+import { InkLink } from '@/components/ui/link-button'
+import { Sticker } from '@/components/sticker/sticker'
 
 export const metadata: Metadata = constructMetadata({
     title: 'Coding',
@@ -58,7 +58,7 @@ function ContributionGraph({ days, total }: { days: ContributionDay[]; total: nu
     // full year fits the page width instead of scrolling (and hiding the recent weeks)
     const renderGrid = (list: (ContributionDay | null)[], className: string) => (
         <div
-            className={`${className} grid-flow-col gap-[2px] [grid-template-rows:repeat(7,auto)]`}
+            className={`${className} grid-flow-col gap-[3px] [grid-template-rows:repeat(7,auto)]`}
             style={{ gridTemplateColumns: `repeat(${Math.ceil(list.length / 7)}, minmax(0, 1fr))` }}
         >
             {list.map((day, i) => {
@@ -68,7 +68,7 @@ function ContributionGraph({ days, total }: { days: ContributionDay[]; total: nu
                 return (
                     <div
                         key={day.date}
-                        className={`aspect-square rounded-sm ${level === 0 ? 'bg-muted' : ''}`}
+                        className={`aspect-square rounded-[3px] ban:rounded-none ${level === 0 ? 'bg-muted' : ''}`}
                         style={
                             level > 0 ? { backgroundColor: `hsl(var(--accent) / ${LEVEL_ALPHA[level]})` } : undefined
                         }
@@ -96,8 +96,8 @@ function LanguageBar({ languages }: { languages: { name: string; color: string; 
     const colorOf = (lang: { color: string }) => lang.color || 'hsl(var(--muted-foreground))'
 
     return (
-        <div className="space-y-4">
-            <div className="h-2 rounded-full ban:rounded-none overflow-hidden flex bg-muted" aria-hidden="true">
+        <div>
+            <div className="h-2.5 rounded-full ban:rounded-none overflow-hidden flex bg-muted" aria-hidden="true">
                 {languages.map((lang) => (
                     <div
                         key={lang.name}
@@ -106,38 +106,52 @@ function LanguageBar({ languages }: { languages: { name: string; color: string; 
                     />
                 ))}
             </div>
-            <div className="flex flex-wrap gap-x-4 gap-y-1.5">
+            <ul className="mt-5 grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-2">
                 {languages.slice(0, 6).map((lang) => (
-                    <div key={lang.name} className="flex items-center gap-1.5 font-mono-ui text-xs">
+                    <li key={lang.name} className="flex items-baseline gap-2 min-w-0">
                         <span
-                            className="w-2 h-2 rounded-full ban:rounded-none"
+                            className="w-2.5 h-2.5 shrink-0 rounded-full ban:rounded-none translate-y-[0.05em]"
                             style={{ backgroundColor: colorOf(lang) }}
+                            aria-hidden="true"
                         />
-                        <span className="text-muted-foreground">{lang.name}</span>
-                        <span className="text-muted-foreground/80 tabular-nums">{lang.percentage}%</span>
-                    </div>
+                        <span className="font-medium truncate">{lang.name}</span>
+                        <span className="data text-sm text-muted-foreground">{lang.percentage}%</span>
+                    </li>
                 ))}
-            </div>
+            </ul>
         </div>
     )
 }
 
-/** The shared header plus the profile link, which is there whether or not the numbers are */
+/** A section heading, with a small note on the right about what the numbers cover */
+function SectionTitle({ children, aside }: { children: React.ReactNode; aside: React.ReactNode }) {
+    return (
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 mb-5">
+            <h2 className="display text-[1.3rem]">{children}</h2>
+            <span className="label">{aside}</span>
+        </div>
+    )
+}
+
+/**
+ * The shared header, with the profile link in it whether or not the numbers
+ * came back. The sticker is his old logo, the one with the TS badge.
+ */
 function Header({ username, children }: { username: string; children?: React.ReactNode }) {
     return (
-        <PageHeader eyebrow="commit history" title="Coding" banTitle="Proof">
+        <PageHeader
+            word="coding"
+            title="Coding"
+            banTitle="Proof"
+            eyebrow="commit history"
+            sticker={<Sticker name="logo" width={230} tilt={4} flipOrder={1} />}
+        >
             {children}
-            <a
-                href={`https://github.com/${username}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 font-mono-ui text-xs text-muted-foreground hover:text-accent transition-colors duration-150"
-            >
-                github.com/{username}
-                <span className="text-muted-foreground/80" aria-hidden="true">
-                    <ExternalMark />
-                </span>
-            </a>
+            <p className="mt-3">
+                <InkLink href={`https://github.com/${username}`} className="font-semibold">
+                    github.com/{username}
+                </InkLink>
+            </p>
         </PageHeader>
     )
 }
@@ -149,17 +163,15 @@ export default async function Coding() {
     } catch {
         // One sentence for what happened, and the profile link above it as the way out
         return (
-            <PageTransition>
-                <div className="container max-w-3xl py-10 md:py-14 px-4">
-                    <Header username={GITHUB_USERNAME} />
-                    <EmptyState>
-                        <Persona
-                            alen="github isn't answering right now"
-                            ban="GitHub isn't answering. No proof, no case."
-                        />
-                    </EmptyState>
-                </div>
-            </PageTransition>
+            <div className="sheet page-in">
+                <Header username={GITHUB_USERNAME} />
+                <EmptyState>
+                    <Persona
+                        alen="github isn't answering right now. the graph of every day i pushed something goes here when it does."
+                        ban="GitHub isn't answering. No proof, no case."
+                    />
+                </EmptyState>
+            </div>
         )
     }
 
@@ -172,44 +184,45 @@ export default async function Coding() {
     const streak = githubData.currentStreak >= 2 ? githubData.currentStreak : 0
 
     return (
-        <PageTransition>
-            <div className="container max-w-3xl py-10 md:py-14 px-4">
-                <Header username={githubData.username}>
-                    <p className="text-sm text-muted-foreground mb-4 tabular-nums">
-                        {plural(githubData.totalContributions, 'contribution')} in the last year. {counts}.{' '}
-                        <Persona
-                            alen={streak > 0 ? `${streak} days in a row right now.` : null}
-                            ban={`${streak > 0 ? `${streak} days in a row. ` : ''}All on purpose.`}
-                        />
-                    </p>
-                </Header>
+        <div className="sheet page-in">
+            <Header username={githubData.username}>
+                <p>
+                    <span className="data">
+                        {plural(githubData.totalContributions, 'contribution')} in the last year. {counts}.
+                    </span>{' '}
+                    <Persona
+                        alen={streak > 0 ? `${streak} days in a row right now.` : null}
+                        ban={`${streak > 0 ? `${streak} days in a row. ` : ''}All on purpose.`}
+                    />
+                </p>
+            </Header>
 
-                {/* Contribution graph: the one visual on the page */}
-                <section className="mb-12">
-                    <div className="flex items-baseline justify-between gap-4 mb-4">
-                        <div className="section-label">
-                            <Persona alen="contributions" ban="every day I did it" />
-                        </div>
-                        {/* A phone has room for twenty weeks, not fifty-three */}
-                        <span className="mono-label text-muted-foreground/80 shrink-0">
-                            <span className="sm:hidden">last 20 weeks</span>
-                            <span className="hidden sm:inline">last 12 months</span>
-                        </span>
-                    </div>
-                    <ContributionGraph days={githubData.contributionDays} total={githubData.totalContributions} />
-                </section>
+            {/* Contribution graph: the one picture on the page */}
+            <section>
+                <SectionTitle
+                    aside={
+                        // A phone has room for twenty weeks, not fifty-three
+                        <>
+                            <span className="sm:hidden">
+                                <Persona alen="last 20 weeks" ban="Last 20 weeks" />
+                            </span>
+                            <span className="hidden sm:inline">
+                                <Persona alen="last 12 months" ban="Last 12 months" />
+                            </span>
+                        </>
+                    }
+                >
+                    <Persona alen="every day" ban="Every day I did it" />
+                </SectionTitle>
+                <ContributionGraph days={githubData.contributionDays} total={githubData.totalContributions} />
+            </section>
 
-                {/* Languages */}
-                <section>
-                    <div className="flex items-baseline justify-between gap-4 mb-4">
-                        <div className="section-label">
-                            <Persona alen="languages" ban="methods" />
-                        </div>
-                        <span className="mono-label text-muted-foreground/80 shrink-0">public repos, by size</span>
-                    </div>
-                    <LanguageBar languages={githubData.topLanguages} />
-                </section>
-            </div>
-        </PageTransition>
+            <section className="column mt-16">
+                <SectionTitle aside={<Persona alen="public repos, by size" ban="Public repos, by size" />}>
+                    <Persona alen="languages" ban="Methods" />
+                </SectionTitle>
+                <LanguageBar languages={githubData.topLanguages} />
+            </section>
+        </div>
     )
 }
