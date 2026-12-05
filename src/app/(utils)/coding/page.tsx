@@ -6,6 +6,7 @@ import { api } from '@/trpc/server'
 import { constructMetadata } from '@/lib/metadata'
 import { EmptyState } from '@/components/ui/empty-state'
 import { PageHeader } from '@/components/ui/page-header'
+import { Original, SectionHeading } from '@/components/ui/alien-script'
 import { Persona } from '@/components/persona'
 
 export const metadata: Metadata = constructMetadata({
@@ -22,6 +23,10 @@ type ContributionDay = { date: string; contributionCount: number; color: string 
 
 /** Accent strength per level. Level 0 (nothing that day) is the muted surface instead. */
 const LEVEL_ALPHA = [0, 0.3, 0.5, 0.75, 1]
+
+const MONTH_LABELS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+/** A month's name is about three columns wide, so two names need that much between them */
+const LABEL_SPAN = 3
 
 const dayFormat = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
 const count = (n: number) => n.toLocaleString('en-US')
@@ -45,6 +50,42 @@ function contributionLevels(days: ContributionDay[]): Map<string, number> {
     return new Map(ordered.map(([color], i) => [color, Math.min(i + first, 4)]))
 }
 
+/** One day's square: the muted surface for nothing, the accent at a strength for the rest */
+function Cell({ level, title }: { level: number; title?: string }) {
+    return (
+        <span
+            className={`block aspect-square rounded-sm ${level === 0 ? 'bg-muted' : ''}`}
+            style={level > 0 ? { backgroundColor: `hsl(var(--accent) / ${LEVEL_ALPHA[level]})` } : undefined}
+            title={title}
+        />
+    )
+}
+
+/**
+ * Which columns get a month's name over them: the first week of each month,
+ * left out where it would run into the one before it or off the end.
+ */
+function monthMarks(list: (ContributionDay | null)[]): { column: number; label: string }[] {
+    const columns = Math.ceil(list.length / 7)
+    const marks: { column: number; label: string }[] = []
+    let previous = -1
+    for (let column = 0; column < columns; column++) {
+        const first = list.slice(column * 7, column * 7 + 7).find((day) => day !== null)
+        if (!first) continue
+        const month = new Date(first.date).getUTCMonth()
+        if (month === previous) continue
+        // The window usually opens partway through a month: that sliver gets no name
+        const opening = previous === -1
+        previous = month
+        if (opening && new Date(first.date).getUTCDate() > 7) continue
+        if (column + LABEL_SPAN > columns) continue
+        const last = marks[marks.length - 1]
+        if (last && column - last.column < LABEL_SPAN) continue
+        marks.push({ column, label: MONTH_LABELS[month] })
+    }
+    return marks
+}
+
 function ContributionGraph({ days, total }: { days: ContributionDay[]; total: number }) {
     // Pad the front so every column is a Sunday→Saturday week, like GitHub's own graph
     // (the API window rarely starts on a Sunday, which skewed every row off its weekday)
@@ -54,71 +95,91 @@ function ContributionGraph({ days, total }: { days: ContributionDay[]; total: nu
     const mobileCells = cells.slice(Math.max(0, weekCount - 20) * 7)
     const levels = contributionLevels(days)
 
-    // Columns are fractions of the container rather than fixed 11px squares, so the
+    // Columns are fractions of the container rather than fixed squares, so the
     // full year fits the page width instead of scrolling (and hiding the recent weeks)
-    const renderGrid = (list: (ContributionDay | null)[], className: string) => (
-        <div
-            className={`${className} grid-flow-col gap-[2px] [grid-template-rows:repeat(7,auto)]`}
-            style={{ gridTemplateColumns: `repeat(${Math.ceil(list.length / 7)}, minmax(0, 1fr))` }}
-        >
-            {list.map((day, i) => {
-                if (!day) return <div key={`pad-${i}`} />
-                const level = day.contributionCount === 0 ? 0 : Math.max(1, levels.get(day.color) ?? 1)
-                const on = dayFormat.format(new Date(day.date))
-                return (
-                    <div
-                        key={day.date}
-                        className={`aspect-square rounded-sm ${level === 0 ? 'bg-muted' : ''}`}
-                        style={
-                            level > 0 ? { backgroundColor: `hsl(var(--accent) / ${LEVEL_ALPHA[level]})` } : undefined
-                        }
-                        title={
-                            day.contributionCount === 0
-                                ? `nothing on ${on}`
-                                : `${plural(day.contributionCount, 'contribution')} on ${on}`
-                        }
-                    />
-                )
-            })}
-        </div>
-    )
+    const renderGrid = (list: (ContributionDay | null)[], className: string, gap: string) => {
+        const columns = { gridTemplateColumns: `repeat(${Math.ceil(list.length / 7)}, minmax(0, 1fr))` }
+        return (
+            <div className={className}>
+                {/* Month names, on the same columns as the squares under them */}
+                <div className={`grid ${gap} mb-1.5 mono-label text-muted-foreground`} style={columns}>
+                    {monthMarks(list).map((mark) => (
+                        <span key={mark.column} style={{ gridColumn: `${mark.column + 1} / span ${LABEL_SPAN}` }}>
+                            {mark.label}
+                        </span>
+                    ))}
+                </div>
+                <div className={`grid grid-flow-col ${gap} [grid-template-rows:repeat(7,auto)]`} style={columns}>
+                    {list.map((day, i) => {
+                        if (!day) return <span key={`pad-${i}`} />
+                        const level = day.contributionCount === 0 ? 0 : Math.max(1, levels.get(day.color) ?? 1)
+                        const on = dayFormat.format(new Date(day.date))
+                        return (
+                            <Cell
+                                key={day.date}
+                                level={level}
+                                title={
+                                    day.contributionCount === 0
+                                        ? `nothing on ${on}`
+                                        : `${plural(day.contributionCount, 'contribution')} on ${on}`
+                                }
+                            />
+                        )
+                    })}
+                </div>
+            </div>
+        )
+    }
 
     return (
-        <div role="img" aria-label={`${plural(total, 'contribution')} in the last year, one square per day`}>
-            {renderGrid(cells, 'hidden sm:grid')}
-            {renderGrid(mobileCells, 'grid sm:hidden')}
+        <div>
+            <div role="img" aria-label={`${plural(total, 'contribution')} in the last year, one square per day`}>
+                {renderGrid(cells, 'hidden sm:block', 'gap-[3px]')}
+                {renderGrid(mobileCells, 'sm:hidden', 'gap-[3px]')}
+            </div>
+            {/* What the strengths mean, drawn with the squares themselves */}
+            <p className="flex items-center justify-end gap-2 mt-3 mono-label text-muted-foreground">
+                less
+                <span className="flex gap-[3px]" aria-hidden="true">
+                    {LEVEL_ALPHA.map((_, level) => (
+                        <span key={level} className="block w-2.5">
+                            <Cell level={level} />
+                        </span>
+                    ))}
+                </span>
+                more
+            </p>
         </div>
     )
 }
 
-function LanguageBar({ languages }: { languages: { name: string; color: string; percentage: number }[] }) {
-    // The colours are GitHub's own, one per language, so they stay as data
-    const colorOf = (lang: { color: string }) => lang.color || 'hsl(var(--muted-foreground))'
-
+/**
+ * Languages as a ledger: a name, how much of the code it is, and that share
+ * drawn as a rule in the accent. GitHub sends a colour per language; those
+ * are left out, because this page has one colour and the number already says it.
+ */
+function LanguageLedger({ languages }: { languages: { name: string; percentage: number }[] }) {
     return (
-        <div className="space-y-4">
-            <div className="h-2 rounded-full ban:rounded-none overflow-hidden flex bg-muted" aria-hidden="true">
-                {languages.map((lang) => (
-                    <div
-                        key={lang.name}
-                        className="h-full"
-                        style={{ backgroundColor: colorOf(lang), width: `${lang.percentage}%` }}
-                    />
-                ))}
-            </div>
-            <div className="flex flex-wrap gap-x-4 gap-y-1.5">
-                {languages.slice(0, 6).map((lang) => (
-                    <div key={lang.name} className="flex items-center gap-1.5 font-mono-ui text-xs">
+        <ul className="border-t border-border">
+            {languages.map((lang) => (
+                <li
+                    key={lang.name}
+                    className="grid grid-cols-[minmax(0,7.5rem)_1fr_3rem] sm:grid-cols-[10rem_1fr_3rem] items-center gap-x-4 py-3 border-b border-border"
+                >
+                    <span className="text-sm truncate">{lang.name}</span>
+                    <span className="block h-1.5 rounded-sm bg-muted overflow-hidden" aria-hidden="true">
                         <span
-                            className="w-2 h-2 rounded-full ban:rounded-none"
-                            style={{ backgroundColor: colorOf(lang) }}
+                            className="block h-full bg-accent"
+                            // A language under one percent still gets a mark, so its row is not empty
+                            style={{ width: `${Math.max(lang.percentage, 1)}%` }}
                         />
-                        <span className="text-muted-foreground">{lang.name}</span>
-                        <span className="text-muted-foreground/80 tabular-nums">{lang.percentage}%</span>
-                    </div>
-                ))}
-            </div>
-        </div>
+                    </span>
+                    <span className="mono-label text-muted-foreground text-right">
+                        {lang.percentage < 1 ? '<1%' : `${lang.percentage}%`}
+                    </span>
+                </li>
+            ))}
+        </ul>
     )
 }
 
@@ -131,12 +192,12 @@ function Header({ username, children }: { username: string; children?: React.Rea
                 href={`https://github.com/${username}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 font-mono-ui text-xs text-muted-foreground hover:text-accent transition-colors duration-150"
+                // py-3 -my-3: a thumb-sized target that takes no more room than the words
+                className="inline-flex items-center gap-1.5 py-3 -my-3 text-sm text-muted-foreground hover:text-accent active:text-accent transition-colors duration-150"
             >
-                github.com/{username}
-                <span className="text-muted-foreground/80" aria-hidden="true">
-                    <ExternalMark />
-                </span>
+                <span className="font-data text-[0.8rem]">github.com/{username}</span>
+                <ExternalMark />
+                <span className="sr-only">(opens in a new tab)</span>
             </a>
         </PageHeader>
     )
@@ -150,11 +211,11 @@ export default async function Coding() {
         // One sentence for what happened, and the profile link above it as the way out
         return (
             <PageTransition>
-                <div className="container max-w-3xl py-10 md:py-14 px-4">
+                <div className="container orig-col max-w-3xl py-10 md:py-14 px-4">
                     <Header username={GITHUB_USERNAME} />
-                    <EmptyState>
+                    <EmptyState original="github is not answering">
                         <Persona
-                            alen="github isn't answering right now"
+                            alen="github isn't answering right now. the profile link above still works."
                             ban="GitHub isn't answering. No proof, no case."
                         />
                     </EmptyState>
@@ -163,20 +224,23 @@ export default async function Coding() {
         )
     }
 
-    const counts = [
-        plural(githubData.commits, 'commit'),
-        plural(githubData.pullRequests, 'pull request'),
-        plural(githubData.issues, 'issue')
-    ].join(', ')
     // One day is not a streak
     const streak = githubData.currentStreak >= 2 ? githubData.currentStreak : 0
+    const total = plural(githubData.totalContributions, 'contribution')
+    // What the year was made of. Facts, so both of them read the same rows.
+    const tally: [label: string, value: string][] = [
+        ['commits', count(githubData.commits)],
+        ['pull requests', count(githubData.pullRequests)],
+        ['issues', count(githubData.issues)],
+        ['longest run of days', count(githubData.longestStreak)]
+    ]
 
     return (
         <PageTransition>
-            <div className="container max-w-3xl py-10 md:py-14 px-4">
+            <div className="container orig-col max-w-3xl py-10 md:py-14 px-4">
                 <Header username={githubData.username}>
-                    <p className="text-sm text-muted-foreground mb-4 tabular-nums">
-                        {plural(githubData.totalContributions, 'contribution')} in the last year. {counts}.{' '}
+                    <p className="text-sm text-muted-foreground mb-3 tabular-nums">
+                        {total} in the last year.{' '}
                         <Persona
                             alen={streak > 0 ? `${streak} days in a row right now.` : null}
                             ban={`${streak > 0 ? `${streak} days in a row. ` : ''}All on purpose.`}
@@ -184,14 +248,13 @@ export default async function Coding() {
                     </p>
                 </Header>
 
-                {/* Contribution graph: the one visual on the page */}
-                <section className="mb-12">
-                    <div className="flex items-baseline justify-between gap-4 mb-4">
-                        <div className="section-label">
-                            <Persona alen="contributions" ban="every day I did it" />
-                        </div>
+                {/* The year, a square a day: the one picture on the page */}
+                <section className="mb-14">
+                    <div className="has-orig flex flex-wrap items-baseline justify-between gap-x-4 mb-5">
+                        <Original text={`contributions ${total} in the last year`} kind="h" className="basis-full" />
+                        <SectionHeading bare alen="contributions" ban="every day I did it" />
                         {/* A phone has room for twenty weeks, not fifty-three */}
-                        <span className="mono-label text-muted-foreground/80 shrink-0">
+                        <span className="mono-label text-muted-foreground shrink-0">
                             <span className="sm:hidden">last 20 weeks</span>
                             <span className="hidden sm:inline">last 12 months</span>
                         </span>
@@ -199,15 +262,34 @@ export default async function Coding() {
                     <ContributionGraph days={githubData.contributionDays} total={githubData.totalContributions} />
                 </section>
 
+                {/* The same year as numbers */}
+                <section className="mb-14">
+                    <SectionHeading alen="counted" ban="the tally" className="mb-4" />
+                    <dl className="border-t border-border">
+                        {tally.map(([label, value]) => (
+                            <div
+                                key={label}
+                                className="flex items-baseline justify-between gap-4 py-3 border-b border-border"
+                            >
+                                <dt className="text-sm">{label}</dt>
+                                <dd className="font-data text-sm tabular-nums">{value}</dd>
+                            </div>
+                        ))}
+                    </dl>
+                </section>
+
                 {/* Languages */}
                 <section>
-                    <div className="flex items-baseline justify-between gap-4 mb-4">
-                        <div className="section-label">
-                            <Persona alen="languages" ban="methods" />
-                        </div>
-                        <span className="mono-label text-muted-foreground/80 shrink-0">public repos, by size</span>
+                    <div className="has-orig flex flex-wrap items-baseline justify-between gap-x-4 mb-4">
+                        <Original
+                            text={`languages ${githubData.topLanguages.map((lang) => lang.name).join(' ')}`}
+                            kind="h"
+                            className="basis-full"
+                        />
+                        <SectionHeading bare alen="languages" ban="methods" />
+                        <span className="mono-label text-muted-foreground shrink-0">public repos, by size</span>
                     </div>
-                    <LanguageBar languages={githubData.topLanguages} />
+                    <LanguageLedger languages={githubData.topLanguages} />
                 </section>
             </div>
         </PageTransition>

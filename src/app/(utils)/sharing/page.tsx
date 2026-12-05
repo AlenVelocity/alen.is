@@ -5,6 +5,7 @@ import { PageTransition } from '@/components/ui/page-transition'
 import { constructMetadata } from '@/lib/metadata'
 import { EmptyState } from '@/components/ui/empty-state'
 import { PageHeader } from '@/components/ui/page-header'
+import { Original, SectionHeading } from '@/components/ui/alien-script'
 import { Persona } from '@/components/persona'
 
 export const metadata: Metadata = constructMetadata({
@@ -50,41 +51,41 @@ function formatSize(bytes: number): string {
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 }
 
+const dateFormat = new Intl.DateTimeFormat('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    timeZone: 'UTC'
+})
+
 function FileRow({ file }: { file: SharedFile }) {
     const href = `/sharing/${file.name.split('/').map(encodeURIComponent).join('/')}`
 
-    // Two links in a row, so each one answers the pointer for itself and the row does not
+    // Two links in a row, so each one answers the pointer for itself and the row does not.
+    // The first is the whole left side (name and what it is), the second is a ruled button.
     return (
-        <div className="flex items-baseline gap-3 py-3 border-b border-dashed border-border/40">
-            <span className="mono-label text-muted-foreground/45 w-16 shrink-0 text-right hidden sm:block">
-                {file.ext}
-            </span>
-
-            <span className="text-border/60 hidden sm:block shrink-0" aria-hidden="true">
-                ·
-            </span>
-
-            <a
-                href={href}
-                className="font-mono-ui text-sm font-medium transition-colors duration-150 hover:text-accent break-all mr-auto md:mr-0"
-            >
-                {file.name}
+        <li className="flex items-center gap-4 border-b border-border">
+            <a href={href} className="group flex-1 min-w-0 py-3.5">
+                <span className="block text-sm font-medium break-all group-hover:text-accent group-active:text-accent transition-colors duration-150">
+                    {file.name}
+                </span>
+                <span className="block mono-label text-muted-foreground mt-1">
+                    {file.ext}
+                    <span className="mx-1.5">·</span>
+                    {formatSize(file.size)}
+                    <span className="mx-1.5">·</span>
+                    {dateFormat.format(file.uploadedAt)}
+                </span>
             </a>
-
-            <span className="flex-1 border-b border-dotted border-muted-foreground/10 translate-y-[-4px] hidden md:block" />
-
-            <span className="mono-label text-muted-foreground/45 text-right shrink-0 tabular-nums">
-                {formatSize(file.size)}
-            </span>
 
             <a
                 href={`${href}?download=1`}
                 aria-label={`Download ${file.name}`}
-                className="mono-label text-muted-foreground/60 hover:text-accent border border-border/50 px-1.5 py-0.5 rounded-sm shrink-0 transition-colors duration-150"
+                className="inline-flex items-center min-h-11 px-3 text-xs border border-border rounded-sm shrink-0 hover:text-accent hover:border-accent/60 active:[scale:0.97] transition-[color,border-color,scale] duration-150 ease-out"
             >
                 <Persona alen="download" ban="take it" />
             </a>
-        </div>
+        </li>
     )
 }
 
@@ -93,7 +94,7 @@ export default async function Sharing() {
 
     return (
         <PageTransition>
-            <div className="container max-w-3xl py-10 md:py-14 px-4">
+            <div className="container orig-col max-w-3xl py-10 md:py-14 px-4">
                 {/* Header */}
                 <PageHeader eyebrow="file drop" title="Sharing" banTitle="Loot">
                     <p className="text-sm text-muted-foreground">
@@ -105,13 +106,24 @@ export default async function Sharing() {
                 </PageHeader>
 
                 {files.length > 0 ? (
-                    <div>
-                        {files.map((file) => (
-                            <FileRow key={file.name} file={file} />
-                        ))}
-                    </div>
+                    <section>
+                        <div className="has-orig flex flex-wrap items-baseline justify-between gap-x-4 mb-4">
+                            <Original
+                                text={`files ${files.map((file) => file.name).join(' ')}`}
+                                kind="h"
+                                className="basis-full"
+                            />
+                            <SectionHeading bare alen="files" ban="the pile" />
+                            <span className="mono-label text-muted-foreground shrink-0">newest first</span>
+                        </div>
+                        <ul className="border-t border-border">
+                            {files.map((file) => (
+                                <FileRow key={file.name} file={file} />
+                            ))}
+                        </ul>
+                    </section>
                 ) : (
-                    <EmptyState>
+                    <EmptyState original="nothing shared">
                         <Persona alen="nothing shared right now" ban="Nothing to take. Someone got here first." />
                     </EmptyState>
                 )}

@@ -2,10 +2,18 @@
 
 import { useState, useEffect, useMemo, useCallback, memo } from 'react'
 import { api } from '@/trpc/react'
-import { FiSave, FiStar, FiTrash2, FiSearch, FiMusic, FiCommand, FiX, FiChevronRight, FiLogOut } from 'react-icons/fi'
+import { FiSave, FiTrash2, FiSearch, FiMusic, FiCommand, FiX, FiChevronRight, FiLogOut } from 'react-icons/fi'
 import { FaSteam, FaXbox } from 'react-icons/fa'
-import { motion, AnimatePresence } from 'framer-motion'
+import { Button } from '@/components/ui/button'
+import { PageHeader } from '@/components/ui/page-header'
 import { logout } from './login/actions'
+
+// The private panel, in the same language as the rest of the site: flat, ruled
+// with solid hairlines, one colour. Nothing here animates; it is a tool.
+
+/** Every text field on the page: a ruled box. Focus gets the site's ring from globals.css */
+const FIELD =
+    'rounded-sm border border-border bg-background px-3 text-sm placeholder:text-muted-foreground transition-colors duration-150 hover:border-muted-foreground/60'
 
 // ── Debounce hook ──────────────────────────────────────────────────────────────
 function useDebounce(value: string, delay: number) {
@@ -74,89 +82,106 @@ const ReviewForm = memo(function ReviewForm({
         })
     }, [entityId, type, name, image, rating, content, upsertMutation])
 
-    if (isLoading) return <div className="h-28 w-full bg-muted/40 animate-pulse rounded-xl" />
+    if (isLoading) {
+        return (
+            <p className="rounded-lg border border-border bg-card p-4 md:p-5 text-sm text-muted-foreground">
+                Loading the review for {name}…
+            </p>
+        )
+    }
 
     return (
-        <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            className="overflow-hidden"
-        >
-            <div className="rounded-xl bg-card border border-accent/20 paper-shadow p-4 md:p-5">
+        <div>
+            <div className="rounded-lg border border-border bg-card p-4 md:p-5">
                 <div className="flex flex-col md:flex-row gap-4">
                     {image ? (
                         <img
                             src={image}
                             alt={name}
-                            className="w-20 h-20 md:w-24 md:h-24 rounded-lg object-cover ring-1 ring-border shrink-0"
+                            className="w-20 h-20 md:w-24 md:h-24 rounded-sm object-cover border border-border shrink-0"
                         />
                     ) : (
-                        <div className="w-20 h-20 md:w-24 md:h-24 rounded-lg bg-muted flex items-center justify-center shrink-0 border border-border">
+                        <div
+                            className="w-20 h-20 md:w-24 md:h-24 rounded-sm bg-muted flex items-center justify-center shrink-0 border border-border"
+                            aria-hidden="true"
+                        >
                             {type === 'GAME' ? (
-                                <FiCommand className="w-7 h-7 text-muted-foreground/40" />
+                                <FiCommand className="w-7 h-7 text-muted-foreground" />
                             ) : (
-                                <FiMusic className="w-7 h-7 text-muted-foreground/40" />
+                                <FiMusic className="w-7 h-7 text-muted-foreground" />
                             )}
                         </div>
                     )}
 
-                    <div className="flex-1 space-y-3">
-                        <div className="flex items-center justify-between">
-                            <h3 className="text-base font-semibold tracking-tight">{name}</h3>
-                            <button
+                    <div className="flex-1 min-w-0 space-y-3">
+                        <div className="flex items-start justify-between gap-3">
+                            <h3 className="text-base font-semibold tracking-tight pt-2.5">{name}</h3>
+                            <Button
+                                variant="ghost"
+                                size="icon"
                                 onClick={onClose}
-                                className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+                                aria-label={`Close the review for ${name}`}
+                                className="-mr-2 -mt-1 shrink-0"
                             >
-                                <FiX className="w-4 h-4" />
-                            </button>
+                                <FiX />
+                            </Button>
                         </div>
 
                         <div className="flex items-center gap-2.5">
-                            <div className="w-8 h-8 rounded-lg bg-accent/10 flex items-center justify-center border border-accent/20">
-                                <FiStar className="text-accent w-3.5 h-3.5" />
-                            </div>
+                            <label htmlFor="review-rating" className="text-sm text-muted-foreground">
+                                Rating, out of 10
+                            </label>
                             <input
+                                id="review-rating"
                                 type="number"
                                 min="1"
                                 max="10"
                                 placeholder="/ 10"
                                 value={rating}
                                 onChange={(e) => setRating(e.target.value === '' ? '' : parseInt(e.target.value))}
-                                className="bg-background border border-border rounded-lg px-3 py-2 w-24 focus:border-accent focus:ring-1 focus:ring-accent outline-none transition-colors text-sm font-medium"
+                                className={`${FIELD} h-11 w-24 font-data`}
                             />
                         </div>
 
+                        <label htmlFor="review-content" className="sr-only">
+                            Review
+                        </label>
                         <textarea
+                            id="review-content"
                             placeholder="What's the verdict?"
                             value={content}
                             onChange={(e) => setContent(e.target.value)}
-                            className="w-full bg-background border border-border rounded-lg px-3 py-2.5 min-h-[80px] resize-y focus:border-accent focus:ring-1 focus:ring-accent outline-none transition-colors text-sm leading-relaxed"
+                            className={`${FIELD} w-full py-2.5 min-h-[96px] resize-y leading-relaxed`}
                         />
 
-                        <div className="flex items-center gap-2.5">
-                            <button
-                                onClick={handleSave}
-                                disabled={upsertMutation.isPending}
-                                className="flex items-center gap-2 bg-accent text-accent-foreground px-4 py-2 rounded-lg text-sm font-semibold transition-colors"
-                            >
-                                <FiSave className={upsertMutation.isPending ? 'animate-spin' : ''} />
-                                {upsertMutation.isPending ? 'Saving...' : review ? 'Update' : 'Publish'}
-                            </button>
+                        <div className="flex flex-wrap items-center gap-2.5">
+                            <Button onClick={handleSave} disabled={upsertMutation.isPending}>
+                                <FiSave />
+                                {upsertMutation.isPending ? 'Saving…' : review ? 'Update' : 'Publish'}
+                            </Button>
 
                             {review && (
-                                <button
+                                <Button
+                                    variant="outline"
                                     onClick={() => deleteMutation.mutate({ entityId, type })}
-                                    className="flex items-center gap-2 bg-destructive/10 text-destructive px-3 py-2 rounded-lg text-sm font-medium hover:bg-destructive/20 transition-colors"
+                                    disabled={deleteMutation.isPending}
+                                    className="text-destructive hover:text-destructive hover:border-destructive/60 active:border-destructive"
                                 >
-                                    <FiTrash2 className="w-3.5 h-3.5" /> Remove
-                                </button>
+                                    <FiTrash2 /> {deleteMutation.isPending ? 'Removing…' : 'Remove'}
+                                </Button>
                             )}
+
+                            {/* A save or removal that failed says so, in words */}
+                            <p className="text-sm text-destructive" role="status">
+                                {upsertMutation.isError || deleteMutation.isError
+                                    ? 'That did not go through. Try again.'
+                                    : null}
+                            </p>
                         </div>
                     </div>
                 </div>
             </div>
-        </motion.div>
+        </div>
     )
 })
 
@@ -180,41 +205,42 @@ const ItemRow = memo(function ItemRow({
     type: 'GAME' | 'SONG'
 }) {
     return (
+        // A plain row, ruled underneath. The one that is open is marked in the
+        // accent on its left edge and in its name, like the command bar's rows.
         <button
             onClick={() => onSelect(item)}
-            className={`w-full flex items-center gap-3 p-2.5 rounded-lg transition-colors text-left group ${isSelected ? 'bg-accent/10 border border-accent/20' : 'hover:bg-muted/40 border border-transparent'}`}
+            aria-pressed={isSelected}
+            className={`group w-full min-h-14 flex items-center gap-3 border-b border-border border-l-2 py-2 pl-2.5 pr-1 text-left transition-colors duration-150 active:bg-muted ${isSelected ? 'border-l-accent bg-muted/70' : 'border-l-transparent hover:bg-muted/50'}`}
         >
             {item.image ? (
-                type === 'GAME' ? (
-                    <div className="relative w-20 h-9 rounded overflow-hidden flex-shrink-0 ring-1 ring-border/50 group-hover:ring-accent/30 transition-shadow">
-                        <img src={item.image} alt={item.name} className="w-full h-full object-cover" />
-                    </div>
-                ) : (
-                    <div className="w-9 h-9 rounded overflow-hidden flex-shrink-0 ring-1 ring-border/50 group-hover:ring-accent/30 transition-shadow">
-                        <img src={item.image} alt={item.name} className="w-full h-full object-cover" />
-                    </div>
-                )
+                <img
+                    src={item.image}
+                    alt=""
+                    className={`${type === 'GAME' ? 'w-20 h-9' : 'w-9 h-9'} rounded-sm object-cover shrink-0 border border-border`}
+                />
             ) : (
                 <div
-                    className={`${type === 'GAME' ? 'w-20 h-9' : 'w-9 h-9'} rounded bg-muted flex items-center justify-center flex-shrink-0 border border-border/50`}
+                    className={`${type === 'GAME' ? 'w-20 h-9' : 'w-9 h-9'} rounded-sm bg-muted flex items-center justify-center shrink-0 border border-border`}
+                    aria-hidden="true"
                 >
                     {type === 'GAME' ? (
-                        <FiCommand className="w-3.5 h-3.5 text-muted-foreground/40" />
+                        <FiCommand className="w-3.5 h-3.5 text-muted-foreground" />
                     ) : (
-                        <FiMusic className="w-3.5 h-3.5 text-muted-foreground/40" />
+                        <FiMusic className="w-3.5 h-3.5 text-muted-foreground" />
                     )}
                 </div>
             )}
             <div className="flex-1 min-w-0">
                 <p
-                    className={`text-sm font-medium truncate transition-colors ${isSelected ? 'text-accent' : 'group-hover:text-accent'}`}
+                    className={`text-sm font-medium truncate transition-colors duration-150 ${isSelected ? 'text-accent' : 'group-hover:text-accent'}`}
                 >
                     {item.name}
                 </p>
-                {item.subtitle && <p className="text-xs text-muted-foreground/60 truncate">{item.subtitle}</p>}
+                {item.subtitle && <p className="mono-label text-muted-foreground truncate mt-0.5">{item.subtitle}</p>}
             </div>
             <FiChevronRight
-                className={`w-4 h-4 shrink-0 transition-[color,opacity,transform] ${isSelected ? 'text-accent' : 'text-muted-foreground/30 group-hover:text-accent/60 -translate-x-1 group-hover:translate-x-0 opacity-0 group-hover:opacity-100'}`}
+                className={`w-4 h-4 shrink-0 transition-[color,transform] duration-150 ${isSelected ? 'text-accent rotate-90' : 'text-muted-foreground'}`}
+                aria-hidden="true"
             />
         </button>
     )
@@ -239,7 +265,7 @@ function AdminDashboard() {
 
     const isSearching = debouncedQuery.length > 1
 
-    // Search queries — only fire when actively searching
+    // Search queries: only fire when actively searching
     const { data: gameSearchResults, isFetching: gameSearchFetching } = api.gaming.searchGames.useQuery(
         { query: debouncedQuery },
         { enabled: tab === 'GAMES' && isSearching && gameSearchPlatform === 'steam' }
@@ -328,109 +354,101 @@ function AdminDashboard() {
 
     return (
         <div className="w-full space-y-5">
-            {/* ── Header bar: Tabs ──────────────────────────────────── */}
-            <div className="flex p-1 bg-muted/40 border border-border rounded-xl max-w-[280px] mx-auto">
+            {/* ── Games or songs: words on a rule, the open one marked in the accent ── */}
+            <div className="flex gap-5 border-b border-border" role="group" aria-label="What to review">
                 {(['GAMES', 'SONGS'] as const).map((t) => (
                     <button
                         key={t}
                         onClick={() => handleTabChange(t)}
-                        className={`relative flex-1 py-2 text-sm font-medium rounded-lg transition-colors duration-200 ${tab === t ? 'text-foreground' : 'text-muted-foreground hover:text-foreground/80'}`}
+                        aria-pressed={tab === t}
+                        className={`inline-flex min-h-11 items-center gap-1.5 -mb-px border-b-2 px-0.5 text-sm font-medium transition-colors duration-150 ${tab === t ? 'border-accent text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground active:text-foreground'}`}
                     >
-                        {tab === t && (
-                            <motion.div
-                                layoutId="adminTab"
-                                className="absolute inset-0 bg-card border border-border rounded-lg paper-shadow -z-10"
-                                transition={{ type: 'spring', stiffness: 400, damping: 30 }}
-                            />
+                        {t === 'GAMES' ? (
+                            <FiCommand className="w-3.5 h-3.5" aria-hidden="true" />
+                        ) : (
+                            <FiMusic className="w-3.5 h-3.5" aria-hidden="true" />
                         )}
-                        <span className="flex items-center justify-center gap-1.5">
-                            {t === 'GAMES' ? (
-                                <FiCommand className="w-3.5 h-3.5" />
-                            ) : (
-                                <FiMusic className="w-3.5 h-3.5" />
-                            )}
-                            {t === 'GAMES' ? 'Games' : 'Songs'}
-                        </span>
+                        {t === 'GAMES' ? 'Games' : 'Songs'}
                     </button>
                 ))}
             </div>
 
-            {/* ── Sticky search area ───────────────────────────────── */}
-            <div className="sticky top-20 z-30 bg-background/80 backdrop-blur-md -mx-4 px-4 py-3 border-b border-border/50">
-                <div className="relative">
-                    <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/50" />
-                    <input
-                        type="text"
-                        placeholder={
-                            tab === 'GAMES'
-                                ? `Search ${gameSearchPlatform === 'steam' ? 'Steam' : 'Xbox'} games...`
-                                : 'Search songs on Last.fm...'
-                        }
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        className="w-full bg-card border border-border rounded-lg pl-9 pr-20 py-2.5 text-sm focus:border-accent focus:ring-1 focus:ring-accent outline-none transition-colors placeholder:text-muted-foreground/40"
-                    />
-                    <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
+            {/* ── Search: stays under the nav while the list scrolls. Solid, so the
+                list goes under it and not through it ── */}
+            <div className="sticky top-[var(--navbar-height)] z-30 -mx-4 bg-background px-4 py-3 border-b border-border">
+                <div className="flex items-center gap-2">
+                    <div className="relative flex-1 min-w-0">
+                        <FiSearch
+                            className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none"
+                            aria-hidden="true"
+                        />
+                        <input
+                            type="text"
+                            aria-label={
+                                tab === 'GAMES'
+                                    ? `Search ${gameSearchPlatform === 'steam' ? 'Steam' : 'Xbox'} games`
+                                    : 'Search songs on Last.fm'
+                            }
+                            placeholder={
+                                tab === 'GAMES'
+                                    ? `Search ${gameSearchPlatform === 'steam' ? 'Steam' : 'Xbox'} games...`
+                                    : 'Search songs on Last.fm...'
+                            }
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            className={`${FIELD} h-11 w-full pl-9 ${searchQuery ? 'pr-11' : ''}`}
+                        />
                         {searchQuery && (
                             <button
                                 onClick={() => setSearchQuery('')}
-                                className="p-1 rounded text-muted-foreground/40 hover:text-foreground transition-colors"
+                                aria-label="Clear the search"
+                                className="absolute right-0 top-0 grid h-11 w-11 place-items-center text-muted-foreground hover:text-foreground active:text-foreground transition-colors duration-150"
                             >
-                                <FiX className="w-3.5 h-3.5" />
-                            </button>
-                        )}
-                        {tab === 'GAMES' && (
-                            <button
-                                onClick={() => setGameSearchPlatform((p) => (p === 'steam' ? 'xbox' : 'steam'))}
-                                className={`p-1.5 rounded-md transition-colors ${gameSearchPlatform === 'steam' ? 'text-muted-foreground hover:text-foreground' : 'text-green-500 hover:text-green-400'}`}
-                                title={`Switch to ${gameSearchPlatform === 'steam' ? 'Xbox' : 'Steam'} search`}
-                            >
-                                {gameSearchPlatform === 'steam' ? (
-                                    <FaSteam className="w-3.5 h-3.5" />
-                                ) : (
-                                    <FaXbox className="w-3.5 h-3.5" />
-                                )}
+                                <FiX className="w-4 h-4" aria-hidden="true" />
                             </button>
                         )}
                     </div>
-                    {isFetchingSearch && isSearching && (
-                        <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-accent/30 overflow-hidden rounded-b-lg">
-                            <div
-                                className="h-full w-1/3 bg-accent animate-[shimmer_1s_ease-in-out_infinite] rounded-full"
-                                style={{ animation: 'shimmer 1s ease-in-out infinite' }}
-                            />
-                        </div>
+                    {/* Which store the game search asks. Says where it is, and a press swaps it */}
+                    {tab === 'GAMES' && (
+                        <Button
+                            variant="outline"
+                            onClick={() => setGameSearchPlatform((p) => (p === 'steam' ? 'xbox' : 'steam'))}
+                            title={`Switch to ${gameSearchPlatform === 'steam' ? 'Xbox' : 'Steam'} search`}
+                            aria-label={`Searching ${gameSearchPlatform === 'steam' ? 'Steam' : 'Xbox'}. Switch to ${gameSearchPlatform === 'steam' ? 'Xbox' : 'Steam'} search`}
+                            className="shrink-0 px-3"
+                        >
+                            {gameSearchPlatform === 'steam' ? <FaSteam /> : <FaXbox />}
+                            {gameSearchPlatform === 'steam' ? 'Steam' : 'Xbox'}
+                        </Button>
                     )}
                 </div>
             </div>
 
             {/* ── Selected item → Review form (always renders in same position) ── */}
-            <AnimatePresence>
-                {selectedItem && (
-                    <ReviewForm
-                        key={selectedItem.entityId}
-                        type={currentType}
-                        entityId={selectedItem.entityId}
-                        name={selectedItem.name}
-                        image={selectedItem.image}
-                        onClose={() => setSelectedItem(null)}
-                    />
-                )}
-            </AnimatePresence>
+            {selectedItem && (
+                <ReviewForm
+                    key={selectedItem.entityId}
+                    type={currentType}
+                    entityId={selectedItem.entityId}
+                    name={selectedItem.name}
+                    image={selectedItem.image}
+                    onClose={() => setSelectedItem(null)}
+                />
+            )}
 
             {/* ── Items list ────────────────────────────────────────── */}
             <div className="min-h-[200px]">
                 {isSearching ? (
                     // Search results
                     <div>
-                        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider pl-1 mb-2">
+                        <p className="text-sm text-muted-foreground mb-3" role="status">
                             {searchItems.length > 0
-                                ? `${searchItems.length} results`
+                                ? `${searchItems.length} ${searchItems.length === 1 ? 'result' : 'results'}${isFetchingSearch ? ', still searching…' : ''}`
                                 : isFetchingSearch
-                                  ? 'Searching...'
-                                  : 'No results'}
+                                  ? 'Searching…'
+                                  : `Nothing found for "${debouncedQuery}".`}
                         </p>
-                        <div className="space-y-0.5">
+                        <div className="border-t border-border">
                             {searchItems.map((item) => (
                                 <ItemRow
                                     key={item.entityId}
@@ -445,17 +463,21 @@ function AdminDashboard() {
                 ) : (
                     // Browse recent items
                     <div>
-                        <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wider border-l-2 border-accent pl-3 mb-3">
-                            {tab === 'GAMES' ? 'Recently Played' : 'Recently Listened'}
+                        <h2 className="section-label mb-4">
+                            {tab === 'GAMES' ? 'recently played' : 'recently listened'}
                         </h2>
                         {isLoading ? (
-                            <div className="space-y-1">
-                                {[...Array(5)].map((_, i) => (
-                                    <div key={i} className="h-11 w-full bg-muted/30 animate-pulse rounded-lg" />
-                                ))}
-                            </div>
+                            <p className="text-sm text-muted-foreground" role="status">
+                                Loading…
+                            </p>
+                        ) : browseItems.length === 0 ? (
+                            <p className="text-sm text-muted-foreground">
+                                {tab === 'GAMES'
+                                    ? 'Nothing played lately, or Steam is not answering. Search above instead.'
+                                    : 'Nothing listened to lately, or Last.fm is not answering. Search above instead.'}
+                            </p>
                         ) : (
-                            <div className="space-y-0.5">
+                            <div className="border-t border-border">
                                 {browseItems.map((item) => (
                                     <ItemRow
                                         key={item.entityId}
@@ -477,17 +499,20 @@ function AdminDashboard() {
 // ── Page ────────────────────────────────────────────────────────────────────────
 export default function AdminPage() {
     return (
-        <div className="min-h-screen flex items-center justify-center py-20 px-4 relative">
-            <button
-                onClick={() => logout()}
-                className="fixed top-4 right-4 z-50 flex items-center gap-2 px-3 py-2 rounded-full bg-background/80 backdrop-blur-xl border border-border/50 text-sm text-muted-foreground hover:text-foreground transition-colors"
+        <div className="container orig-col max-w-3xl py-10 md:py-14 px-4">
+            <PageHeader
+                eyebrow="private"
+                title="Management"
+                aside={
+                    <Button variant="outline" onClick={() => logout()} className="shrink-0">
+                        <FiLogOut />
+                        Log out
+                    </Button>
+                }
             >
-                <FiLogOut className="w-4 h-4" />
-                <span className="hidden sm:inline">Logout</span>
-            </button>
-            <div className="w-full max-w-2xl flex flex-col items-center">
-                <AdminDashboard />
-            </div>
+                <p className="text-sm text-muted-foreground">Reviews for games and songs. Pick one, write, publish.</p>
+            </PageHeader>
+            <AdminDashboard />
         </div>
     )
 }
