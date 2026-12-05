@@ -5,6 +5,7 @@ import { api } from '@/trpc/react'
 import { FiSave, FiStar, FiTrash2, FiSearch, FiMusic, FiCommand, FiX, FiChevronRight, FiLogOut } from 'react-icons/fi'
 import { FaSteam, FaXbox } from 'react-icons/fa'
 import { motion, AnimatePresence } from 'framer-motion'
+import { Lettering } from '@/components/sticker/lettering'
 import { logout } from './login/actions'
 
 // ── Debounce hook ──────────────────────────────────────────────────────────────
@@ -83,7 +84,7 @@ const ReviewForm = memo(function ReviewForm({
             exit={{ opacity: 0, height: 0 }}
             className="overflow-hidden"
         >
-            <div className="rounded-xl bg-card border border-accent/20 paper-shadow p-4 md:p-5">
+            <div className="rounded-xl ban:rounded-sm bg-card border border-border p-4 md:p-5">
                 <div className="flex flex-col md:flex-row gap-4">
                     {image ? (
                         <img
@@ -103,7 +104,7 @@ const ReviewForm = memo(function ReviewForm({
 
                     <div className="flex-1 space-y-3">
                         <div className="flex items-center justify-between">
-                            <h3 className="text-base font-semibold tracking-tight">{name}</h3>
+                            <h3 className="display text-[1.1rem]">{name}</h3>
                             <button
                                 onClick={onClose}
                                 className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
@@ -328,8 +329,15 @@ function AdminDashboard() {
 
     return (
         <div className="w-full space-y-5">
+            <header className="mb-8 text-center">
+                <p className="label mb-1">alen is</p>
+                <h1 className="text-[clamp(2.4rem,8vw,3.5rem)] leading-none">
+                    <Lettering alen="managing" tilt={-1.5} />
+                </h1>
+            </header>
+
             {/* ── Header bar: Tabs ──────────────────────────────────── */}
-            <div className="flex p-1 bg-muted/40 border border-border rounded-xl max-w-[280px] mx-auto">
+            <div className="flex p-1 bg-muted/60 rounded-xl ban:rounded-sm max-w-[280px] mx-auto">
                 {(['GAMES', 'SONGS'] as const).map((t) => (
                     <button
                         key={t}
@@ -339,7 +347,7 @@ function AdminDashboard() {
                         {tab === t && (
                             <motion.div
                                 layoutId="adminTab"
-                                className="absolute inset-0 bg-card border border-border rounded-lg paper-shadow -z-10"
+                                className="absolute inset-0 bg-card rounded-lg ban:rounded-sm -z-10"
                                 transition={{ type: 'spring', stiffness: 400, damping: 30 }}
                             />
                         )}
@@ -382,7 +390,7 @@ function AdminDashboard() {
                         {tab === 'GAMES' && (
                             <button
                                 onClick={() => setGameSearchPlatform((p) => (p === 'steam' ? 'xbox' : 'steam'))}
-                                className={`p-1.5 rounded-md transition-colors ${gameSearchPlatform === 'steam' ? 'text-muted-foreground hover:text-foreground' : 'text-green-500 hover:text-green-400'}`}
+                                className={`p-1.5 rounded-md transition-colors ${gameSearchPlatform === 'steam' ? 'text-muted-foreground hover:text-foreground' : 'text-accent hover:text-foreground'}`}
                                 title={`Switch to ${gameSearchPlatform === 'steam' ? 'Xbox' : 'Steam'} search`}
                             >
                                 {gameSearchPlatform === 'steam' ? (
@@ -395,10 +403,8 @@ function AdminDashboard() {
                     </div>
                     {isFetchingSearch && isSearching && (
                         <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-accent/30 overflow-hidden rounded-b-lg">
-                            <div
-                                className="h-full w-1/3 bg-accent animate-[shimmer_1s_ease-in-out_infinite] rounded-full"
-                                style={{ animation: 'shimmer 1s ease-in-out infinite' }}
-                            />
+                            {/* Searching: the rule under the box breathes */}
+                            <div className="h-full w-full bg-accent animate-pulse" />
                         </div>
                     )}
                 </div>
@@ -423,7 +429,7 @@ function AdminDashboard() {
                 {isSearching ? (
                     // Search results
                     <div>
-                        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider pl-1 mb-2">
+                        <p className="label pl-1 mb-2">
                             {searchItems.length > 0
                                 ? `${searchItems.length} results`
                                 : isFetchingSearch
@@ -445,8 +451,8 @@ function AdminDashboard() {
                 ) : (
                     // Browse recent items
                     <div>
-                        <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wider border-l-2 border-accent pl-3 mb-3">
-                            {tab === 'GAMES' ? 'Recently Played' : 'Recently Listened'}
+                        <h2 className="display text-[1.3rem] mb-4">
+                            {tab === 'GAMES' ? 'recently played' : 'recently listened'}
                         </h2>
                         {isLoading ? (
                             <div className="space-y-1">
@@ -480,7 +486,7 @@ export default function AdminPage() {
         <div className="min-h-screen flex items-center justify-center py-20 px-4 relative">
             <button
                 onClick={() => logout()}
-                className="fixed top-4 right-4 z-50 flex items-center gap-2 px-3 py-2 rounded-full bg-background/80 backdrop-blur-xl border border-border/50 text-sm text-muted-foreground hover:text-foreground transition-colors"
+                className="fixed top-4 right-4 z-50 flex items-center gap-2 px-3 py-2 rounded-full ban:rounded-sm bg-background/85 backdrop-blur-sm text-sm font-semibold text-muted-foreground hover:text-foreground transition-colors"
             >
                 <FiLogOut className="w-4 h-4" />
                 <span className="hidden sm:inline">Logout</span>
