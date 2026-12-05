@@ -1,14 +1,14 @@
-import { ExternalMark } from '@/components/ui/external-mark'
 import { Metadata } from 'next'
+import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { ExternalMark } from '@/components/ui/external-mark'
 import { PageTransition } from '@/components/ui/page-transition'
+import { Original, SectionHeading } from '@/components/ui/alien-script'
+import { Persona } from '@/components/persona'
 import { api } from '@/trpc/server'
 import { resolveSlug, formatHours } from '@/lib/steam'
-import { FiStar } from 'react-icons/fi'
 import { AchievementList } from '../_components/achievement-list'
-import Link from 'next/link'
-import { BeamImage } from '@/components/ui/beam-image'
-import { Persona } from '@/components/persona'
+import { GameCover } from '../_components/game-cover'
 
 // ─── Metadata ────────────────────────────────────────────────────────────────
 
@@ -45,16 +45,21 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-/**
- * How far through the achievements a game is, in words. Mirrors backlogStatus
- * on /playing: Alen reads it as a status, Ban as a verdict on the game.
- */
+/** How far through the achievements a game is, in words. Alen reads it as a status, Ban as a verdict on the game. */
 function completionStatus(pct: number) {
-    if (pct >= 100) return { alen: 'fully cleared', ban: 'beaten', tone: 'text-accent' }
-    if (pct >= 75) return { alen: 'mopping up', ban: 'almost beaten', tone: 'text-accent' }
-    if (pct >= 40) return { alen: 'making progress', ban: 'working on it', tone: 'text-yellow-500' }
-    if (pct >= 10) return { alen: 'barely scratched', ban: 'barely touched', tone: 'text-orange-500' }
-    return { alen: 'untouched', ban: 'not yet', tone: 'text-muted-foreground' }
+    if (pct >= 100) return { alen: 'fully cleared', ban: 'beaten' }
+    if (pct >= 75) return { alen: 'mopping up', ban: 'almost beaten' }
+    if (pct >= 40) return { alen: 'making progress', ban: 'working on it' }
+    if (pct >= 10) return { alen: 'barely scratched', ban: 'barely touched' }
+    return { alen: 'untouched', ban: 'not yet' }
+}
+
+/** "Mar 3, 2025", or nothing when the platform sent a date that is not one */
+function formatDay(iso?: string): string | null {
+    if (!iso) return null
+    const date = new Date(iso)
+    if (Number.isNaN(date.getTime())) return null
+    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 }
 
 // ─── Page ────────────────────────────────────────────────────────────────────
@@ -107,93 +112,141 @@ export default async function GamePage({ params }: Props) {
 
     // Steam reports playtime, Xbox does not. A Steam game with none gets words, not "0 min"
     const neverPlayed = isSteam && game.playtime_forever_hours <= 0
-    const stats = [
-        isSteam && !neverPlayed ? `${formatHours(game.playtime_forever_hours)} total` : null,
-        recentHours > 0 ? `${formatHours(recentHours)} in the past 2 weeks` : null,
-        completionPct !== null ? `${completionPct}% of achievements unlocked` : null
-    ].filter((s): s is string => s !== null)
+    // Xbox reports when it was last open instead
+    const lastPlayed = !isSteam ? formatDay(game.lastPlayed) : null
 
-    // The ten most recent unlocks, newest first
-    const unlockedSteam = achievements
+    // Earned, newest first; then what is left, in the platform's own order
+    const steamItem = (a: NonNullable<typeof achievements>['achievements'][number]) => ({
+        id: a.apiname,
+        name: a.name ?? '',
+        description: a.description,
+        icon: a.icon || undefined,
+        date: a.unlockDate ?? undefined
+    })
+    const earnedSteam = achievements
         ? achievements.achievements
               .filter((a) => a.achieved === 1)
               .sort((a, b) => b.unlocktime - a.unlocktime)
-              .slice(0, 10)
+              .map(steamItem)
         : []
+    const lockedSteam = achievements ? achievements.achievements.filter((a) => a.achieved !== 1).map(steamItem) : []
 
-    const unlockedXbox = hasDetailedXbox
-        ? xboxDetailedAchievements
-              .filter((a) => a.isUnlocked)
-              .sort((a, b) => {
-                  if (!a.unlockedDate || !b.unlockedDate) return 0
-                  return new Date(b.unlockedDate).getTime() - new Date(a.unlockedDate).getTime()
-              })
-              .slice(0, 10)
-        : []
+    const xboxItem = (a: (typeof xboxDetailedAchievements)[number]) => ({
+        id: a.id,
+        name: a.name,
+        description: a.description,
+        icon: a.icon,
+        date: a.unlockedDate,
+        score: a.gamerscore
+    })
+    const earnedXbox = xboxDetailedAchievements
+        .filter((a) => a.isUnlocked)
+        .sort((a, b) => {
+            if (!a.unlockedDate || !b.unlockedDate) return 0
+            return new Date(b.unlockedDate).getTime() - new Date(a.unlockedDate).getTime()
+        })
+        .map(xboxItem)
+    const lockedXbox = xboxDetailedAchievements.filter((a) => !a.isUnlocked).map(xboxItem)
+
+    // Steam: the upright capsule, then the store header. Xbox: its one square picture.
+    const covers = isSteam
+        ? [
+              { src: `https://cdn.cloudflare.steamstatic.com/steam/apps/${game.id}/library_600x900.jpg` },
+              ...(game.image ? [{ src: game.image, wide: true }] : [])
+          ]
+        : game.image
+          ? [{ src: game.image }]
+          : []
 
     return (
         <PageTransition>
-            <div className="container max-w-3xl py-10 md:py-14">
+            <div className="container orig-col max-w-3xl py-10 md:py-14">
                 {/* Back link */}
                 <Link
                     href="/playing"
-                    className="inline-block mono-label text-muted-foreground/80 hover:text-accent transition-colors duration-150 mb-8"
+                    className="mb-6 inline-flex min-h-11 items-center text-sm text-muted-foreground underline decoration-border decoration-1 underline-offset-4 transition-colors duration-150 hover:text-accent hover:decoration-accent active:text-accent"
                 >
-                    <Persona alen="back to playing" ban="back to wins" />
+                    <Persona alen="back to playing" ban="Back to wins" />
                 </Link>
 
-                {/* Header art, on its own. The name is the heading under it, so the picture needs no scrim and no alt */}
-                {game.image && (
-                    <div className="relative w-full aspect-[460/215] rounded ban:rounded-none overflow-hidden ring-1 ring-border/40 mb-8">
-                        <BeamImage
-                            src={game.image}
-                            alt=""
-                            sizes="(min-width: 768px) 768px, 100vw"
-                            className="object-cover"
+                {/* The cover, and beside it what it is and the numbers */}
+                <div className="has-orig mb-14 grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-start gap-x-4 gap-y-3 sm:grid-cols-[13rem_minmax(0,1fr)] sm:gap-x-8">
+                    <Original
+                        text={`${game.name} on ${isSteam ? 'steam' : 'xbox'}`}
+                        kind="h"
+                        className="col-span-full"
+                    />
+                    <div
+                        className={`relative overflow-hidden rounded-sm border border-border bg-card ${isSteam ? 'aspect-[2/3]' : 'aspect-square'}`}
+                    >
+                        <GameCover
+                            sources={covers}
+                            name={game.name}
+                            sizes="(min-width: 640px) 208px, 40vw"
+                            reveal
                             priority
                         />
                     </div>
-                )}
 
-                {/* Same order as PageHeader: where it is from, what it is, the numbers */}
-                <div className="mb-12">
-                    <p className="mono-label text-muted-foreground/80 mb-3">
-                        <Persona
-                            alen={`// on ${isSteam ? 'steam' : 'xbox'}`}
-                            ban={`On ${isSteam ? 'Steam' : 'Xbox'}.`}
-                        />
-                    </p>
-                    {/* The display face sits on the span, not the h1: Ban's h1 face is a
-                        blackletter, and a game's name (often all capitals) cannot be read in one */}
-                    <h1 className="text-3xl md:text-4xl mb-3 break-words">
-                        <span className="text-display block">{game.name}</span>
-                    </h1>
-                    {(neverPlayed || stats.length > 0) && (
-                        <p className="font-mono-ui text-xs text-muted-foreground tabular-nums">
-                            {neverPlayed && <Persona alen="Not played yet. " ban="Haven't got to it. " />}
-                            {stats.length > 0 && `${stats.join('. ')}.`}
+                    <div className="min-w-0">
+                        <p className="mb-2 text-sm text-muted-foreground">
+                            <Persona
+                                alen={`on ${isSteam ? 'steam' : 'xbox'}`}
+                                ban={`On ${isSteam ? 'Steam' : 'Xbox'}`}
+                            />
                         </p>
-                    )}
+                        {/* The display face sits on the span, not the h1: Ban's h1 face is a
+                            blackletter, and a game's name (often all capitals) cannot be read in one */}
+                        <h1 className="break-words text-xl sm:text-[1.75rem] md:text-3xl ban:text-3xl ban:sm:text-4xl ban:md:text-5xl">
+                            <span className="text-display block">{game.name}</span>
+                        </h1>
+                        <p className="font-data mt-4 text-[0.72rem] leading-relaxed tabular-nums text-muted-foreground sm:text-[0.8rem]">
+                            {neverPlayed && (
+                                <span className="block">
+                                    <Persona alen="Not played yet." ban="Haven't got to it." />
+                                </span>
+                            )}
+                            {recentHours > 0 && (
+                                <span className="block text-signal">
+                                    {formatHours(recentHours)} in the past two weeks
+                                </span>
+                            )}
+                            {isSteam && !neverPlayed && (
+                                <span className="block">{formatHours(game.playtime_forever_hours)} in total</span>
+                            )}
+                            {lastPlayed && <span className="block">last played {lastPlayed}</span>}
+                            {completionPct !== null && (
+                                <span className="block">{completionPct}% of achievements earned</span>
+                            )}
+                        </p>
+
+                        {/* Store link */}
+                        {isSteam && appid && (
+                            <a
+                                href={`https://store.steampowered.com/app/${appid}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="mt-3 inline-flex min-h-11 items-center gap-1.5 text-sm text-foreground underline decoration-accent/40 decoration-1 underline-offset-4 transition-colors duration-150 hover:text-accent hover:decoration-accent active:text-accent"
+                            >
+                                <Persona alen="view on steam" ban="View on Steam" />
+                                <ExternalMark />
+                            </a>
+                        )}
+                    </div>
                 </div>
 
                 {/* Review */}
                 {showReviews && reviewData && (
                     <section className="mb-12">
-                        <div className="section-label mb-3">
-                            <Persona alen="my review" ban="his review" />
-                        </div>
-                        <div className="p-4 rounded-sm border border-dashed border-border/60 flex flex-col gap-2">
-                            {reviewData.rating && (
-                                <div className="flex items-center gap-1.5 text-accent font-mono-ui text-sm">
-                                    <FiStar className="fill-current w-3.5 h-3.5" />
-                                    {reviewData.rating}
-                                    <span className="text-muted-foreground/80">/10</span>
-                                </div>
-                            )}
-                            <p className="text-sm text-muted-foreground whitespace-pre-wrap leading-relaxed">
-                                {reviewData.content}
+                        <SectionHeading alen="my review" ban="His review" className="mb-1.5" />
+                        {reviewData.rating && (
+                            <p className="font-data mb-3 text-[0.8rem] tabular-nums text-muted-foreground">
+                                {reviewData.rating} out of 10
                             </p>
-                        </div>
+                        )}
+                        <p className="whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground">
+                            {reviewData.content}
+                        </p>
                     </section>
                 )}
 
@@ -204,13 +257,8 @@ export default async function GamePage({ params }: Props) {
                         total={achievements.totalAchievements}
                         pct={completionPct ?? 0}
                         status={completion}
-                        items={unlockedSteam.map((a) => ({
-                            id: a.apiname,
-                            name: a.name ?? '',
-                            description: a.description,
-                            icon: a.icon,
-                            date: a.unlockDate ?? undefined
-                        }))}
+                        earned={earnedSteam}
+                        locked={lockedSteam}
                     />
                 )}
                 {xboxAchievements && xboxAchievements.total > 0 && !achievements && (
@@ -219,30 +267,9 @@ export default async function GamePage({ params }: Props) {
                         total={xboxAchievements.total}
                         pct={completionPct ?? 0}
                         status={completion}
-                        items={unlockedXbox.map((a) => ({
-                            id: a.id,
-                            name: a.name,
-                            description: a.description,
-                            icon: a.icon,
-                            date: a.unlockedDate,
-                            score: a.gamerscore
-                        }))}
+                        earned={earnedXbox}
+                        locked={lockedXbox}
                     />
-                )}
-
-                {/* Store link */}
-                {isSteam && appid && (
-                    <a
-                        href={`https://store.steampowered.com/app/${appid}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 mono-label text-muted-foreground/60 hover:text-accent transition-colors duration-150"
-                    >
-                        view on steam
-                        <span className="text-muted-foreground/80" aria-hidden="true">
-                            <ExternalMark />
-                        </span>
-                    </a>
                 )}
             </div>
         </PageTransition>
