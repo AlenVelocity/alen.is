@@ -7,6 +7,7 @@ import { constructMetadata } from '@/lib/metadata'
 import { BeamImage } from '@/components/ui/beam-image'
 import { PageHeader } from '@/components/ui/page-header'
 import { Persona } from '@/components/persona'
+import { Original, SectionHeading } from '@/components/ui/alien-script'
 
 export const metadata: Metadata = constructMetadata({
     title: 'Using',
@@ -162,14 +163,14 @@ const gearSections: GearSection[] = [
         items: [
             {
                 name: 'Moondrop Dawn Pro 2',
-                specs: 'Dual CS43198 · Balanced 4.4mm + 3.5mm · 124mW @ 16Ω',
+                specs: 'Dual CS43198 · Balanced 4.4mm + 3.5mm · 124mW @ 16 ohm',
                 type: 'DAC/Amp',
                 href: 'https://www.headphonezone.in/products/moondrop-dawn-pro-2',
                 badge: 'Primary'
             },
             {
                 name: 'JCALLY JM6 Pro 2',
-                specs: 'CX31993 · MAX97220 Amp · 3.5mm · 70mW @ 32Ω',
+                specs: 'CX31993 · MAX97220 Amp · 3.5mm · 70mW @ 32 ohm',
                 type: 'DAC/Amp',
                 href: 'https://www.headphonezone.in/products/jcally-jm6pro-2'
             },
@@ -266,94 +267,101 @@ const gearSections: GearSection[] = [
     }
 ]
 
-const STATE_IN_USE = 'text-accent border-accent/30'
-const STATE_PLAIN = 'text-muted-foreground border-border/50'
-
 /**
- * What each badge in the list above is called by whoever is in, and its
- * colour. The key is the `badge` value on the item, so the list stays as it
- * is typed. A badge that is not here shows as written, in the plain colour.
+ * What each state in the list above is called by whoever is in. The key is the
+ * `badge` value on the item, so the list stays as it is typed. A state that is
+ * not here shows as written. `inUse` states are set in the person's colour;
+ * the rest are plain.
  */
-const BADGES: Record<string, { alen: string; ban: string; tone: string }> = {
-    Primary: { alen: 'primary', ban: 'the favourite', tone: STATE_IN_USE },
-    Secondary: { alen: 'secondary', ban: 'the other one', tone: STATE_PLAIN },
-    'Daily Driver': { alen: 'daily driver', ban: 'always on me', tone: STATE_IN_USE },
-    Broken: { alen: 'broken', ban: 'quit on me', tone: 'text-destructive border-destructive/30' }
+const STATES: Record<string, { alen: string; ban: string; inUse?: boolean }> = {
+    Primary: { alen: 'primary', ban: 'the favourite', inUse: true },
+    Secondary: { alen: 'secondary', ban: 'the other one' },
+    'Daily Driver': { alen: 'daily driver', ban: 'always on me', inUse: true },
+    Broken: { alen: 'broken', ban: 'quit on me' }
 }
 
-function GearRow({ item }: { item: GearItem }) {
-    const badge = item.badge
-        ? (BADGES[item.badge] ?? {
-              alen: item.badge.toLowerCase(),
-              ban: item.badge.toLowerCase(),
-              tone: STATE_PLAIN
-          })
-        : null
+/** Ban writes in sentence case: "PC Build" is "PC build" to him. The first word stays as typed. */
+function sentenceCase(title: string): string {
+    const [first, ...rest] = title.split(' ')
+    return [first, ...rest.map((word) => word.toLowerCase())].join(' ')
+}
 
-    // Inactive rows dim their contents, not the row itself. Row opacity would also
-    // dim the hover preview, which should always show the item at full strength
-    const rowClassName = `group relative grid gap-x-8 gap-y-1 md:grid-cols-[10rem_1fr] py-3 border-b border-dashed border-border/40 ${
-        item.inactive ? '[&>*:not(.gear-preview)]:opacity-35' : ''
-    }`
+/** A thing that is still listed but no longer on the desk, when it has no state of its own */
+const SHELVED = { alen: 'not in use', ban: 'benched' }
 
-    const content = (
-        <>
-            {/* What kind of thing it is */}
-            <span className="mono-label text-muted-foreground/45 md:text-right md:pt-0.5">{item.type}</span>
+/**
+ * One entry of the glossary: the thing's name as the term, what kind of thing
+ * it is after it, and its numbers as the definition. The name is the link, and
+ * the link is stretched over the whole entry so the target is the entry.
+ */
+function GearEntry({ item }: { item: GearItem }) {
+    const state = item.badge
+        ? (STATES[item.badge] ?? { alen: item.badge.toLowerCase(), ban: item.badge.toLowerCase() })
+        : item.inactive
+          ? SHELVED
+          : null
+    const linked = Boolean(item.href)
+    const lastSpace = item.name.lastIndexOf(' ')
+    const nameHead = item.name.slice(0, lastSpace + 1)
+    const nameLast = item.name.slice(lastSpace + 1)
 
-            {/* The thing, with its numbers underneath */}
-            <div className="min-w-0">
-                <div className="flex items-baseline gap-x-2 gap-y-1 flex-wrap">
-                    {/* Only a row that goes somewhere answers the pointer */}
-                    <span
-                        className={`font-mono-ui text-sm font-medium transition-colors duration-150 ${item.href && !item.inactive ? 'group-hover:text-accent' : ''}`}
+    return (
+        <div className="group relative grid grid-cols-[minmax(0,1fr)_auto] content-start items-baseline gap-x-4 gap-y-1 border-t border-border py-3.5">
+            <dt
+                className={`min-w-0 text-[0.9375rem] font-medium leading-snug ${item.inactive ? 'text-muted-foreground' : ''}`}
+            >
+                {item.href ? (
+                    <a
+                        href={item.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="underline decoration-transparent decoration-1 underline-offset-4 transition-colors duration-150 after:absolute after:inset-0 group-hover:text-accent group-hover:decoration-accent group-active:text-accent"
                     >
-                        {item.name}
-                    </span>
-                    {badge && (
-                        <span className={`mono-label border px-1.5 py-0.5 rounded-sm shrink-0 ${badge.tone}`}>
-                            <Persona alen={badge.alen} ban={badge.ban} />
+                        {nameHead}
+                        {/* The arrow stays on the line of the last word, so it never wraps alone */}
+                        <span className="whitespace-nowrap">
+                            {nameLast}
+                            <ExternalMark className="ml-1 text-muted-foreground transition-colors duration-150 group-hover:text-accent" />
                         </span>
-                    )}
-                    {item.href && (
-                        <span className="mono-label text-muted-foreground/80 shrink-0" aria-hidden="true">
-                            <ExternalMark />
-                        </span>
-                    )}
-                </div>
-                <p className="mono-label text-muted-foreground/80 mt-0.5">{item.specs}</p>
-            </div>
+                    </a>
+                ) : (
+                    item.name
+                )}
+            </dt>
 
-            {/* Product photo, on hover or keyboard focus. It floats, so it keeps a shadow; it fades and does not move */}
-            {item.image && (
+            {/* What kind of thing it is */}
+            <dd className="mono-label text-muted-foreground">{item.type}</dd>
+
+            {/* Its state, in a word, and its numbers */}
+            <dd className="col-span-2 font-data text-xs leading-relaxed text-muted-foreground">
+                {state && (
+                    <span
+                        className={`font-mono-ui text-[0.8125rem] ${'inUse' in state && state.inUse ? 'text-accent' : ''}`}
+                    >
+                        <Persona alen={state.alen} ban={state.ban} />
+                        <span aria-hidden="true">{' · '}</span>
+                    </span>
+                )}
+                {item.specs}
+            </dd>
+
+            {/* A photo of the thing, for a pointer or a keyboard. Flat: it is a plate, like the desk. */}
+            {item.image && linked && (
                 <div
-                    className="gear-preview pointer-events-none absolute right-0 bottom-full z-30 mb-2 hidden opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 md:block"
+                    className="pointer-events-none absolute bottom-full right-0 z-30 mb-1 hidden h-36 w-36 border border-border bg-card opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-has-[a:focus-visible]:opacity-100 md:block"
                     aria-hidden="true"
                 >
-                    <div className="relative w-36 h-36 overflow-hidden rounded-lg border border-border/50 bg-card shadow-xl">
-                        <Image src={item.image} alt="" fill sizes="144px" className="object-contain p-3" />
-                    </div>
+                    <Image src={item.image} alt="" fill sizes="144px" className="object-contain p-3" />
                 </div>
             )}
-        </>
+        </div>
     )
-
-    if (item.href) {
-        return (
-            <a href={item.href} target="_blank" rel="noopener noreferrer" className={rowClassName}>
-                {content}
-            </a>
-        )
-    }
-
-    return <div className={rowClassName}>{content}</div>
 }
 
 export default function Using() {
     return (
         <PageTransition>
-            <div className="container max-w-3xl py-10 md:py-14 px-4">
-                {/* Header */}
+            <div className="container orig-col max-w-3xl py-10 md:py-14 px-4">
                 <PageHeader eyebrow="setup" title="Gear" banTitle="Weapons">
                     <p className="text-sm text-muted-foreground">
                         <Persona
@@ -363,45 +371,38 @@ export default function Using() {
                     </p>
                 </PageHeader>
 
-                {/* My Setup */}
-                <div className="mb-12">
-                    <div className="section-label mb-3">
-                        <Persona alen="my setup" ban="where I do it" />
+                {/* The desk, as a plate: the photograph at the width of the column, and a line under it */}
+                <figure className="has-orig mb-14">
+                    <Original text="my desk in the dark with the lights off and every screen on" />
+                    <div className="relative aspect-[4/3] w-full overflow-hidden border border-border bg-card">
+                        <BeamImage
+                            src="/images/setup.jpg"
+                            alt="My desk in the dark: a vertical monitor, a wide one and the MacBook all showing the same wallpaper, a white keyboard in front, and the PC lit blue on the right."
+                            sizes="(min-width: 768px) 768px, 100vw"
+                            className="object-cover"
+                            quality={90}
+                            priority
+                        />
                     </div>
-                    <div className="relative p-2 rounded ban:rounded-none border border-border/50 bg-muted/10">
-                        {/* Corner brackets: the one place they stay, around the photograph */}
-                        <span className="absolute left-0 top-0 w-3 h-3 border-l border-t border-accent/40 -translate-x-px -translate-y-px" />
-                        <span className="absolute right-0 top-0 w-3 h-3 border-r border-t border-accent/40 translate-x-px -translate-y-px" />
-                        <span className="absolute left-0 bottom-0 w-3 h-3 border-l border-b border-accent/40 -translate-x-px translate-y-px" />
-                        <span className="absolute right-0 bottom-0 w-3 h-3 border-r border-b border-accent/40 translate-x-px translate-y-px" />
+                    <figcaption className="mt-3 text-sm text-muted-foreground">
+                        <Persona alen="my setup, with the lights off." ban="Where I do it." />
+                    </figcaption>
+                </figure>
 
-                        {/* scanline-hover: the saucer runs a scan over the desk when you hover it */}
-                        <div className="relative w-full aspect-[4/3] rounded ban:rounded-none overflow-hidden ring-1 ring-border/40 scanline-hover">
-                            <BeamImage
-                                src="/images/setup.jpg"
-                                alt="My desk in the dark: a vertical monitor, a wide one and the MacBook all showing the same wallpaper, a white keyboard in front, and the PC lit blue on the right."
-                                sizes="(min-width: 768px) 768px, 100vw"
-                                className="object-cover brightness-[1.05]"
-                                quality={90}
-                                priority
-                            />
-                            {/* Tints the whole photo toward the page background while keeping its own color, follows light/dark mode */}
-                            <div className="absolute inset-0 bg-background/40 mix-blend-soft-light pointer-events-none" />
-                            <div className="absolute inset-0 shadow-[inset_0_0_40px_rgba(0,0,0,0.25)] pointer-events-none" />
-                        </div>
-                    </div>
-                </div>
-
-                {/* Sections */}
+                {/* The glossary: a heading per kind of thing, and under it each thing and what it is */}
                 <div className="space-y-12">
                     {gearSections.map((section) => (
                         <section key={section.title}>
-                            <div className="section-label mb-3">{section.title.toLowerCase()}</div>
-                            <div>
+                            <SectionHeading
+                                alen={section.title.toLowerCase()}
+                                ban={sentenceCase(section.title)}
+                                className="mb-4"
+                            />
+                            <dl className="grid gap-x-12 border-b border-border md:grid-cols-2">
                                 {section.items.map((item) => (
-                                    <GearRow key={item.name} item={item} />
+                                    <GearEntry key={item.name} item={item} />
                                 ))}
-                            </div>
+                            </dl>
                         </section>
                     ))}
                 </div>
