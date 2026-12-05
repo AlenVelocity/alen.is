@@ -119,7 +119,10 @@ A pre-baked die-cut image (`public/stickers/<name>.webp`) with Ban's reprint on
 the back (`public/stickers/ban/<name>.webp`). `catalog.ts` lists them with
 their sizes and alt text. To add one, put the source art in `public/`, add it
 to `scripts/make-stickers.mjs`, run `node scripts/make-stickers.mjs`, and add
-it to the catalog.
+it to the catalog. Ban's reprint levels each image first, then maps it to
+black, red and paper, so a dark photo and a pale drawing both come out
+readable. His die-cut is black, so it gets a thin red keyline to show on a
+black page.
 
 - `movable` lets a mouse pick it up and put it down. On touch it only wobbles
   when tapped, so it never fights the scroll.
@@ -192,15 +195,25 @@ and the ghost text suggests the rest. Every route is in it.
 ## Motion
 
 - **Stickers are physical.** Picked up: scale 1.06, a bigger shadow. Put
-  down: a spring with a little overshoot (`--ease-slap`). Thrown hard enough
-  to leave the page: the saucer flies in and brings it back.
+  down: a spring with a little overshoot (`--ease-slap`).
+- **The saucer is one trip, not a pop-in.** Thrown off the page, the alien
+  comes back hanging under the saucer from the side it left by, swinging a
+  beat behind. The saucer slows to a hover over its spot, turns its beam on,
+  lowers it, presses it onto the sheet (a small squash) and leaves the other
+  way, speeding up. On `/alien` the same parts run as a round trip. Both are
+  `animate()` calls on motion values, so every step can follow the last.
 - **Pages arrive** with a 6px rise and fade (`.page-in`, 320ms, CSS, so it
   never waits for hydration).
 - **Notes write themselves** when they scroll into view: words fade in, then
   the arrow draws.
-- **The takeover** (`switchPersona`): `html.flipping` turns on the flip
-  transition, each sticker turns over on its Y axis in order, and the sheet
-  changes colour under them. 1.5s in all.
+- **The takeover** (`switchPersona`, 1.2s): `html.flipping` turns on the flip.
+  Each sticker lifts off the sheet, turns over on its Y axis (640ms, ease
+  in-out) and settles back down, in `flipOrder`, title first. The faces swap
+  at the edge-on moment by `visibility`, not `backface-visibility` (Safari
+  ignores that on anything with a filter), so the wrong side never shows.
+  Lettering keeps its own side's colours (`--alen-ink`, `--ban-ink` and their
+  vinyl) all the way round, and changes size once, at the edge. The sheet
+  changes colour under the stickers, and body text inks back in after.
 - Reduced motion: no flip, no throw, no drawing. Everything is simply there.
 - Drag is only for fine pointers. On a phone, a tap is the gesture.
 
@@ -225,7 +238,6 @@ except `/evil`, which nobody links to either.
 
 ```tsx
 import { Persona, OnlyAlen, OnlyBan } from '@/components/persona'
-
 ;<p>
     <Persona alen="where i've worked, newest first." ban="Everyone who has paid me. They got their money's worth." />
 </p>
@@ -245,15 +257,15 @@ import { Persona, OnlyAlen, OnlyBan } from '@/components/persona'
 
 ### What Ban looks like
 
-|           | Alen                                     | Ban                                                      |
-| --------- | ---------------------------------------- | -------------------------------------------------------- |
-| Sheet     | cool white / night blue                  | warm paper / black                                       |
-| Stickers  | his drawings, white die-cut              | the same drawings reprinted red and black, black die-cut |
-| Lettering | Mochiy Pop One, mint with a white border | Dela Gothic One, red with a black border                 |
-| Body      | Gabarito                                 | Archivo                                                  |
-| Notes     | Shantell, green, bouncy                  | Shantell, red, lowercase, flat                           |
-| Corners   | round                                    | nearly square                                            |
-| Mark      | none                                     | a red line through Alen's word                           |
+|           | Alen                                     | Ban                                                                         |
+| --------- | ---------------------------------------- | --------------------------------------------------------------------------- |
+| Sheet     | cool white / night blue                  | warm paper / black                                                          |
+| Stickers  | his drawings, white die-cut              | the same drawings reprinted red and black, black die-cut with a red keyline |
+| Lettering | Mochiy Pop One, mint with a white border | Dela Gothic One, red with a black border                                    |
+| Body      | Gabarito                                 | Archivo                                                                     |
+| Notes     | Shantell, green, bouncy                  | Shantell, red, lowercase, flat                                              |
+| Corners   | round                                    | nearly square                                                               |
+| Mark      | none                                     | a red line through Alen's word                                              |
 
 ### The two voices
 
