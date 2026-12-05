@@ -1,5 +1,3 @@
-'use client'
-
 import React from 'react'
 import { cn } from '@/lib/utils'
 import { FaReact, FaNodeJs, FaVuejs, FaRust, FaPython, FaAws, FaGithub, FaDiscord, FaNpm } from 'react-icons/fa'
@@ -146,6 +144,11 @@ const techNames: Record<TechType, string> = {
     mysql: 'MySQL',
     redis: 'Redis',
     dotnet: '.NET'
+}
+
+/** What a stack entry is called in plain words. One the list doesn't know shows as typed. */
+export function techName(tech: string): string {
+    return techNames[tech as TechType] ?? tech
 }
 
 // Active colors for each tech (shown on group hover)

@@ -1,5 +1,5 @@
-import { LinkButton } from '@/components/ui/link-button'
-import { PageTransition } from '@/components/ui/page-transition'
+import { ExternalMark } from '@/components/ui/external-mark'
+import { Sticker } from '@/components/sticker/sticker'
 import { constructMetadata } from '@/lib/metadata'
 import { FiDownload } from 'react-icons/fi'
 import { Metadata } from 'next'
@@ -69,7 +69,10 @@ function Bullets({ items }: { items: string[] }) {
     return (
         <ul className="mt-3 space-y-1.5">
             {items.map((item, i) => (
-                <li key={i} className="text-sm text-muted-foreground leading-relaxed break-words">
+                <li
+                    key={i}
+                    className="relative pl-4 text-[0.98rem] leading-[1.6] text-foreground/80 break-words before:absolute before:left-0 before:top-[0.8em] before:h-[2px] before:w-2 before:rounded-full before:bg-muted-foreground/50"
+                >
                     {item}
                 </li>
             ))}
@@ -110,105 +113,105 @@ export default async function Experience() {
     }
 
     return (
-        <PageTransition>
+        <div className="sheet page-in">
             <JsonLd data={experienceSchema} />
-            <div className="container max-w-3xl py-10 md:py-14 px-4">
-                {/* ── Header ─────────────────────────────────────── */}
-                <PageHeader
-                    eyebrow="career"
-                    title="Experience"
-                    banTitle="Record"
-                    aside={
-                        <a
-                            href="/Alen_Resume.pdf"
-                            download
-                            className="inline-flex items-center gap-2 px-3 py-2 text-xs font-mono-ui border border-border/60 hover:text-accent transition-[color,background-color,border-color,scale] duration-150 active:[scale:0.97] rounded-sm shrink-0"
-                        >
-                            <FiDownload className="w-3 h-3" />
-                            <span>
-                                <Persona alen="resume" ban="Take the resume" />
-                            </span>
-                        </a>
-                    }
-                >
-                    <p className="text-sm text-muted-foreground">
-                        <Persona
-                            alen="Where I've worked, newest first."
-                            ban="Everyone who's paid me. They got their money's worth."
-                        />
-                    </p>
-                </PageHeader>
+            <PageHeader
+                word="working"
+                title="Experience"
+                banTitle="Record"
+                eyebrow="where i've been"
+                aside={
+                    <a
+                        href="/Alen_Resume.pdf"
+                        download
+                        className="group inline-flex min-h-10 items-center gap-2 font-semibold"
+                    >
+                        <FiDownload className="h-4 w-4 text-accent" aria-hidden="true" />
+                        <span className="ink-link">
+                            <Persona alen="resume" ban="Take the resume" />
+                        </span>
+                        <span className="label">pdf</span>
+                    </a>
+                }
+                sticker={<Sticker name="logo" width={150} tilt={4} flipOrder={1} />}
+            >
+                <p>
+                    <Persona
+                        alen="Where I've worked, newest first."
+                        ban="Everyone who's paid me. They got their money's worth."
+                    />
+                </p>
+            </PageHeader>
 
-                {/* ── Ledger: when on the left, what on the right ─── */}
-                <div className="border-t border-dashed border-border/40">
-                    {experiences.map((experience, index) => {
-                        const duration = formatDuration(experience.period)
-                        // Each job renders once. Only what Ban tells differently is doubled
-                        const ban = banExperiences[index]
-                        return (
-                            <article
-                                key={experience.id}
-                                className="grid gap-x-8 gap-y-2 md:grid-cols-[10rem_1fr] py-6 border-b border-dashed border-border/40"
-                            >
-                                {/* When */}
-                                <div className="mono-label tabular-nums md:pt-1.5">
-                                    {/* The current job is live state, so the dot and its dates take
-                                        the signal colour. Alen's dot is a glowing beacon; nothing
-                                        glows on Ban's paper, so his only fades */}
+            {/* One job per block: who and when on the first line, what and where on the
+                second, then what got done. Nothing else sits in a recruiter's way. */}
+            <ol className="max-w-[46rem]">
+                {experiences.map((experience, index) => {
+                    const duration = formatDuration(experience.period)
+                    // Each job renders once. Only what Ban tells differently is doubled
+                    const ban = banExperiences[index]
+                    const where =
+                        experience.location.toLowerCase() === experience.workType
+                            ? experience.workType
+                            : `${experience.location} · ${experience.workType}`
+                    return (
+                        <li key={experience.id} className="border-t border-border/70 py-7 first:border-t-0 first:pt-0">
+                            <article>
+                                <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+                                    <h2 className="display text-[1.4rem]">
+                                        {experience.link ? (
+                                            <a
+                                                href={experience.link}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="hover:text-accent transition-colors duration-150"
+                                            >
+                                                {experience.company}
+                                                <ExternalMark className="ml-1 text-[0.7em] text-muted-foreground" />
+                                            </a>
+                                        ) : (
+                                            experience.company
+                                        )}
+                                    </h2>
+                                    {/* The current job is live state, so its dates take the signal
+                                        colour and a dot. Nothing pulses: it is a CV, not a beacon */}
                                     <p
-                                        className={
-                                            experience.current
-                                                ? 'text-signal flex items-center gap-2'
-                                                : 'text-muted-foreground/70'
-                                        }
+                                        className={`data text-[0.95rem] inline-flex items-center gap-2 ${
+                                            experience.current ? 'text-signal font-semibold' : 'text-muted-foreground'
+                                        }`}
                                     >
                                         {experience.current && (
                                             <span
-                                                className="w-1.5 h-1.5 rounded-full ban:rounded-none bg-signal alen:animate-pulse-glow ban:animate-pulse shrink-0"
+                                                className="h-2 w-2 shrink-0 rounded-full ban:rounded-none bg-signal"
                                                 aria-hidden="true"
                                             />
                                         )}
-                                        {shortPeriod(experience.period)}
-                                    </p>
-                                    {duration && <p className="text-muted-foreground/80 mt-0.5">{duration}</p>}
-                                </div>
-
-                                {/* What */}
-                                <div className="min-w-0">
-                                    <div className="flex items-baseline gap-x-3 gap-y-1 flex-wrap">
-                                        <h2 className="text-display text-xl">
-                                            {experience.link ? (
-                                                <LinkButton href={experience.link} target="_blank" className="text-xl">
-                                                    {experience.company}
-                                                </LinkButton>
-                                            ) : (
-                                                experience.company
-                                            )}
-                                        </h2>
-                                        <span className="text-sm text-muted-foreground">
-                                            {ban.position === experience.position ? (
-                                                experience.position
-                                            ) : (
-                                                <Persona alen={experience.position} ban={ban.position} />
+                                        <span>
+                                            {shortPeriod(experience.period)}
+                                            {duration && (
+                                                <span className="font-normal text-muted-foreground"> · {duration}</span>
                                             )}
                                         </span>
-                                    </div>
-                                    <p className="mono-label text-muted-foreground/80 mt-1">
-                                        {experience.location.toLowerCase() === experience.workType
-                                            ? experience.workType
-                                            : `${experience.location} · ${experience.workType}`}
                                     </p>
-                                    <Persona
-                                        as="div"
-                                        alen={<Bullets items={experience.description} />}
-                                        ban={<Bullets items={ban.description} />}
-                                    />
                                 </div>
+                                <p className="mt-1 font-semibold">
+                                    {ban.position === experience.position ? (
+                                        experience.position
+                                    ) : (
+                                        <Persona alen={experience.position} ban={ban.position} />
+                                    )}
+                                    <span className="font-normal text-muted-foreground"> · {where}</span>
+                                </p>
+                                <Persona
+                                    as="div"
+                                    alen={<Bullets items={experience.description} />}
+                                    ban={<Bullets items={ban.description} />}
+                                />
                             </article>
-                        )
-                    })}
-                </div>
-            </div>
-        </PageTransition>
+                        </li>
+                    )
+                })}
+            </ol>
+        </div>
     )
 }

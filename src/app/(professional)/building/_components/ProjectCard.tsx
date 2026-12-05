@@ -1,12 +1,9 @@
-'use client'
-
-import { ExternalMark } from '@/components/ui/external-mark'
-import { useState } from 'react'
+import Image from 'next/image'
 import Link from 'next/link'
-import { TechStack } from '@/components/ui/tech-badge'
-import { DecodeText } from '@/components/ui/decode-text'
+import { ExternalMark } from '@/components/ui/external-mark'
+import { techName } from '@/components/ui/tech-badge'
 import { Persona } from '@/components/persona'
-import { usePersona } from '@/hooks/use-persona'
+import { cn } from '@/lib/utils'
 import type { ProjectDetails } from '@/lib/project-details'
 
 interface Project {
@@ -19,6 +16,7 @@ interface Project {
     period: string
     order: number
     featured: boolean
+    image?: string | null
 }
 
 interface ProjectRowProps {
@@ -34,7 +32,7 @@ const getTypeLabel = (type: string) => {
         case 'GitHub':
             return 'repo'
         case 'NPM':
-            return 'pkg'
+            return 'package'
         case 'Bot':
             return 'bot'
         case 'App':
@@ -47,22 +45,12 @@ const getTypeLabel = (type: string) => {
 /** "December 2024" is too wide for a phone row; the year alone still places it */
 const yearOf = (period: string) => period.trim().split(' ').pop()
 
-/** Every project link leaves the site, so each row ends with the same quiet mark */
-function Leaves() {
-    return (
-        <span className="text-muted-foreground/80" aria-hidden="true">
-            <ExternalMark />
-        </span>
-    )
-}
-
 /**
  * A project's name, which is also its main link. The link is stretched over
- * the whole row (after:inset-0 on a relative parent), so a click anywhere
- * opens the project the way it did when the row itself was the anchor. It is
- * done this way because a row can now hold a second link (its source, a
- * write-up), and an anchor cannot sit inside another anchor.
- * A project whose site is gone has a name and no link.
+ * the whole entry (after:inset-0 on a relative parent), so a click anywhere
+ * opens the project. It is done this way because an entry can also hold a
+ * second link (its source, a write-up), and an anchor cannot sit inside
+ * another anchor. A project whose site is gone has a name and no link.
  */
 function Title({ project, offline, children }: { project: Project; offline?: boolean; children: React.ReactNode }) {
     if (offline) return <>{children}</>
@@ -71,7 +59,7 @@ function Title({ project, offline, children }: { project: Project; offline?: boo
             href={project.link}
             target="_blank"
             rel="noopener noreferrer"
-            className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:outline focus-visible:after:outline-1 focus-visible:after:outline-ring"
+            className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:rounded-md focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:outline-ring"
         >
             {children}
         </a>
@@ -81,11 +69,33 @@ function Title({ project, offline, children }: { project: Project; offline?: boo
 /** Where the main link goes, or that it no longer goes anywhere */
 function Destination({ project, offline }: { project: Project; offline?: boolean }) {
     if (offline) return <Persona alen="offline" ban="gone" />
-    return <>{getTypeLabel(project.type)}</>
+    return (
+        <>
+            {getTypeLabel(project.type)}
+            <ExternalMark className="ml-0.5" />
+        </>
+    )
 }
 
-const QUIET_LINK =
-    'relative z-10 text-muted-foreground/70 hover:text-accent transition-colors duration-200 underline decoration-dashed decoration-border underline-offset-4 hover:decoration-accent'
+/** When it was made, and what kind of thing the main link opens */
+function Meta({ project, offline }: { project: Project; offline?: boolean }) {
+    return (
+        <span className="data shrink-0 text-sm text-muted-foreground">
+            <span className="sm:hidden">{yearOf(project.period)}</span>
+            <span className="hidden sm:inline">{project.period}</span>
+            <span aria-hidden="true"> · </span>
+            <Destination project={project} offline={offline} />
+        </span>
+    )
+}
+
+/** The stack, in words. Icons were a row of logos nobody could read at that size */
+function Stack({ technologies, className }: { technologies: string[]; className?: string }) {
+    if (technologies.length === 0) return null
+    return <p className={cn('text-sm text-muted-foreground', className)}>{technologies.map(techName).join(', ')}</p>
+}
+
+const SIDE_LINK = 'ink-link relative z-10 -my-2 inline-block py-2 font-semibold'
 
 /**
  * The line under a description: the numbers worth saying, then the second and
@@ -95,15 +105,15 @@ const QUIET_LINK =
 function Extras({ details, className }: { details: ProjectDetails; className?: string }) {
     if (!details.facts && !details.repo && !details.writeup) return null
     return (
-        <p className={`mono-label flex flex-wrap items-baseline gap-x-3 gap-y-1 ${className ?? ''}`}>
-            {details.facts && <span className="text-foreground/70">{details.facts.join(' · ')}</span>}
+        <p className={cn('flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm', className)}>
+            {details.facts && <span className="data text-foreground/80">{details.facts.join(' · ')}</span>}
             {details.writeup && (
-                <Link href={details.writeup} className={QUIET_LINK}>
+                <Link href={details.writeup} className={SIDE_LINK}>
                     <Persona alen="write-up" ban="statement" />
                 </Link>
             )}
             {details.repo && (
-                <a href={details.repo} target="_blank" rel="noopener noreferrer" className={QUIET_LINK}>
+                <a href={details.repo} target="_blank" rel="noopener noreferrer" className={SIDE_LINK}>
                     source
                 </a>
             )}
@@ -111,28 +121,21 @@ function Extras({ details, className }: { details: ProjectDetails; className?: s
     )
 }
 
+/** One of the rest: a row of text, a hairline under it */
 export function ProjectRow({ project, banDescription, details }: ProjectRowProps) {
     return (
-        <article className="group relative py-3.5 border-b border-dashed border-border/50">
-            <div className="flex items-baseline justify-between gap-4">
-                <h3 className="font-mono-ui text-sm font-medium min-w-0 truncate group-hover:text-accent transition-colors duration-200">
+        <article className="group relative border-t border-border/70 py-4">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5">
+                <h3 className="min-w-0 font-semibold transition-colors duration-150 group-hover:text-accent">
                     <Title project={project} offline={details.offline}>
                         {project.title}
                     </Title>
                 </h3>
-
-                <span className="mono-label text-muted-foreground/80 shrink-0 tabular-nums inline-flex items-baseline gap-2">
-                    <span>
-                        <Destination project={project} offline={details.offline} />
-                    </span>
-                    <span className="sm:hidden">{yearOf(project.period)}</span>
-                    <span className="hidden sm:inline">{project.period}</span>
-                    {!details.offline && <Leaves />}
-                </span>
+                <Meta project={project} offline={details.offline} />
             </div>
 
             {/* A name alone does not say what the thing is */}
-            <p className="text-sm text-muted-foreground leading-relaxed mt-1 max-w-prose">
+            <p className="mt-1 text-[0.98rem] leading-[1.6] text-foreground/75">
                 <Persona alen={project.description} ban={banDescription ?? project.description} />
             </p>
 
@@ -141,46 +144,51 @@ export function ProjectRow({ project, banDescription, details }: ProjectRowProps
     )
 }
 
-export function ProjectDetail({ project, banDescription, details }: ProjectRowProps) {
-    const [hovered, setHovered] = useState(false)
-    // The glyph decode is the ship's. Nothing on Ban's paper scrambles
-    const persona = usePersona()
+interface FeaturedProps extends ProjectRowProps {
+    /** Which way its screenshot leans. Alternates down the list. */
+    lean: 1 | -1
+}
 
+/**
+ * A project worth a few more lines: bigger name, the stack, and, when there is
+ * one, a screenshot stuck in the margin beside it like a sticker.
+ */
+export function FeaturedProject({ project, banDescription, details, lean }: FeaturedProps) {
     return (
-        <article
-            onMouseEnter={() => setHovered(true)}
-            onMouseLeave={() => setHovered(false)}
-            onFocus={() => setHovered(true)}
-            onBlur={() => setHovered(false)}
-            className="group relative py-5 border-b border-dashed border-border/50"
-        >
-            {/* Title row: name left, when right */}
-            <div className="flex items-baseline justify-between gap-4 mb-1.5">
-                <h3 className="text-display text-lg md:text-xl min-w-0 break-words group-hover:text-accent transition-colors duration-200">
-                    <Title project={project} offline={details.offline}>
-                        <DecodeText text={project.title} active={hovered && persona === 'alen'} />
-                    </Title>
-                </h3>
-                <span className="mono-label text-muted-foreground/80 shrink-0 tabular-nums">
-                    <span className="sm:hidden">{yearOf(project.period)}</span>
-                    <span className="hidden sm:inline">{project.period}</span>
-                </span>
+        <article className="group relative grid gap-x-12 gap-y-5 pb-7 lg:grid-cols-[minmax(0,46rem)_1fr]">
+            {/* The hairline runs under the words only, so the margin stays the screenshot's */}
+            <div className="min-w-0 border-t border-border/70 pt-6">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                    <h3 className="display min-w-0 text-[1.4rem] transition-colors duration-150 group-hover:text-accent">
+                        <Title project={project} offline={details.offline}>
+                            {project.title}
+                        </Title>
+                    </h3>
+                    <Meta project={project} offline={details.offline} />
+                </div>
+
+                <p className="mt-2 text-[1.02rem] leading-[1.65] text-foreground/85">
+                    <Persona alen={project.description} ban={banDescription ?? project.description} />
+                </p>
+
+                <Stack technologies={project.technologies} className="mt-2" />
+                <Extras details={details} className="mt-2" />
             </div>
 
-            <p className="text-sm text-muted-foreground leading-relaxed mb-3 max-w-prose">
-                <Persona alen={project.description} ban={banDescription ?? project.description} />
-            </p>
-
-            <Extras details={details} className="mb-3" />
-
-            {/* Stack left, destination right. Icons stay monochrome until the row is hovered */}
-            <div className="flex items-center justify-between gap-4">
-                <TechStack technologies={project.technologies.slice(0, 6)} colorOnGroupHover />
-                <span className="mono-label text-muted-foreground/80 shrink-0 inline-flex items-baseline gap-1.5">
-                    <Destination project={project} offline={details.offline} />
-                    {!details.offline && <Leaves />}
-                </span>
-            </div>
+            {project.image && (
+                <div className="flex justify-center lg:block">
+                    {/* Content, not decoration: a picture of the thing, given the sticker's edge */}
+                    <Image
+                        src={project.image}
+                        alt={`${project.title}, a screenshot`}
+                        width={600}
+                        height={330}
+                        sizes="300px"
+                        className="h-auto w-[min(100%,300px)] rounded-[10px] ring-[3px] ring-[hsl(var(--vinyl))] [filter:var(--sticker-shadow)] ban:rounded-[3px] lg:mt-7 lg:w-[260px]"
+                        style={{ rotate: `${lean * 2.5}deg` }}
+                    />
+                </div>
+            )}
         </article>
     )
 }
