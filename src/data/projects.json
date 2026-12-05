@@ -1,39 +1,27 @@
 [
     {
-        "id": "everycube-2026",
-        "title": "Every Cube",
-        "period": "August 2026",
-        "description": "Every possible Rubik's Cube position on one page you can scroll. All 43 quintillion. Each one is worked out from its number and drawn in 3D, so there's no database.",
-        "link": "https://everycube.alen.is",
-        "type": "Website",
-        "technologies": ["typescript", "next", "react", "tailwind"],
+        "id": "infinity-2020",
+        "title": "Infinity",
+        "period": "July 2020",
+        "description": "A utility bot for WhatsApp. The oldest thing on this page, and the reason the rest exists.",
+        "link": "https://github.com/Synthesized-Infinity",
+        "type": "Bot",
+        "technologies": ["typescript", "node", "mongodb"],
         "featured": true,
         "order": 0,
         "published": true
     },
     {
-        "id": "mercor-work-2025",
-        "title": "Mercor Work",
-        "period": "July 2025",
-        "description": "Mercor's marketplace for contract work. I built the survey, availability and verification flows.",
-        "link": "https://work.mercor.com",
-        "type": "Website",
-        "technologies": ["next", "typescript", "python", "django", "ai", "mongodb", "postgres"],
+        "id": "wa-sticker-formatter-2021",
+        "title": "Wa-Sticker-Formatter",
+        "period": "March 2021",
+        "description": "An npm package that makes WhatsApp stickers out of images and videos, with editable pack and author metadata.",
+        "link": "https://www.npmjs.com/package/wa-sticker-formatter",
+        "type": "NPM",
+        "image": "/projects/wa-sticker-formatter.jpg",
+        "technologies": ["typescript", "node", "npm"],
         "featured": true,
         "order": 1,
-        "published": true
-    },
-    {
-        "id": "t2chat-2025",
-        "title": "T2Chat",
-        "period": "January 2025",
-        "description": "An open source chat app that works with several model providers.",
-        "link": "https://t2chat.vercel.app",
-        "type": "Website",
-        "image": "/projects/t2chat.jpg",
-        "technologies": ["typescript", "next", "convex", "tailwind", "shadcn", "ai"],
-        "featured": true,
-        "order": 2,
         "published": true
     },
     {
@@ -46,19 +34,47 @@
         "image": "/projects/valdle.jpg",
         "technologies": ["typescript", "next", "prisma", "postgres", "valorant", "discord", "tailwind", "shadcn"],
         "featured": true,
+        "order": 2,
+        "published": true
+    },
+    {
+        "id": "everycube-2026",
+        "title": "Every Cube",
+        "period": "August 2026",
+        "description": "Every possible Rubik's Cube position on one page you can scroll. All 43 quintillion. Each one is worked out from its number and drawn in 3D, so there's no database.",
+        "link": "https://everycube.alen.is",
+        "type": "Website",
+        "image": "/projects/everycube.jpg",
+        "technologies": ["typescript", "next", "react", "tailwind"],
+        "featured": true,
         "order": 3,
         "published": true
     },
     {
-        "id": "wa-sticker-formatter-2021",
-        "title": "Wa-Sticker-Formatter",
-        "period": "March 2021",
-        "description": "An npm package that makes WhatsApp stickers out of images and videos, with editable pack and author metadata.",
-        "link": "https://www.npmjs.com/package/wa-sticker-formatter",
-        "type": "NPM",
-        "technologies": ["typescript", "node", "npm"],
+        "id": "wand-2026",
+        "title": "Wand",
+        "period": "November 2026",
+        "description": "A desktop app for Windows and macOS that turns a Switch 2 Joy-Con into a wand. Hold a button, draw a shape in the air, and it runs a shortcut, a media key or a program. Lay it on the desk and it's a mouse.",
+        "link": "https://wand.alen.is",
+        "type": "App",
+        "image": "/projects/wand.jpg",
+        "technologies": ["rust", "Tauri", "typescript", "WebGL"],
         "featured": true,
         "order": 4,
+        "published": true
+    },
+    {
+        "id": "kalidokit-2021",
+        "title": "Kalidokit",
+        "period": "November 2021",
+        "description": "A face and pose tracking solver for MediaPipe and TensorFlow.js models. It's yeemachine's project. I'm its second biggest contributor.",
+        "link": "https://github.com/yeemachine/kalidokit",
+        "type": "GitHub",
+        "image": "/projects/kalidokit.jpg",
+        "icon": "unicorn",
+        "technologies": ["typescript", "mediapipe", "tensorflow"],
+        "featured": true,
+        "order": 5,
         "published": true
     },
     {
@@ -68,9 +84,49 @@
         "description": "A programming language with cat puns for keywords, written in Rust. It also runs in the browser, so the site has a playground.",
         "link": "https://meow.alen.is",
         "type": "Website",
+        "image": "/projects/meowscript.jpg",
         "technologies": ["rust", "next", "wasm", "tailwind"],
         "featured": true,
-        "order": 5,
+        "order": 6,
+        "published": true
+    },
+    {
+        "id": "fling-2026",
+        "title": "Fling",
+        "period": "November 2026",
+        "description": "Share something on an Android phone, point the phone at a computer and flick. It lands on the screen where you aimed. Pull the phone back and the computer's clipboard comes with it. Home Wi-Fi only: no account, no server.",
+        "link": "https://fling.alen.is",
+        "type": "App",
+        "image": "/projects/fling.jpg",
+        "technologies": ["Kotlin", "rust", "Tauri", "typescript"],
+        "featured": true,
+        "order": 7,
+        "published": true
+    },
+    {
+        "id": "whatsapp-botto-2021",
+        "title": "WhatsApp Botto",
+        "period": "March 2021",
+        "description": "Two open source WhatsApp bots from the Synthesized Infinity days. Xre came first and Void was the rewrite.",
+        "link": "https://github.com/Synthesized-Infinity/Whatsapp-Botto-Xre",
+        "type": "Bot",
+        "image": "/projects/whatsapp-botto.jpg",
+        "technologies": ["typescript", "node", "tensorflow"],
+        "featured": true,
+        "order": 8,
+        "published": true
+    },
+    {
+        "id": "t2chat-2025",
+        "title": "T2Chat",
+        "period": "January 2025",
+        "description": "An open source chat app that works with several model providers.",
+        "link": "https://t2chat.vercel.app",
+        "type": "Website",
+        "image": "/projects/t2chat.jpg",
+        "technologies": ["typescript", "next", "convex", "tailwind", "shadcn", "ai"],
+        "featured": true,
+        "order": 9,
         "published": true
     },
     {
@@ -81,21 +137,8 @@
         "link": "https://github.com/AlenVelocity/WakeToXbox",
         "type": "App",
         "technologies": ["dotnet"],
-        "featured": true,
-        "order": 6,
-        "published": true
-    },
-    {
-        "id": "kalidokit-2021",
-        "title": "Kalidokit",
-        "period": "November 2021",
-        "description": "A face and pose tracking solver for MediaPipe and TensorFlow.js models. It's yeemachine's project. I'm its second biggest contributor.",
-        "link": "https://github.com/yeemachine/kalidokit",
-        "type": "GitHub",
-        "icon": "unicorn",
-        "technologies": ["typescript", "mediapipe", "tensorflow"],
-        "featured": true,
-        "order": 7,
+        "featured": false,
+        "order": 10,
         "published": true
     },
     {
@@ -107,7 +150,7 @@
         "type": "App",
         "technologies": ["dotnet"],
         "featured": false,
-        "order": 8,
+        "order": 11,
         "published": true
     },
     {
@@ -119,7 +162,19 @@
         "type": "GitHub",
         "technologies": ["typescript", "next", "wasm"],
         "featured": false,
-        "order": 9,
+        "order": 12,
+        "published": true
+    },
+    {
+        "id": "spotifydl-core-2021",
+        "title": "spotifydl-core",
+        "period": "May 2021",
+        "description": "An npm package that looks up tracks, albums and playlists on Spotify and downloads the music.",
+        "link": "https://www.npmjs.com/package/spotifydl-core",
+        "type": "NPM",
+        "technologies": ["typescript", "node", "npm"],
+        "featured": false,
+        "order": 13,
         "published": true
     },
     {
@@ -131,7 +186,7 @@
         "type": "Website",
         "technologies": ["typescript", "next", "ai"],
         "featured": false,
-        "order": 10,
+        "order": 14,
         "published": true
     },
     {
@@ -143,7 +198,7 @@
         "type": "Website",
         "technologies": ["typescript", "next", "tailwind", "shadcn"],
         "featured": false,
-        "order": 11,
+        "order": 15,
         "published": true
     },
     {
@@ -155,7 +210,7 @@
         "type": "Website",
         "technologies": ["typescript", "next", "react", "tailwind", "shadcn", "overwatch"],
         "featured": false,
-        "order": 12,
+        "order": 16,
         "published": true
     },
     {
@@ -167,7 +222,7 @@
         "type": "Website",
         "technologies": ["typescript", "next", "prisma", "postgres", "overwatch"],
         "featured": false,
-        "order": 13,
+        "order": 17,
         "published": true
     },
     {
@@ -179,7 +234,7 @@
         "type": "Website",
         "technologies": ["typescript", "react", "next", "ai", "llm"],
         "featured": false,
-        "order": 14,
+        "order": 18,
         "published": true
     },
     {
@@ -191,7 +246,7 @@
         "type": "NPM",
         "technologies": ["typescript", "node", "npm", "ai"],
         "featured": false,
-        "order": 15,
+        "order": 19,
         "published": true
     },
     {
@@ -203,7 +258,19 @@
         "type": "GitHub",
         "technologies": ["typescript", "node", "langchain", "llm"],
         "featured": false,
-        "order": 16,
+        "order": 20,
+        "published": true
+    },
+    {
+        "id": "regexus-2023",
+        "title": "Regexus",
+        "period": "December 2023",
+        "description": "Regular expressions you can read. You build the pattern from named steps instead of symbols. A port of regexpbuilderphp to TypeScript.",
+        "link": "https://www.npmjs.com/package/regexus",
+        "type": "NPM",
+        "technologies": ["typescript", "npm"],
+        "featured": false,
+        "order": 21,
         "published": true
     },
     {
@@ -215,7 +282,7 @@
         "type": "GitHub",
         "technologies": ["rust", "wasm"],
         "featured": false,
-        "order": 17,
+        "order": 22,
         "published": true
     },
     {
@@ -227,7 +294,7 @@
         "type": "GitHub",
         "technologies": ["typescript", "node"],
         "featured": false,
-        "order": 18,
+        "order": 23,
         "published": true
     },
     {
@@ -239,7 +306,7 @@
         "type": "NPM",
         "technologies": ["typescript", "node", "npm"],
         "featured": false,
-        "order": 19,
+        "order": 24,
         "published": true
     },
     {
@@ -251,32 +318,20 @@
         "type": "NPM",
         "technologies": ["typescript", "node", "npm"],
         "featured": false,
-        "order": 20,
+        "order": 25,
         "published": true
     },
     {
-        "id": "whatsapp-botto-2021",
-        "title": "WhatsApp Botto",
-        "period": "March 2021",
-        "description": "Two open source WhatsApp bots from the Synthesized Infinity days. Xre came first and Void was the rewrite.",
-        "link": "https://github.com/Synthesized-Infinity/Whatsapp-Botto-Xre",
-        "type": "Bot",
-        "technologies": ["typescript", "node", "tensorflow"],
+        "id": "mercor-work-2025",
+        "title": "Mercor Work",
+        "period": "July 2025",
+        "description": "Mercor's marketplace for contract work. I built the survey, availability and verification flows.",
+        "link": "https://work.mercor.com",
+        "type": "Website",
+        "technologies": ["next", "typescript", "python", "django", "ai", "mongodb", "postgres"],
         "featured": false,
-        "order": 21,
-        "published": true
-    },
-    {
-        "id": "infinity-2020",
-        "title": "Infinity",
-        "period": "July 2020",
-        "description": "A utility bot for WhatsApp. The oldest thing on this page, and the reason the rest exists.",
-        "link": "https://github.com/Synthesized-Infinity",
-        "type": "Bot",
-        "technologies": ["typescript", "node", "mongodb"],
-        "featured": false,
-        "order": 22,
-        "published": true
+        "order": 99,
+        "published": false
     },
     {
         "id": "press-2024",
@@ -288,7 +343,7 @@
         "icon": "cloud",
         "technologies": ["typescript", "vue", "frappe", "mariadb", "scaleway"],
         "featured": false,
-        "order": 99,
+        "order": 100,
         "published": false
     }
 ]

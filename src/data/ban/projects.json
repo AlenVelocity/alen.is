@@ -2,9 +2,6 @@
     "t2chat-2025": {
         "description": "An open source chat app. It talks to several model providers and sticks with none of them."
     },
-    "mercor-work-2025": {
-        "description": "Mercor's marketplace for contract work. The survey, availability and verification flows are mine. I like making people fill things in."
-    },
     "valdle-2024": {
         "description": "The official Valorant Discord asked for an arcade game for their community. I don't usually take requests."
     },
@@ -67,5 +64,17 @@
     },
     "whatsapp-botto-2021": {
         "description": "Two open source WhatsApp bots. Xre came first and Void was the rewrite. People forked them 263 times. I count that as followers."
+    },
+    "wand-2026": {
+        "description": "A Joy-Con that casts spells on Windows and macOS. I draw a circle in the air and the computer does what it's told."
+    },
+    "fling-2026": {
+        "description": "Point the phone at the computer and throw. It lands where I aimed. I don't miss."
+    },
+    "spotifydl-core-2021": {
+        "description": "An npm package that takes songs off Spotify. I said takes."
+    },
+    "regexus-2023": {
+        "description": "Regular expressions in words, so nobody has to read the symbols. Nobody should."
     }
 }
