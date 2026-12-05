@@ -4,11 +4,12 @@ import JsonLd from '@/components/JsonLd'
 import { runGetProjects } from '@/lib/cms-db'
 import { asBanProjects } from '@/lib/ban-content'
 import { projectDetails } from '@/lib/project-details'
-import { ProjectDetail, ProjectRow } from './_components/ProjectCard'
+import { ProjectIndexRow, ProjectPlate } from './_components/project-plate'
 
 import { constructMetadata } from '@/lib/metadata'
 import { PageHeader } from '@/components/ui/page-header'
 import { Persona } from '@/components/persona'
+import { SectionHeading } from '@/components/ui/alien-script'
 
 export const metadata: Metadata = constructMetadata({
     title: 'Projects',
@@ -42,7 +43,7 @@ export default async function Building() {
     return (
         <PageTransition>
             <JsonLd data={projectsSchema} />
-            <div className="container max-w-3xl py-10 md:py-14 px-4">
+            <div className="container orig-col max-w-3xl py-10 md:py-14 px-4">
                 {/* ── Header ───────────────────────────────────── */}
                 <PageHeader eyebrow="work" title="Projects" banTitle="Schemes">
                     <p className="text-sm text-muted-foreground">
@@ -53,15 +54,19 @@ export default async function Building() {
                     </p>
                 </PageHeader>
 
-                {/* ── Featured ─────────────────────────────────── */}
+                {allProjects.length === 0 && (
+                    <p className="border-t border-border py-8 text-sm text-muted-foreground">
+                        <Persona alen="Nothing to show right now." ban="Nothing here. I moved it." />
+                    </p>
+                )}
+
+                {/* ── Featured: one wide plate each ─────────────── */}
                 {featuredProjects.length > 0 && (
-                    <section className="mb-14">
-                        <div className="section-label mb-4">
-                            <Persona alen="featured" ban="big schemes" />
-                        </div>
-                        <div className="grid md:grid-cols-2 gap-x-10">
+                    <section className="mb-16">
+                        <SectionHeading alen="featured" ban="big schemes" className="mb-4" />
+                        <div className="border-t border-border">
                             {featuredProjects.map((project) => (
-                                <ProjectDetail
+                                <ProjectPlate
                                     key={project.id}
                                     project={project}
                                     banDescription={banDescriptions.get(project.id)}
@@ -72,15 +77,13 @@ export default async function Building() {
                     </section>
                 )}
 
-                {/* ── Other ─────────────────────────────────────── */}
+                {/* ── Everything else: an index, a line each ────── */}
                 {otherProjects.length > 0 && (
                     <section>
-                        <div className="section-label mb-4">
-                            <Persona alen="everything else" ban="small schemes" />
-                        </div>
-                        <div>
+                        <SectionHeading alen="everything else" ban="small schemes" className="mb-4" />
+                        <div className="border-t border-border">
                             {otherProjects.map((project) => (
-                                <ProjectRow
+                                <ProjectIndexRow
                                     key={project.id}
                                     project={project}
                                     banDescription={banDescriptions.get(project.id)}

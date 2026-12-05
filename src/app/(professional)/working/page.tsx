@@ -8,6 +8,7 @@ import { runGetExperiences } from '@/lib/cms-db'
 import { asBanExperiences } from '@/lib/ban-content'
 import { PageHeader } from '@/components/ui/page-header'
 import { Persona } from '@/components/persona'
+import { Original } from '@/components/ui/alien-script'
 
 // ─── Period parsing ──────────────────────────────────────────────────────────
 // Periods are free text in the CMS ("July 2025 - January 2026", "Dec 2021 - Sep 2022",
@@ -112,7 +113,7 @@ export default async function Experience() {
     return (
         <PageTransition>
             <JsonLd data={experienceSchema} />
-            <div className="container max-w-3xl py-10 md:py-14 px-4">
+            <div className="container orig-col max-w-3xl py-10 md:py-14 px-4">
                 {/* ── Header ─────────────────────────────────────── */}
                 <PageHeader
                     eyebrow="career"
@@ -122,7 +123,7 @@ export default async function Experience() {
                         <a
                             href="/Alen_Resume.pdf"
                             download
-                            className="inline-flex items-center gap-2 px-3 py-2 text-xs font-mono-ui border border-border/60 hover:text-accent transition-[color,background-color,border-color,scale] duration-150 active:[scale:0.97] rounded-sm shrink-0"
+                            className="inline-flex items-center gap-2 px-3 py-2 text-xs font-mono-ui border border-border hover:text-accent hover:border-accent/60 transition-[color,background-color,border-color,scale] duration-150 active:[scale:0.97] rounded-sm shrink-0"
                         >
                             <FiDownload className="w-3 h-3" />
                             <span>
@@ -140,7 +141,7 @@ export default async function Experience() {
                 </PageHeader>
 
                 {/* ── Ledger: when on the left, what on the right ─── */}
-                <div className="border-t border-dashed border-border/40">
+                <div className="border-t border-border">
                     {experiences.map((experience, index) => {
                         const duration = formatDuration(experience.period)
                         // Each job renders once. Only what Ban tells differently is doubled
@@ -148,13 +149,13 @@ export default async function Experience() {
                         return (
                             <article
                                 key={experience.id}
-                                className="grid gap-x-8 gap-y-2 md:grid-cols-[10rem_1fr] py-6 border-b border-dashed border-border/40"
+                                className="has-orig grid gap-x-8 gap-y-2 md:grid-cols-[10rem_1fr] py-6 border-b border-border"
                             >
+                                <Original text={experience.description.join(' ')} />
                                 {/* When */}
                                 <div className="mono-label tabular-nums md:pt-1.5">
                                     {/* The current job is live state, so the dot and its dates take
-                                        the signal colour. Alen's dot is a glowing beacon; nothing
-                                        glows on Ban's paper, so his only fades */}
+                                        the signal colour, and the dot is the one thing here that moves */}
                                     <p
                                         className={
                                             experience.current
@@ -164,7 +165,7 @@ export default async function Experience() {
                                     >
                                         {experience.current && (
                                             <span
-                                                className="w-1.5 h-1.5 rounded-full ban:rounded-none bg-signal alen:animate-pulse-glow ban:animate-pulse shrink-0"
+                                                className="w-1.5 h-1.5 rounded-full ban:rounded-none bg-signal animate-pulse motion-reduce:animate-none shrink-0"
                                                 aria-hidden="true"
                                             />
                                         )}
