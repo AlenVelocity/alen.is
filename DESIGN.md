@@ -133,7 +133,9 @@ black page.
 
 Current stickers: `aliensheen` (watermelon alien), `ufosheens` (saucer),
 `pusheen`, `naho`, `logo` (his old logo), `rakko` (the otter, him), `rinu`,
-`bicat`, `setup` (his desk).
+`bicat`, `setup` (his desk), `alienme` and `alienme-head` (him as an alien, drawn by
+his friends for his birthday; Ban's side is his own edit, with the red antenna
+and the eyebrows, passed as `banSrc`).
 
 ### Lettering
 

@@ -23,6 +23,10 @@ try {
  * border: white border width, in px
  * shape: 'cut' follows the artwork's own outline (needs transparency),
  *        'circle' and 'round' crop an opaque photo first
+ * banSrc: Ban's own version of the picture, when there is one. It still goes
+ *         through his print, so it matches his other stickers.
+ *
+ * Pass names to bake only those: `node scripts/make-stickers.mjs alienme`
  */
 const STICKERS = [
     { name: 'aliensheen', src: 'public/aliensheen.webp', size: 480, border: 16, shape: 'cut' },
@@ -33,7 +37,26 @@ const STICKERS = [
     { name: 'rakko', src: 'public/images/me-rakko.jpg', size: 520, border: 18, shape: 'circle' },
     { name: 'rinu', src: 'public/images/rinu-cool.webp', size: 460, border: 16, shape: 'round' },
     { name: 'bicat', src: 'public/bicat.jpg', size: 560, border: 16, shape: 'round' },
-    { name: 'setup', src: 'public/images/setup.jpg', size: 1400, border: 22, shape: 'round' }
+    { name: 'setup', src: 'public/images/setup.jpg', size: 1400, border: 22, shape: 'round' },
+    // Drawn by his friends for his birthday. Ban's versions have the red antenna and the eyebrows
+    {
+        name: 'alienme',
+        src: 'public/images/alien-me.png',
+        banSrc: 'public/images/alien-me-evil.png',
+        // A paler print, so his red antenna shows against the background
+        banPaper: [0.5, 0.7],
+        size: 560,
+        border: 16,
+        shape: 'round'
+    },
+    {
+        name: 'alienme-head',
+        src: 'public/images/alien-me-head.png',
+        banSrc: 'public/images/alien-me-head-evil.png',
+        size: 400,
+        border: 14,
+        shape: 'round'
+    }
 ]
 
 async function cutOut(src, size, shape) {
@@ -58,7 +81,12 @@ async function cutOut(src, size, shape) {
  * Ban's side of a sticker: the same picture printed in three inks (black,
  * his red, the paper), the way a cheap one-colour re-print comes out
  */
-async function banPrint(png) {
+/**
+ * paper: where the highlights start turning to paper (lower = more paper).
+ * keepRed: anything already strongly red in the picture stays red, so a red
+ * detail Ban drew in himself isn't lost in the print.
+ */
+async function banPrint(png, { paper: paperFrom = [0.66, 0.86], keepRed = false } = {}) {
     const { data, info } = await sharp(png).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
     const ink = [18, 10, 11]
     const red = [229, 36, 43]
@@ -80,11 +108,17 @@ async function banPrint(png) {
         return t * t * (3 - 2 * t)
     }
     for (let i = 0; i < data.length; i += 4) {
+        if (keepRed && data[i] > 150 && data[i] - Math.max(data[i + 1], data[i + 2]) > 70) {
+            data[i] = red[0]
+            data[i + 1] = red[1]
+            data[i + 2] = red[2]
+            continue
+        }
         const l = Math.min(1, Math.max(0, (lum(i) - lo) / span))
         // Three inks: shadows in black, the middle in red, highlights in paper.
         // The red band is wide on purpose: it is Ban's colour, not an accent.
         const toRed = smooth(0.16, 0.34, l)
-        const toPaper = smooth(0.66, 0.86, l)
+        const toPaper = smooth(paperFrom[0], paperFrom[1], l)
         for (let c = 0; c < 3; c++) {
             const base = ink[c] + (red[c] - ink[c]) * toRed
             data[i + c] = Math.round(base + (paper[c] - base) * toPaper)
@@ -148,15 +182,22 @@ async function write(buffer, file) {
     console.log(`${file}: ${m.width}x${m.height}`)
 }
 
-async function bake({ name, src, size, border, shape }) {
+async function bake({ name, src, banSrc, banPaper, size, border, shape }) {
     const art = await cutOut(src, size, shape)
+    const banArt = banSrc ? await cutOut(banSrc, size, shape) : art
     mkdirSync('public/stickers/ban', { recursive: true })
     await write(await withBorder(art, border, '#ffffff'), `public/stickers/${name}.webp`)
     // Ban's are black vinyl, so they get a border even where Alen's has none
     await write(
-        await withBorder(await banPrint(art), Math.max(border, 12), '#0b0a0a', 3),
+        await withBorder(
+            await banPrint(banArt, { paper: banPaper, keepRed: !!banSrc }),
+            Math.max(border, 12),
+            '#0b0a0a',
+            3
+        ),
         `public/stickers/ban/${name}.webp`
     )
 }
 
-for (const s of STICKERS) await bake(s)
+const only = process.argv.slice(2)
+for (const s of STICKERS) if (!only.length || only.includes(s.name)) await bake(s)

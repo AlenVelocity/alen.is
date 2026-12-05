@@ -213,14 +213,30 @@ export default async function Home() {
             )}
 
             {/* ── Contact ──────────────────────────────────────────────── */}
-            <section className="column mt-16">
-                <SectionTitle alen="say hi" ban="where to find me" />
-                <p className="text-[1.08rem] leading-[1.7] text-foreground/85">
-                    <Persona
-                        alen={richText(personalInfo.contact_description)}
-                        ban={richText(banInfo.contact_description)}
-                    />
-                </p>
+            <section className="relative mt-16">
+                <div className="column">
+                    <SectionTitle alen="say hi" ban="where to find me" />
+                    <p className="text-[1.08rem] leading-[1.7] text-foreground/85">
+                        <Persona
+                            alen={richText(personalInfo.contact_description)}
+                            ban={richText(banInfo.contact_description)}
+                        />
+                    </p>
+                </div>
+
+                {/* His friends' drawing of him, in the margin like the desk above */}
+                <div className="hidden lg:flex absolute right-8 -top-6 w-[180px] flex-col items-center">
+                    <Sticker name="alienme-head" width={140} tilt={-5} flipOrder={4} />
+                    <Note
+                        arrow="up"
+                        arrowSide="before"
+                        tilt={3}
+                        arrowWidth={40}
+                        className="mt-2 ml-8 whitespace-nowrap"
+                    >
+                        <Persona alen="my friends drew me" ban="i fixed the eyebrows" />
+                    </Note>
+                </div>
             </section>
         </div>
     )

@@ -7,6 +7,7 @@ import { posthog } from '@/components/posthog-provider'
 import { Persona } from '@/components/persona'
 import { Lettering } from '@/components/sticker/lettering'
 import { Note } from '@/components/sticker/note'
+import { Sticker } from '@/components/sticker/sticker'
 import { STICKERS } from '@/components/sticker/catalog'
 import { cn } from '@/lib/utils'
 
@@ -221,7 +222,15 @@ export function AlienReveal() {
     const resting = phase === 'idle' || phase === 'back'
 
     return (
-        <div className="sheet page-in flex flex-col items-center py-10 text-center">
+        <div className="sheet page-in relative flex flex-col items-center py-10 text-center">
+            {/* The evidence, in the margin: his friends drew him like this for his birthday */}
+            <figure className="absolute left-2 top-1/2 hidden w-[200px] -translate-y-1/2 xl:block 2xl:left-10">
+                <Sticker name="alienme" width={200} tilt={-4} flipOrder={3} />
+                <Note arrow="up" arrowSide="before" tilt={3} arrowWidth={50} className="mt-1 ml-6 whitespace-nowrap">
+                    <Persona alen="proof. my friends drew it" ban="Exhibit B. Accurate now." />
+                </Note>
+            </figure>
+
             <p className="label">
                 <Persona alen="alen is" ban={<span className="ban-struck">alien</span>} />
             </p>

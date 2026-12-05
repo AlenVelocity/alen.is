@@ -17,7 +17,14 @@ export const STICKERS = {
         w: 1446,
         h: 1046,
         alt: "Alen's desk at night: two monitors, a laptop, a glass PC case and posters on the wall"
-    }
+    },
+    // Drawn by his friends for his birthday
+    alienme: {
+        w: 563,
+        h: 594,
+        alt: 'Alen drawn as a green alien with antennae, glasses and a moustache, sticking his tongue out'
+    },
+    'alienme-head': { w: 430, h: 430, alt: "Alen's head drawn as a startled green alien with antennae and glasses" }
 } as const
 
 export type StickerName = keyof typeof STICKERS
