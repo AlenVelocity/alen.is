@@ -5,6 +5,8 @@ import Link from 'next/link'
 import { animate, motion, useMotionValue, useReducedMotion, useTransform, type MotionValue } from 'framer-motion'
 import { posthog } from '@/components/posthog-provider'
 import { Persona } from '@/components/persona'
+import { ArtistNames } from '@/components/artist-names'
+import { ART_CREDITS } from '@/data/art-credits'
 import { Lettering } from '@/components/sticker/lettering'
 import { Note } from '@/components/sticker/note'
 import { Sticker } from '@/components/sticker/sticker'
@@ -226,8 +228,11 @@ export function AlienReveal() {
             {/* The evidence, in the margin: his friends drew him like this for his birthday */}
             <figure className="absolute left-2 top-1/2 hidden w-[200px] -translate-y-1/2 xl:block 2xl:left-10">
                 <Sticker name="alienme" width={200} tilt={-4} flipOrder={3} />
-                <Note arrow="up" arrowSide="before" tilt={3} arrowWidth={50} className="mt-1 ml-6 whitespace-nowrap">
-                    <Persona alen="proof. my friends drew it" ban="Exhibit B. Accurate now." />
+                <Note arrow="up" arrowSide="before" tilt={3} arrowWidth={50} className="mt-1 ml-6 w-[250px] text-left">
+                    <Persona alen="proof." ban="Exhibit B. Accurate now." />
+                    <br />
+                    drawn by{' '}
+                    <ArtistNames artists={ART_CREDITS.alien} className="pointer-events-auto after:-inset-y-1" />
                 </Note>
             </figure>
 
@@ -308,8 +313,17 @@ export function AlienReveal() {
                 everything, a scroll away */}
             <figure className="mt-10 flex flex-col items-center xl:hidden">
                 <Sticker name="alienme" width={180} tilt={3} flipOrder={3} />
-                <Note arrow="up" arrowSide="before" tilt={-3} arrowWidth={46} className="mt-1 ml-10 whitespace-nowrap">
-                    <Persona alen="proof. my friends drew it" ban="Exhibit B. Accurate now." />
+                <Note
+                    arrow="up"
+                    arrowSide="before"
+                    tilt={-3}
+                    arrowWidth={46}
+                    className="mt-1 ml-10 w-[250px] text-left"
+                >
+                    <Persona alen="proof." ban="Exhibit B. Accurate now." />
+                    <br />
+                    drawn by{' '}
+                    <ArtistNames artists={ART_CREDITS.alien} className="pointer-events-auto after:-inset-y-1" />
                 </Note>
             </figure>
         </div>

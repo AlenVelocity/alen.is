@@ -15,7 +15,7 @@ Two kinds of visit (from the October 2026 inventory of the site, not changed sin
 
 ## Product Purpose
 
-Alen Yohannan's personal site. It is his CV, his project list, his writing, and a pile of small toy pages. It works when a stranger can read his work history in twenty seconds on a phone, and when every page feels like the same person made it: the person who draws himself as stickers.
+Alen Yohannan's personal site. It is his CV, his project list, his writing, and a pile of small toy pages. It works when a stranger can read his work history in twenty seconds on a phone, and when every page feels like the same person made it: the person whose friends draw him as stickers.
 
 ## Positioning
 
@@ -41,7 +41,7 @@ Alen Yohannan's personal site. It is his CV, his project list, his writing, and 
 
 December 2026: Alen rejected the second redesign ("no this is not it") and
 handed over full creative control. The site is now a sheet of stickers made
-from his own drawings (see DESIGN.md). What carried over from the 22 November
+from his own pictures (see DESIGN.md). What carried over from the 22 November
 2026 list, and what changed:
 
 - Green stays Alen's colour, now the mint of his old sticker logo. No second
@@ -65,7 +65,7 @@ Standing from earlier work:
 ## Evidence on Hand
 
 - Real work history, projects (with stars and source links), two blog posts, gear list, live listening and gaming data.
-- His own sticker art in `public/`, baked into die-cut stickers in `public/stickers/` by `scripts/make-stickers.mjs`: the otter that is him, the watermelon alien, the saucer, his old logo, his desk.
+- His own sticker art in `public/`, baked into die-cut stickers in `public/stickers/` by `scripts/make-stickers.mjs`: the otter that is him, the watermelon alien, the saucer, his old logo, his desk. Friends drew some of it and are credited by name in the footer: Aarin, Diana and Aneth drew him as an alien, Bilal drew the logo.
 - A handwriting signature font (`public/fonts/Better Signature Font`).
 - Hand-drawn creature sprites for `/drowning`.
 

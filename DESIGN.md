@@ -26,8 +26,8 @@ typography:
 
 ## The idea
 
-The site is a sheet of stickers. Alen already draws himself as stickers: his
-logo is a die-cut sticker with bubble letters, and the art in `public/` is a
+The site is a sheet of stickers. Alen already exists as stickers: his
+logo (drawn by his friend Bilal) is a die-cut sticker with bubble letters, three more friends drew him as an alien, and the art in `public/` is a
 sea otter with his hair and glasses, a watermelon alien, a saucer. The site
 takes that literally. Those drawings are die-cut stickers stuck to a plain
 sheet: you can pick some of them up, and the words sit next to them like notes
@@ -48,7 +48,7 @@ Tests, from what Alen has said he likes and hates:
 - **Familiar thing, used wrong.** A sticker you can throw, a word that peels
   off, a URL that is a sentence.
 - **Never cheap.** No stock art, no uniform shimmer, no gradient blobs, no
-  emoji standing in for a drawing. Every sticker is his own art.
+  emoji standing in for a drawing. Every sticker is a picture of his own: his friends' drawings of him, his photos.
 - **No border and shadow on everything.** Shadows belong to stickers. Text,
   lists and sections sit on the sheet with no box around them.
 
@@ -132,9 +132,9 @@ black page.
   the reading path of `/working`.
 
 Current stickers: `aliensheen` (watermelon alien), `ufosheens` (saucer),
-`pusheen`, `naho`, `logo` (his old logo), `rakko` (the otter, him), `rinu`,
+`pusheen`, `naho`, `logo` (his old logo, drawn by Bilal), `rakko` (the otter, him), `rinu`,
 `bicat`, `setup` (his desk), `shelf` (his figures on his IEM boxes), `alienme` and `alienme-head` (him as an alien, drawn by
-his friends for his birthday; Ban's side is his own edit, with the red antenna
+Aarin, Diana and Aneth for his birthday; Ban's side is his own edit, with the red antenna
 and the eyebrows, passed as `banSrc`).
 
 ### Lettering
@@ -189,9 +189,12 @@ marker stroke drawn under it. Nothing in the nav moves unless the visitor did
 something. On the toy pages that fill the screen (`/lost`, `/drowning`) and on
 `/management` the nav and footer are hidden.
 
-The footer credits the friends who made the art, by name, each linked to
-their own page. The list is `src/data/art-credits.ts`. Both people show the
-same names and links; Ban only adds what he did to it.
+The footer says who drew what, each name linked to that friend's own page:
+Aarin, Diana and Aneth drew him as an alien, Bilal drew the logo. The list is
+`src/data/art-credits.ts` and the names are drawn by `ArtistNames`
+(`src/components/artist-names.tsx`). Both people show the same names and
+links; Ban only adds what he did to it. `/alien` has no footer, so the note
+beside the drawing names its three artists there.
 
 ### Command bar (`src/components/ui/command-bar.tsx`)
 

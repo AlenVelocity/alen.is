@@ -9,6 +9,7 @@ export const STICKERS = {
     ufosheens: { w: 585, h: 301, alt: 'three cats flying a saucer' },
     pusheen: { w: 400, h: 259, alt: 'a round grey cat' },
     naho: { w: 284, h: 402, alt: 'a small plush in a blue suit' },
+    // Drawn by Bilal
     logo: { w: 661, h: 411, alt: 'the old "Alen Velocity" logo, with katakana and a TS badge' },
     rakko: { w: 558, h: 558, alt: 'Alen drawn as a round sea otter with curly hair and glasses' },
     rinu: { w: 494, h: 494, alt: 'a red-haired anime character in sunglasses' },
@@ -23,7 +24,7 @@ export const STICKERS = {
         h: 788,
         alt: "Alen's shelf: Final Fantasy VII and Persona 5 figures, a Flareon, two Miffys and a Vincent Valentine plush, stood on the boxes of his IEMs"
     },
-    // Drawn by his friends for his birthday
+    // Drawn by Aarin, Diana and Aneth for his birthday (credited in the footer, see data/art-credits.ts)
     alienme: {
         w: 563,
         h: 594,
