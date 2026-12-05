@@ -3,15 +3,12 @@ import { cache } from 'react'
 import { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
-import { FiHeadphones } from 'react-icons/fi'
 import { api } from '@/trpc/server'
 import { decodeTrackParam, encodeTrackParam } from '@/lib/lastfm'
 import { calculateFrequency, getStreakInfo, RING_FROM } from '@/lib/streak'
 import { Persona } from '@/components/persona'
-import { PageTransition } from '@/components/ui/page-transition'
-import { RepeatRing } from '@/components/ui/repeat-ring'
-import { BeamImage } from '@/components/ui/beam-image'
-import { EqualizerBars } from '../../../_components/top-signals'
+import { InkLink } from '@/components/ui/link-button'
+import { Cover } from '../../../_components/cover'
 
 type Props = { params: Promise<{ artist: string; track: string }> }
 
@@ -165,135 +162,119 @@ export default async function TrackPage({ params }: Props) {
     ]
 
     return (
-        <PageTransition>
-            <div className="container max-w-3xl py-10 md:py-14">
+        <div className="sheet page-in">
+            <div className="pt-6 md:pt-10">
                 <Link
                     href="/listening"
-                    className="inline-block mono-label text-muted-foreground/80 hover:text-accent transition-colors mb-10"
+                    className="label inline-flex items-center min-h-10 hover:text-foreground transition-colors"
                 >
-                    <Persona alen="back to listening" ban="back to the noise" />
+                    <Persona alen="← back to listening" ban="← back to the noise" />
                 </Link>
+            </div>
 
-                {/* The cover, with the spinning ring while it is on repeat, same as the card on /listening */}
-                <RepeatRing
+            {/* The cover is this page's sticker. Beside the name from sm, above it on a phone */}
+            <header className="mt-6 flex flex-col sm:flex-row sm:items-center gap-8 sm:gap-12">
+                <Cover
+                    src={track.image}
+                    alt={cover}
                     frequency={frequency}
                     gradient={borderGradient}
                     shadow={shadowStyle}
-                    className="mb-8 w-full max-w-[300px]"
-                >
-                    {track.image ? (
-                        <div className="relative w-full aspect-square overflow-hidden rounded">
-                            <BeamImage src={track.image} alt={cover} sizes="300px" className="object-cover" priority />
-                        </div>
-                    ) : (
-                        <div className="w-full aspect-square bg-muted flex items-center justify-center rounded">
-                            <FiHeadphones className="w-12 h-12 text-muted-foreground/60" />
-                        </div>
-                    )}
-                </RepeatRing>
+                    className="w-48 sm:w-64"
+                    sizes="256px"
+                    priority
+                />
+                <div className="min-w-0">
+                    <p className="label">{eyebrow}</p>
+                    <h1 className="display mt-2 text-[clamp(2rem,6vw,3.25rem)] text-balance break-words">
+                        {track.name}
+                    </h1>
+                    <p className="mt-2 text-[1.2rem] text-muted-foreground">{track.artist}</p>
 
-                <p className="mono-label text-muted-foreground/80 mb-4">{eyebrow}</p>
-                <h1 className="text-display text-3xl md:text-4xl mb-1 break-words">{track.name}</h1>
-                <p className="text-lg text-muted-foreground mb-4">{track.artist}</p>
-
-                {/* Live, so it takes the signal colour */}
-                {isNowPlaying && (
-                    <div className="flex items-center gap-2 mb-4">
-                        <EqualizerBars className="h-3 scale-75 origin-left" />
-                        <span className="mono-label text-signal">
+                    {/* Live, so it takes the signal colour */}
+                    {isNowPlaying && (
+                        <p className="hand mt-4 text-[1.15rem] !text-[hsl(var(--signal))]">
                             <Persona alen={subtitle} ban={banSubtitle} />
-                            {frequency >= RING_FROM && <span className="ml-1.5 opacity-80">×{frequency}</span>}
-                        </span>
-                    </div>
-                )}
-
-                {alenStats.length > 0 && (
-                    <p className="font-mono-ui text-xs text-muted-foreground tabular-nums">
-                        <Persona alen={`${alenStats.join(', ')}.`} ban={banStats.join(' ')} />
-                    </p>
-                )}
-
-                <div className="mt-12 space-y-10">
-                    {reviewData && (
-                        <section>
-                            <div className="section-label mb-3">
-                                <Persona alen="my review" ban="his review" />
-                            </div>
-                            <div className="p-4 rounded-sm border border-dashed border-border/60 space-y-2">
-                                {reviewData.rating && (
-                                    <p className="font-mono-ui text-sm tabular-nums">
-                                        {reviewData.rating}
-                                        <span className="text-muted-foreground/80">/10</span>
-                                    </p>
-                                )}
-                                <p className="text-sm text-muted-foreground whitespace-pre-wrap leading-relaxed">
-                                    {reviewData.content}
-                                </p>
-                            </div>
-                        </section>
+                            {frequency >= RING_FROM && <span className="ml-1.5 data">×{frequency}</span>}
+                        </p>
                     )}
 
-                    {track.album && (
-                        <section>
-                            <div className="section-label mb-3">album</div>
-                            {track.albumUrl ? (
+                    {alenStats.length > 0 && (
+                        <p className="data mt-3 text-sm text-muted-foreground">
+                            <Persona alen={`${alenStats.join(', ')}.`} ban={banStats.join(' ')} />
+                        </p>
+                    )}
+                </div>
+            </header>
+
+            <div className="column mt-16 space-y-12">
+                {reviewData && (
+                    <section>
+                        <SectionTitle>
+                            <Persona alen="my review" ban="his review" />
+                        </SectionTitle>
+                        {reviewData.rating && (
+                            <p className="data text-[1.4rem] mb-2">
+                                {reviewData.rating}
+                                <span className="text-muted-foreground text-base">/10</span>
+                            </p>
+                        )}
+                        <p className="text-foreground/85 whitespace-pre-wrap leading-[1.7]">{reviewData.content}</p>
+                    </section>
+                )}
+
+                {track.album && (
+                    <section>
+                        <SectionTitle>album</SectionTitle>
+                        {track.albumUrl ? (
+                            <InkLink href={track.albumUrl} className="font-medium">
+                                {track.album}
+                                <ExternalMark className="ml-0.5 text-muted-foreground" />
+                            </InkLink>
+                        ) : (
+                            <p className="font-medium">{track.album}</p>
+                        )}
+                    </section>
+                )}
+
+                {track.tags.length > 0 && (
+                    <section>
+                        <SectionTitle>tags</SectionTitle>
+                        <p className="text-muted-foreground">{track.tags.join(' · ')}</p>
+                    </section>
+                )}
+
+                {/* Last.fm's wiki summary, so the title says whose words they are */}
+                {track.wiki && (
+                    <section>
+                        <SectionTitle>last.fm says</SectionTitle>
+                        <p className="text-foreground/85 leading-[1.7]">{track.wiki}</p>
+                    </section>
+                )}
+
+                <section>
+                    <SectionTitle>elsewhere</SectionTitle>
+                    <ul>
+                        {links.map((link) => (
+                            <li key={link.label} className="border-b border-border/60 last:border-b-0">
                                 <a
-                                    href={track.albumUrl}
+                                    href={link.href}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="text-sm font-medium hover:text-accent transition-colors"
+                                    className="flex items-center justify-between min-h-11 py-2 font-medium hover:text-[hsl(var(--accent))] transition-colors"
                                 >
-                                    {track.album}
-                                    <span className="ml-1 text-muted-foreground/80" aria-hidden="true">
-                                        <ExternalMark />
-                                    </span>
+                                    {link.label}
+                                    <ExternalMark className="text-muted-foreground" />
                                 </a>
-                            ) : (
-                                <p className="text-sm font-medium">{track.album}</p>
-                            )}
-                        </section>
-                    )}
-
-                    {track.tags.length > 0 && (
-                        <section>
-                            <div className="section-label mb-3">tags</div>
-                            <p className="mono-label text-muted-foreground/60">{track.tags.join(' · ')}</p>
-                        </section>
-                    )}
-
-                    {/* Last.fm's wiki summary, so the label says whose words they are */}
-                    {track.wiki && (
-                        <section>
-                            <div className="section-label mb-3">last.fm says</div>
-                            <p className="text-sm text-muted-foreground leading-relaxed">{track.wiki}</p>
-                        </section>
-                    )}
-
-                    <section>
-                        <div className="section-label mb-3">elsewhere</div>
-                        <ul>
-                            {links.map((link) => (
-                                <li
-                                    key={link.label}
-                                    className="border-b border-dashed border-border/40 last:border-b-0"
-                                >
-                                    <a
-                                        href={link.href}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="flex items-center justify-between py-2.5 mono-label text-muted-foreground/60 hover:text-accent transition-colors"
-                                    >
-                                        {link.label}
-                                        <span className="text-muted-foreground/80" aria-hidden="true">
-                                            <ExternalMark />
-                                        </span>
-                                    </a>
-                                </li>
-                            ))}
-                        </ul>
-                    </section>
-                </div>
+                            </li>
+                        ))}
+                    </ul>
+                </section>
             </div>
-        </PageTransition>
+        </div>
     )
+}
+
+function SectionTitle({ children }: { children: React.ReactNode }) {
+    return <h2 className="display text-[1.15rem] mb-3">{children}</h2>
 }

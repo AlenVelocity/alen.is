@@ -1,13 +1,12 @@
 import { ExternalMark } from '@/components/ui/external-mark'
 import { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { PageTransition } from '@/components/ui/page-transition'
 import { api } from '@/trpc/server'
 import { resolveSlug, formatHours } from '@/lib/steam'
-import { FiStar } from 'react-icons/fi'
 import { AchievementList } from '../_components/achievement-list'
 import Link from 'next/link'
-import { BeamImage } from '@/components/ui/beam-image'
+import Image from 'next/image'
+import { InkLink } from '@/components/ui/link-button'
 import { Persona } from '@/components/persona'
 
 // ─── Metadata ────────────────────────────────────────────────────────────────
@@ -50,10 +49,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
  * on /playing: Alen reads it as a status, Ban as a verdict on the game.
  */
 function completionStatus(pct: number) {
-    if (pct >= 100) return { alen: 'fully cleared', ban: 'beaten', tone: 'text-accent' }
-    if (pct >= 75) return { alen: 'mopping up', ban: 'almost beaten', tone: 'text-accent' }
-    if (pct >= 40) return { alen: 'making progress', ban: 'working on it', tone: 'text-yellow-500' }
-    if (pct >= 10) return { alen: 'barely scratched', ban: 'barely touched', tone: 'text-orange-500' }
+    if (pct >= 100) return { alen: 'fully cleared', ban: 'beaten', tone: 'text-[hsl(var(--accent))]' }
+    if (pct >= 75) return { alen: 'mopping up', ban: 'almost beaten', tone: 'text-[hsl(var(--accent))]' }
+    // The darker shades in light mode, so the words stay readable on the white sheet
+    if (pct >= 40) return { alen: 'making progress', ban: 'working on it', tone: 'text-amber-700 dark:text-amber-400' }
+    if (pct >= 10)
+        return { alen: 'barely scratched', ban: 'barely touched', tone: 'text-orange-700 dark:text-orange-400' }
     return { alen: 'untouched', ban: 'not yet', tone: 'text-muted-foreground' }
 }
 
@@ -132,68 +133,57 @@ export default async function GamePage({ params }: Props) {
         : []
 
     return (
-        <PageTransition>
-            <div className="container max-w-3xl py-10 md:py-14">
-                {/* Back link */}
+        <div className="sheet page-in">
+            <div className="pt-6 md:pt-10">
                 <Link
                     href="/playing"
-                    className="inline-block mono-label text-muted-foreground/80 hover:text-accent transition-colors duration-150 mb-8"
+                    className="label inline-flex items-center min-h-10 hover:text-foreground transition-colors"
                 >
-                    <Persona alen="back to playing" ban="back to wins" />
+                    <Persona alen="← back to playing" ban="← back to wins" />
                 </Link>
+            </div>
 
-                {/* Header art, on its own. The name is the heading under it, so the picture needs no scrim and no alt */}
+            {/* The store header is this page's sticker: beside the name from md, above it on a phone.
+                The name is the heading, so the picture needs no alt */}
+            <header className="mt-6 flex flex-col md:flex-row md:items-center gap-8 md:gap-12">
                 {game.image && (
-                    <div className="relative w-full aspect-[460/215] rounded ban:rounded-none overflow-hidden ring-1 ring-border/40 mb-8">
-                        <BeamImage
-                            src={game.image}
-                            alt=""
-                            sizes="(min-width: 768px) 768px, 100vw"
-                            className="object-cover"
-                            priority
-                        />
-                    </div>
+                    <span className="relative block w-[calc(100%-1rem)] max-w-[22rem] md:w-[22rem] shrink-0 aspect-[460/215] rounded-[10px] ban:rounded-[2px] overflow-hidden bg-muted outline outline-[4px] outline-[hsl(var(--vinyl))] [filter:var(--sticker-shadow)] -rotate-2">
+                        <Image src={game.image} alt="" fill sizes="352px" className="object-cover" priority />
+                    </span>
                 )}
-
-                {/* Same order as PageHeader: where it is from, what it is, the numbers */}
-                <div className="mb-12">
-                    <p className="mono-label text-muted-foreground/80 mb-3">
+                <div className="min-w-0">
+                    <p className="label">
                         <Persona
-                            alen={`// on ${isSteam ? 'steam' : 'xbox'}`}
+                            alen={`alen is playing, on ${isSteam ? 'steam' : 'xbox'}`}
                             ban={`On ${isSteam ? 'Steam' : 'Xbox'}.`}
                         />
                     </p>
-                    {/* The display face sits on the span, not the h1: Ban's h1 face is a
-                        blackletter, and a game's name (often all capitals) cannot be read in one */}
-                    <h1 className="text-3xl md:text-4xl mb-3 break-words">
-                        <span className="text-display block">{game.name}</span>
+                    <h1 className="display mt-2 text-[clamp(1.9rem,5.5vw,3rem)] text-balance break-words">
+                        {game.name}
                     </h1>
                     {(neverPlayed || stats.length > 0) && (
-                        <p className="font-mono-ui text-xs text-muted-foreground tabular-nums">
+                        <p className="data mt-3 text-sm text-muted-foreground">
                             {neverPlayed && <Persona alen="Not played yet. " ban="Haven't got to it. " />}
                             {stats.length > 0 && `${stats.join('. ')}.`}
                         </p>
                     )}
                 </div>
+            </header>
 
+            <div className="column mt-16">
                 {/* Review */}
                 {showReviews && reviewData && (
-                    <section className="mb-12">
-                        <div className="section-label mb-3">
+                    <section className="mb-14">
+                        <h2 className="display text-[1.3rem] mb-3">
                             <Persona alen="my review" ban="his review" />
-                        </div>
-                        <div className="p-4 rounded-sm border border-dashed border-border/60 flex flex-col gap-2">
-                            {reviewData.rating && (
-                                <div className="flex items-center gap-1.5 text-accent font-mono-ui text-sm">
-                                    <FiStar className="fill-current w-3.5 h-3.5" />
-                                    {reviewData.rating}
-                                    <span className="text-muted-foreground/80">/10</span>
-                                </div>
-                            )}
-                            <p className="text-sm text-muted-foreground whitespace-pre-wrap leading-relaxed">
-                                {reviewData.content}
+                        </h2>
+                        {reviewData.rating && (
+                            <p className="data text-[1.4rem] mb-2">
+                                {reviewData.rating}
+                                <span className="text-muted-foreground text-base">/10</span>
                             </p>
-                        </div>
+                        )}
+                        <p className="text-foreground/85 whitespace-pre-wrap leading-[1.7]">{reviewData.content}</p>
                     </section>
                 )}
 
@@ -232,19 +222,14 @@ export default async function GamePage({ params }: Props) {
 
                 {/* Store link */}
                 {isSteam && appid && (
-                    <a
-                        href={`https://store.steampowered.com/app/${appid}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 mono-label text-muted-foreground/60 hover:text-accent transition-colors duration-150"
-                    >
-                        view on steam
-                        <span className="text-muted-foreground/80" aria-hidden="true">
-                            <ExternalMark />
-                        </span>
-                    </a>
+                    <p>
+                        <InkLink href={`https://store.steampowered.com/app/${appid}`} className="font-medium">
+                            view on steam
+                            <ExternalMark className="ml-0.5 text-muted-foreground" />
+                        </InkLink>
+                    </p>
                 )}
             </div>
-        </PageTransition>
+        </div>
     )
 }

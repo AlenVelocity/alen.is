@@ -1,16 +1,13 @@
 import { Metadata } from 'next'
-import { PageTransition } from '@/components/ui/page-transition'
 import { api } from '@/trpc/server'
 import { GiGamepad } from 'react-icons/gi'
 import { FaXbox } from 'react-icons/fa'
 import Image from 'next/image'
 import Link from 'next/link'
 import { slugify, fetchXboxGames, fetchGameDetails, formatHours } from '@/lib/steam'
-import { CollapsibleSection } from '@/components/ui/collapsible-section'
 import { GamePortrait } from './_components/game-portrait'
 
 import { constructMetadata } from '@/lib/metadata'
-import { EmptyState } from '@/components/ui/empty-state'
 import { PageHeader } from '@/components/ui/page-header'
 import { Persona } from '@/components/persona'
 
@@ -25,19 +22,29 @@ const steamHeader = (appid: number) => `https://cdn.cloudflare.steamstatic.com/s
 const steamPortrait = (appid: number) =>
     `https://cdn.cloudflare.steamstatic.com/steam/apps/${appid}/library_600x900.jpg`
 
-/** A library capsule. Its one answer to the pointer is the ring (plus the scan, which is Alen's only). */
-const tileClassName =
-    'relative aspect-[2/3] rounded ban:rounded-none overflow-hidden ring-1 ring-border/50 bg-muted/30 transition-shadow duration-200 group-hover:ring-accent/60 scanline-hover'
-
 /**
  * How bad the unplayed share of the library is. Alen reads it as a status,
  * Ban as a charge he pleads to. The bar takes the same tone as the label.
  */
 function backlogStatus(ratio: number) {
-    if (ratio < 0.15) return { alen: 'under control', ban: 'not a crime', tone: 'text-accent', bar: 'bg-accent' }
-    if (ratio < 0.35) return { alen: 'fine', ban: 'not guilty', tone: 'text-accent', bar: 'bg-accent' }
-    if (ratio < 0.55) return { alen: 'getting bad', ban: 'no comment', tone: 'text-yellow-500', bar: 'bg-yellow-500' }
-    if (ratio < 0.75) return { alen: 'bad', ban: 'they were on sale', tone: 'text-orange-500', bar: 'bg-orange-500' }
+    const accent = { tone: 'text-[hsl(var(--accent))]', bar: 'bg-[hsl(var(--accent))]' }
+    if (ratio < 0.15) return { alen: 'under control', ban: 'not a crime', ...accent }
+    if (ratio < 0.35) return { alen: 'fine', ban: 'not guilty', ...accent }
+    // The darker shades in light mode, so the words stay readable on the white sheet
+    if (ratio < 0.55)
+        return {
+            alen: 'getting bad',
+            ban: 'no comment',
+            tone: 'text-amber-700 dark:text-amber-400',
+            bar: 'bg-amber-500'
+        }
+    if (ratio < 0.75)
+        return {
+            alen: 'bad',
+            ban: 'they were on sale',
+            tone: 'text-orange-700 dark:text-orange-400',
+            bar: 'bg-orange-500'
+        }
     return { alen: 'beyond saving', ban: 'guilty, and happy about it', tone: 'text-destructive', bar: 'bg-destructive' }
 }
 
@@ -100,223 +107,263 @@ export default async function Playing() {
     const backlogPct = Math.round(backlogRatio * 100)
     const unplayedGames = unplayed === 1 ? 'game' : 'games'
 
+    const [featured, ...alsoRecent] = recentGames ?? []
+
     return (
-        <PageTransition>
-            <div className="container max-w-3xl py-10 md:py-14">
-                <PageHeader eyebrow="human simulation logs" title="Playing" banTitle="Wins">
-                    {libraryCounts && (
-                        <p className="font-mono-ui text-xs text-muted-foreground tabular-nums">
-                            {libraryCounts}.
-                            {totalHours > 0 && (
-                                <Persona
-                                    alen={` ${hours} hours, which is ${totalDays} days.`}
-                                    ban={` ${hours} hours. That's ${totalDays} days and I'd do it again.`}
-                                />
-                            )}
-                        </p>
-                    )}
-                </PageHeader>
-
-                {/* About */}
-                <section className="mb-12 text-muted-foreground leading-relaxed">
-                    <p>
-                        <Persona
-                            alen="Big fan of story-driven games and JRPGs. Persona changed my brain chemistry."
-                            ban="Story games and JRPGs. Persona changed his brain chemistry. I took it from there."
-                        />
+        <div className="sheet page-in">
+            <PageHeader word="playing" title="Playing" banTitle="Wins" eyebrow="human simulation logs">
+                <p>
+                    <Persona
+                        alen="Big fan of story-driven games and JRPGs. Persona changed my brain chemistry."
+                        ban="Story games and JRPGs. Persona changed his brain chemistry. I took it from there."
+                    />
+                </p>
+                {libraryCounts && (
+                    <p className="data mt-2 text-[0.95rem] text-muted-foreground">
+                        {libraryCounts}.
+                        {totalHours > 0 && (
+                            <Persona
+                                alen={` ${hours} hours, which is ${totalDays} days.`}
+                                ban={` ${hours} hours. That's ${totalDays} days and I'd do it again.`}
+                            />
+                        )}
                     </p>
-                </section>
+                )}
+            </PageHeader>
 
-                {/* My Reviews */}
-                {showReviews && reviewsData && reviewsData.length > 0 && (
-                    <CollapsibleSection title={<Persona alen="my reviews" ban="his reviews" />}>
-                        <div>
-                            {reviewsData.map((review) => (
-                                <div
-                                    key={review.id}
-                                    className="flex items-start gap-4 py-3 border-b border-dashed border-border/40 last:border-b-0"
-                                >
-                                    {review.image ? (
-                                        <div className="relative w-28 h-[52px] rounded ban:rounded-none overflow-hidden flex-shrink-0 ring-1 ring-border/50">
-                                            <Image
-                                                src={review.image}
-                                                alt=""
-                                                fill
-                                                sizes="112px"
-                                                className="object-cover"
-                                            />
-                                        </div>
-                                    ) : (
-                                        <div className="w-28 h-[52px] rounded ban:rounded-none bg-muted flex items-center justify-center flex-shrink-0 border border-border/50">
-                                            <GiGamepad className="w-5 h-5 text-muted-foreground/80" />
-                                        </div>
-                                    )}
-                                    <div className="flex-1 min-w-0">
-                                        <div className="flex items-baseline gap-2 mb-0.5">
-                                            <p className="font-semibold truncate">{review.name}</p>
-                                            {review.rating && (
-                                                <span className="shrink-0 mono-label text-muted-foreground/60 tabular-nums">
-                                                    {review.rating}/10
+            {/* Recently played (Steam). The one on top is this page's sticker; the rest are rows under it */}
+            {featured && (
+                <section>
+                    <SectionTitle aside="steam, past 2 weeks">recently played</SectionTitle>
+                    <div className="flex items-center gap-6 sm:gap-10">
+                        <Link href={`/playing/${slugify(featured.name)}`} className="group shrink-0">
+                            <span className="relative block w-28 sm:w-40 aspect-[2/3] rounded-[10px] ban:rounded-[2px] overflow-hidden bg-muted outline outline-[4px] outline-[hsl(var(--vinyl))] [filter:var(--sticker-shadow)] -rotate-3 group-hover:-rotate-1 transition-transform duration-300">
+                                <GamePortrait
+                                    portraitSrc={steamPortrait(featured.appid)}
+                                    headerSrc={recentCovers[0] ?? steamHeader(featured.appid)}
+                                    name={featured.name}
+                                    sizes="160px"
+                                />
+                            </span>
+                        </Link>
+                        <div className="min-w-0 flex-1">
+                            <Link href={`/playing/${slugify(featured.name)}`} className="group block">
+                                <span className="display block text-[clamp(1.4rem,4.5vw,2.2rem)] text-balance break-words group-hover:text-[hsl(var(--accent))] transition-colors">
+                                    {featured.name}
+                                </span>
+                            </Link>
+                            <p className="data mt-2 text-sm text-muted-foreground">
+                                {featured.playtime_2weeks_hours > 0 && (
+                                    <span className="text-[hsl(var(--signal))] font-semibold">
+                                        {formatHours(featured.playtime_2weeks_hours)} recently
+                                    </span>
+                                )}
+                                {featured.playtime_2weeks_hours > 0 && featured.playtime_forever_hours > 0 && ' · '}
+                                {featured.playtime_forever_hours > 0 &&
+                                    `${formatHours(featured.playtime_forever_hours)} total`}
+                            </p>
+
+                            {alsoRecent.length > 0 && (
+                                <ul className="mt-5 max-w-[26rem]">
+                                    {alsoRecent.map((game, i) => (
+                                        <li key={game.appid} className="border-t border-border/60">
+                                            <Link
+                                                href={`/playing/${slugify(game.name)}`}
+                                                className="group flex items-center gap-3 py-2"
+                                            >
+                                                <span className="relative w-8 aspect-[2/3] shrink-0 rounded-[4px] ban:rounded-none overflow-hidden bg-muted">
+                                                    <GamePortrait
+                                                        portraitSrc={steamPortrait(game.appid)}
+                                                        headerSrc={recentCovers[i + 1] ?? steamHeader(game.appid)}
+                                                        name={game.name}
+                                                        sizes="32px"
+                                                    />
                                                 </span>
-                                            )}
-                                        </div>
-                                        <p className="text-sm text-muted-foreground line-clamp-2 leading-relaxed">
-                                            {review.content}
-                                        </p>
-                                    </div>
-                                </div>
-                            ))}
+                                                <span className="flex-1 min-w-0 font-medium truncate group-hover:text-[hsl(var(--accent))] transition-colors">
+                                                    {game.name}
+                                                </span>
+                                                {game.playtime_2weeks_hours > 0 && (
+                                                    <span className="data shrink-0 text-sm text-muted-foreground">
+                                                        {formatHours(game.playtime_2weeks_hours)}
+                                                    </span>
+                                                )}
+                                            </Link>
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
                         </div>
-                    </CollapsibleSection>
-                )}
+                    </div>
+                </section>
+            )}
 
-                {/* Recently Played (Steam): the library's front shelf */}
-                {recentGames && recentGames.length > 0 && (
-                    <section className="mb-14">
-                        <div className="flex items-baseline justify-between gap-4 mb-4">
-                            <div className="section-label">recently played</div>
-                            <span className="mono-label text-muted-foreground/80 shrink-0">steam · past 2 weeks</span>
-                        </div>
-                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-                            {recentGames.map((game, i) => (
-                                <Link key={game.appid} href={`/playing/${slugify(game.name)}`} className="group block">
-                                    <div className={tileClassName}>
-                                        <GamePortrait
-                                            portraitSrc={steamPortrait(game.appid)}
-                                            headerSrc={recentCovers[i] ?? steamHeader(game.appid)}
-                                            name={game.name}
-                                            sizes="(min-width: 640px) 160px, 50vw"
-                                        />
-                                    </div>
-                                    <p className="mt-2 text-sm font-medium truncate">{game.name}</p>
-                                    {game.playtime_2weeks_hours > 0 && (
-                                        <p className="mono-label text-accent tabular-nums truncate">
-                                            {formatHours(game.playtime_2weeks_hours)} recently
-                                        </p>
+            {/* Reviews, when they're switched on */}
+            {showReviews && reviewsData && reviewsData.length > 0 && (
+                <section className="column mt-16">
+                    <SectionTitle>
+                        <Persona alen="my reviews" ban="his reviews" />
+                    </SectionTitle>
+                    <ul>
+                        {reviewsData.map((review) => (
+                            <li
+                                key={review.id}
+                                className="flex items-start gap-4 py-3 border-b border-border/60 last:border-b-0"
+                            >
+                                <span className="relative w-24 aspect-[460/215] shrink-0 rounded-[4px] ban:rounded-none overflow-hidden bg-muted">
+                                    {review.image ? (
+                                        <Image src={review.image} alt="" fill sizes="96px" className="object-cover" />
+                                    ) : (
+                                        <GiGamepad className="absolute inset-0 m-auto w-5 h-5 text-muted-foreground" />
                                     )}
-                                    {game.playtime_forever_hours > 0 && (
-                                        <p className="mono-label text-muted-foreground/80 tabular-nums truncate">
-                                            {formatHours(game.playtime_forever_hours)} total
-                                        </p>
-                                    )}
-                                </Link>
-                            ))}
-                        </div>
-                    </section>
-                )}
+                                </span>
+                                <span className="flex-1 min-w-0">
+                                    <span className="flex items-baseline gap-2">
+                                        <span className="font-semibold truncate">{review.name}</span>
+                                        {review.rating && (
+                                            <span className="data shrink-0 text-sm text-muted-foreground">
+                                                {review.rating}/10
+                                            </span>
+                                        )}
+                                    </span>
+                                    <span className="block text-sm text-muted-foreground line-clamp-2 leading-relaxed">
+                                        {review.content}
+                                    </span>
+                                </span>
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+            )}
 
-                {/* Steam Library, ranked by hours */}
-                {libraryGames.length > 0 && (
-                    <section className="mb-14">
-                        <div className="flex items-baseline justify-between gap-4 mb-4">
-                            <div className="section-label">steam library</div>
-                            <span className="mono-label text-muted-foreground/80 shrink-0">ranked by hours</span>
-                        </div>
-                        <div className="grid grid-cols-3 sm:grid-cols-5 gap-2.5 sm:gap-3">
-                            {libraryGames.map((game) => (
-                                <Link key={game.appid} href={`/playing/${slugify(game.name)}`} className="group block">
-                                    <div className={tileClassName}>
+            {/* Steam library, ranked by hours: plain thumbnails, a shelf rather than a wall of stickers */}
+            {libraryGames.length > 0 && (
+                <section className="mt-16">
+                    <SectionTitle aside="ranked by hours">steam library</SectionTitle>
+                    <ol className="grid grid-cols-4 sm:grid-cols-5 lg:grid-cols-8 gap-x-2.5 gap-y-4 sm:gap-x-4 sm:gap-y-5">
+                        {libraryGames.map((game) => (
+                            <li key={game.appid} className="min-w-0">
+                                <Link href={`/playing/${slugify(game.name)}`} className="group block">
+                                    <span className="relative block aspect-[2/3] rounded-[6px] ban:rounded-none overflow-hidden bg-muted transition-transform duration-200 group-hover:-translate-y-0.5">
                                         <GamePortrait
                                             portraitSrc={steamPortrait(game.appid)}
                                             headerSrc={steamHeader(game.appid)}
                                             name={game.name}
-                                            sizes="(min-width: 640px) 128px, 33vw"
+                                            sizes="(min-width: 1024px) 120px, (min-width: 640px) 20vw, 25vw"
                                         />
-                                    </div>
-                                    <p className="mt-1.5 text-xs font-medium truncate">{game.name}</p>
+                                    </span>
+                                    <span className="block mt-1.5 text-xs sm:text-[0.85rem] font-medium leading-tight truncate group-hover:text-[hsl(var(--accent))] transition-colors">
+                                        {game.name}
+                                    </span>
                                     {/* A minute or two rounds to 0.0 hours, so those are given in minutes */}
-                                    <p className="mono-label text-muted-foreground/80 tabular-nums">
+                                    <span className="data block text-xs text-muted-foreground">
                                         {game.playtime_forever_hours > 0
                                             ? formatHours(game.playtime_forever_hours)
                                             : `${game.playtime_forever} min`}
-                                    </p>
+                                    </span>
                                 </Link>
-                            ))}
-                        </div>
+                            </li>
+                        ))}
+                    </ol>
 
-                        {/* Backlog severity meter */}
-                        {unplayed > 0 && ownedGames && (
-                            <div className="mt-8 p-3 border border-dashed border-border/60 rounded-sm">
-                                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mb-2">
-                                    <span className="mono-label text-muted-foreground/60 tabular-nums">
-                                        <Persona
-                                            alen={`backlog: ${unplayed} unplayed ${unplayedGames}`}
-                                            ban={`${unplayed} ${unplayedGames} bought, never played`}
-                                        />
-                                    </span>
-                                    <span className={`mono-label ${backlog.tone}`}>
-                                        <Persona alen={`status: ${backlog.alen}`} ban={`I say: ${backlog.ban}`} />
-                                    </span>
-                                </div>
-                                <div
-                                    className="h-1.5 bg-muted/60 rounded-full ban:rounded-none overflow-hidden"
-                                    aria-hidden="true"
-                                >
-                                    <div
-                                        className={`h-full rounded-full ban:rounded-none ${backlog.bar}`}
-                                        style={{ width: `${backlogPct}%` }}
-                                    />
-                                </div>
-                                <p className="mono-label text-muted-foreground/80 mt-2 tabular-nums">
+                    {/* The backlog: a sentence and a bar, no box */}
+                    {unplayed > 0 && ownedGames && (
+                        <div className="column mt-12">
+                            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                                <p className="font-medium">
                                     <Persona
-                                        alen={`${backlogPct}% of the library, never opened.`}
-                                        ban={`${backlogPct}% of the library. He bought them.`}
+                                        alen={`backlog: ${unplayed} unplayed ${unplayedGames}`}
+                                        ban={`${unplayed} ${unplayedGames} bought, never played`}
                                     />
                                 </p>
+                                <p className={`hand text-[1.1rem] ${backlog.tone}`}>
+                                    <Persona alen={`status: ${backlog.alen}`} ban={`I say: ${backlog.ban}`} />
+                                </p>
                             </div>
-                        )}
-                    </section>
-                )}
-
-                {/* Xbox Library */}
-                {xboxOnly.length > 0 && (
-                    <section className="mb-12">
-                        <div className="flex items-baseline justify-between gap-4 mb-4">
-                            <div className="section-label">xbox library</div>
-                            <span className="mono-label text-muted-foreground/80 shrink-0">by last played</span>
+                            <div
+                                className="mt-2 h-[5px] rounded-full ban:rounded-none bg-foreground/[0.07] overflow-hidden"
+                                aria-hidden="true"
+                            >
+                                <div
+                                    className={`h-full rounded-full ban:rounded-none ${backlog.bar}`}
+                                    style={{ width: `${backlogPct}%` }}
+                                />
+                            </div>
+                            <p className="data mt-2 text-sm text-muted-foreground">
+                                <Persona
+                                    alen={`${backlogPct}% of the library, never opened.`}
+                                    ban={`${backlogPct}% of the library. He bought them.`}
+                                />
+                            </p>
                         </div>
-                        <div>
-                            {xboxOnly.map((game) => (
+                    )}
+                </section>
+            )}
+
+            {/* Xbox library */}
+            {xboxOnly.length > 0 && (
+                <section className="column mt-16">
+                    <SectionTitle aside="by last played">xbox library</SectionTitle>
+                    <ul>
+                        {xboxOnly.map((game) => (
+                            <li key={game.titleId} className="border-b border-border/60 last:border-b-0">
                                 <Link
-                                    key={game.titleId}
                                     href={`/playing/${slugify(game.name)}`}
-                                    className="group flex items-center gap-3 py-2.5 border-b border-dashed border-border/40 last:border-b-0"
+                                    className="group flex items-center gap-3 py-2.5"
                                 >
-                                    {/* Small and repeated, so a plain image: no reveal per row */}
-                                    {game.image ? (
-                                        <div className="relative w-10 h-10 rounded ban:rounded-none overflow-hidden flex-shrink-0 ring-1 ring-border/50">
+                                    {/* Small and repeated, so a plain thumbnail */}
+                                    <span className="relative w-10 h-10 shrink-0 rounded-[6px] ban:rounded-none overflow-hidden bg-muted">
+                                        {game.image ? (
                                             <Image src={game.image} alt="" fill sizes="40px" className="object-cover" />
-                                        </div>
-                                    ) : (
-                                        <div className="w-10 h-10 rounded ban:rounded-none border border-border/50 bg-muted/30 flex items-center justify-center flex-shrink-0">
-                                            <FaXbox className="w-3.5 h-3.5 text-muted-foreground/80" />
-                                        </div>
-                                    )}
-                                    <p className="flex-1 min-w-0 text-sm font-medium truncate group-hover:text-accent transition-colors duration-150">
+                                        ) : (
+                                            <FaXbox className="absolute inset-0 m-auto w-3.5 h-3.5 text-muted-foreground" />
+                                        )}
+                                    </span>
+                                    <span className="flex-1 min-w-0 font-medium truncate group-hover:text-[hsl(var(--accent))] transition-colors">
                                         {game.name}
-                                    </p>
+                                    </span>
                                     {game.maxGamerscore > 0 && (
-                                        <span className="font-mono-ui text-xs tabular-nums text-muted-foreground/60 shrink-0">
-                                            {game.currentGamerscore}
-                                            <span className="text-muted-foreground/80">/{game.maxGamerscore} G</span>
+                                        <span className="data shrink-0 text-sm text-muted-foreground">
+                                            {game.currentGamerscore}/{game.maxGamerscore} G
                                         </span>
                                     )}
                                 </Link>
-                            ))}
-                        </div>
-                    </section>
-                )}
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+            )}
 
-                {/* Neither platform answered */}
-                {!hasData && (
-                    <EmptyState>
-                        <Persona
-                            alen="steam and xbox aren't answering right now"
-                            ban="Steam and Xbox have gone quiet. The conquests stand."
-                        />
-                    </EmptyState>
-                )}
-            </div>
-        </PageTransition>
+            {/* Neither platform answered: the outline where the game would be, and why */}
+            {!hasData && (
+                <section className="flex items-center gap-6 sm:gap-10">
+                    <span
+                        aria-hidden="true"
+                        className="relative block shrink-0 w-28 sm:w-40 aspect-[2/3] -rotate-3 rounded-[10px] ban:rounded-[2px] border-2 border-dashed border-muted-foreground/40"
+                    >
+                        <GiGamepad className="absolute inset-0 m-auto w-1/4 h-1/4 text-muted-foreground/50" />
+                    </span>
+                    <div className="min-w-0">
+                        <p className="hand text-[1.15rem] !text-muted-foreground">
+                            <Persona alen="nothing to show" ban="nothing here" />
+                        </p>
+                        <p className="mt-2 text-[1.08rem] leading-snug text-pretty">
+                            <Persona
+                                alen="steam and xbox aren't answering right now. the library shows up here when they do."
+                                ban="Steam and Xbox have gone quiet. The conquests stand."
+                            />
+                        </p>
+                    </div>
+                </section>
+            )}
+        </div>
+    )
+}
+
+function SectionTitle({ children, aside }: { children: React.ReactNode; aside?: React.ReactNode }) {
+    return (
+        <div className="flex items-baseline justify-between gap-4 mb-5">
+            <h2 className="display text-[1.3rem]">{children}</h2>
+            {aside && <span className="label shrink-0">{aside}</span>}
+        </div>
     )
 }
