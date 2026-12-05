@@ -9,7 +9,7 @@ import { PostHogProvider } from '@/components/posthog-provider'
 import { Databuddy } from '@databuddy/sdk'
 import { Analytics } from '@vercel/analytics/next'
 import './globals.css'
-import '@/styles/legacy.css'
+import '@/styles/kit.css'
 import '@/styles/stickers.css'
 
 // Alen's lettering: the round pop face of his old "Alen Velocity" logo.

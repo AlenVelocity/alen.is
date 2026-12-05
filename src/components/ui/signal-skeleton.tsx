@@ -33,7 +33,7 @@ export function SkeletonBar({
 
 /**
  * A bar that takes up exactly one line of text. `className` is the text style
- * of the line it stands in for ("text-sm", "mono-label"), which is what gives
+ * of the line it stands in for ("text-sm", "label"), which is what gives
  * the box the right height in both people's type.
  */
 export function SkeletonLine({ width, className }: { width: string; className?: string }) {
@@ -64,14 +64,14 @@ export function ScrobbleRowsSkeleton({ rows }: { rows: number }) {
                     key={i}
                     className="grid gap-x-8 md:grid-cols-[10rem_1fr] items-center py-2.5 border-b border-dashed border-border/50 last:border-b-0"
                 >
-                    <SkeletonLine className="hidden md:flex mono-label" width="5.5rem" />
+                    <SkeletonLine className="hidden md:flex label" width="5.5rem" />
                     <div className="flex items-center gap-3 min-w-0">
                         <SkeletonTile className="w-9 h-9" />
                         <div className="flex-1 min-w-0">
                             <SkeletonLine className="text-sm" width={`${45 + ((i * 17) % 35)}%`} />
                             <SkeletonLine className="text-xs" width={`${25 + ((i * 11) % 20)}%`} />
                         </div>
-                        <SkeletonLine className="md:hidden mono-label shrink-0" width="3.5rem" />
+                        <SkeletonLine className="md:hidden label shrink-0" width="3.5rem" />
                     </div>
                 </div>
             ))}

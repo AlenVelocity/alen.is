@@ -1,0 +1,85 @@
+/* ─── Small shared pieces ─────────────────────────────────────────────────
+   What a few components still need from outside Tailwind: the signature
+   font, loading placeholders, the streamed-in fade, and two keyframes
+   named from inline styles. */
+
+html {
+    scroll-behavior: smooth;
+    scrollbar-gutter: stable;
+}
+
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background: hsl(var(--foreground) / 0.18);
+    border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--accent) / 0.6);
+}
+
+/* Alen's signature (components/ui/signature.tsx) */
+@font-face {
+    font-family: 'Better Signature';
+    src:
+        url('/fonts/Better Signature Font.otf') format('opentype'),
+        url('/fonts/Better Signature Font.ttf') format('truetype');
+    font-weight: normal;
+    font-style: normal;
+    font-display: block;
+}
+
+.signature-text {
+    font-family: 'Better Signature', cursive;
+}
+
+/* The pen riding the edge of the signature as it is written */
+@keyframes signatureCursorMove {
+    0% {
+        right: 100%;
+    }
+
+    100% {
+        right: -5%;
+        opacity: 0;
+    }
+}
+
+/* The ring around a track on repeat (components/ui/repeat-ring.tsx) */
+@keyframes spin-slow {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* Loading placeholders: a flat tint that breathes. No sweeping shimmer. */
+.skeleton-shimmer {
+    background: hsl(var(--muted));
+    animation: skeletonBreathe 1.6s ease-in-out infinite;
+}
+
+@keyframes skeletonBreathe {
+    50% {
+        opacity: 0.55;
+    }
+}
+
+/* Streamed-in content settles into place instead of popping (StreamFade) */
+.animate-signal-resolve {
+    animation: signalResolve 0.3s var(--ease-out) both;
+}
+
+@keyframes signalResolve {
+    from {
+        opacity: 0;
+        translate: 0 4px;
+    }
+}
