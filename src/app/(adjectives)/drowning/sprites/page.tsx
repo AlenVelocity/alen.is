@@ -3,6 +3,7 @@ import { CreatureArt } from '../creature-art'
 import { BEATS, SPRITE_CANVAS, SPRITE_PX, SPRITE_SCALE } from '../creatures'
 import { Figure, FigurePart, FIGURE_HEIGHT, FIGURE_WIDTH, INJURIES, PART_LIST } from '../figure'
 import { TraceCell } from './trace-cell'
+import '@/styles/pages/drowning.css'
 
 /**
  * A contact sheet for /drowning — every creature and every state of the
@@ -25,8 +26,8 @@ export const metadata: Metadata = {
 function Spec({ label, value }: { label: string; value: string }) {
     return (
         <div className="flex items-baseline gap-2">
-            <span className="mono-label text-muted-foreground/60">{label}</span>
-            <span className="mono-label text-accent">{value}</span>
+            <span className="label text-muted-foreground/60">{label}</span>
+            <span className="label text-accent">{value}</span>
         </div>
     )
 }
@@ -39,10 +40,10 @@ export default function Sprites() {
         // container escapes that clipping (no transformed ancestor) and scrolls
         // internally, without touching the lock the other pages rely on.
         <div className="fixed inset-x-0 bottom-0 top-[var(--navbar-height)] overflow-y-auto overscroll-contain">
-            <div className="container max-w-5xl py-16">
+            <div className="sheet py-16">
                 <header className="mb-8 flex flex-col gap-2">
-                    <p className="mono-label tracking-[0.25em] text-accent/60">contact sheet</p>
-                    <h1 className="text-display text-3xl md:text-4xl">drowning sprites</h1>
+                    <p className="label text-accent/60">contact sheet</p>
+                    <h1 className="display text-3xl md:text-4xl">drowning sprites</h1>
                     <p className="max-w-lg text-sm text-muted-foreground">
                         Everything /drowning draws, held still. Dev only — nothing links here and it is noindex. Every
                         cell exports itself: <span className="text-accent">.svg</span> for redrawing the curves,{' '}
@@ -52,15 +53,15 @@ export default function Sprites() {
 
                 {/* Both contracts, read straight off the constants so they cannot drift */}
                 <div className="mb-12 grid gap-4 sm:grid-cols-2">
-                    <div className="flex flex-col gap-2 rounded-sm border border-dashed border-border/50 p-4">
-                        <p className="mono-label tracking-[0.2em] text-accent">vector route</p>
+                    <div className="flex flex-col gap-2 border-t border-border pt-4">
+                        <p className="label text-accent">vector route</p>
                         <Spec label="canvas" value="1:1 with viewBox" />
                         <Spec label="creatures" value="48 × 48" />
                         <Spec label="figure" value={`${FIGURE_WIDTH} × ${FIGURE_HEIGHT}`} />
                         <Spec label="lands in" value="creatures.tsx → art" />
                     </div>
-                    <div className="flex flex-col gap-2 rounded-sm border border-dashed border-border/50 p-4">
-                        <p className="mono-label tracking-[0.2em] text-accent">pixel route</p>
+                    <div className="flex flex-col gap-2 border-t border-border pt-4">
+                        <p className="label text-accent">pixel route</p>
                         <Spec label="canvas" value={`${SPRITE_CANVAS} × ${SPRITE_CANVAS}`} />
                         <Spec label="upscale" value={`${SPRITE_SCALE}× → ${SPRITE_PX}px`} />
                         <Spec label="strips" value="horizontal, one row" />
@@ -69,9 +70,7 @@ export default function Sprites() {
                 </div>
 
                 <section className="mb-14">
-                    <h2 className="mono-label mb-4 tracking-[0.2em] text-muted-foreground">
-                        creatures — {BEATS.length} beats
-                    </h2>
+                    <h2 className="label mb-4">creatures — {BEATS.length} beats</h2>
                     <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
                         {BEATS.map((beat, i) => (
                             <TraceCell
@@ -100,10 +99,8 @@ export default function Sprites() {
                 </section>
 
                 <section className="mb-14">
-                    <h2 className="mono-label mb-1 tracking-[0.2em] text-muted-foreground">
-                        figure parts — {PART_LIST.length} drawings
-                    </h2>
-                    <p className="mono-label mb-4 max-w-lg text-muted-foreground/60">
+                    <h2 className="label mb-1">figure parts — {PART_LIST.length} drawings</h2>
+                    <p className="label mb-4 max-w-lg text-muted-foreground/60">
                         What the figure is actually built from. Everything else — tilt, splay, squash, the burnt outline
                         — is a transform applied in code, so these are the only pieces that need drawing. Each exports
                         on the full {FIGURE_WIDTH}×{FIGURE_HEIGHT} canvas, in position, so redrawn parts still line up.
@@ -124,9 +121,7 @@ export default function Sprites() {
                 </section>
 
                 <section>
-                    <h2 className="mono-label mb-4 tracking-[0.2em] text-muted-foreground">
-                        figure — {INJURIES.length + 1} damage levels
-                    </h2>
+                    <h2 className="label mb-4">figure — {INJURIES.length + 1} damage levels</h2>
                     <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
                         <TraceCell slug="figure-00-intact" title="0. intact" note="before anything happens">
                             <Figure damage={0} className="text-foreground/85" />
@@ -143,7 +138,7 @@ export default function Sprites() {
                                 {i + 1 < INJURIES.length ? (
                                     <Figure damage={i + 1} className="text-foreground/85" />
                                 ) : (
-                                    <span className="mono-label text-muted-foreground/40">(swallowed)</span>
+                                    <span className="label text-muted-foreground/40">(swallowed)</span>
                                 )}
                             </TraceCell>
                         ))}

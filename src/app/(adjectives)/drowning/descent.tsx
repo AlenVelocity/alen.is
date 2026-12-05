@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
-import { CenteredPage } from '@/components/ui/centered-page'
 import { posthog } from '@/components/posthog-provider'
-import { OnlyAlen, OnlyBan } from '@/components/persona'
+import { Persona } from '@/components/persona'
+import { Lettering } from '@/components/sticker/lettering'
 import { usePersona } from '@/hooks/use-persona'
 import { getPersona } from '@/lib/persona'
 import { isMinimalMotion } from '@/lib/motion-pref'
@@ -84,7 +84,7 @@ function zoneIndex(depth: number) {
 const UNDERWATER_TOKENS = {
     '--foreground': '160 25% 85%',
     '--muted-foreground': '180 14% 58%',
-    '--accent': '152 100% 48%',
+    '--accent': '156 80% 57%',
     '--border': '200 20% 22%'
 } as React.CSSProperties
 
@@ -163,13 +163,11 @@ function Bubbles() {
 }
 
 /** Depth telemetry — the numbers climb for real, the commentary does not */
-function DepthReadout({ depth, zone }: { depth: number; zone: number }) {
+function DepthReadout({ depth }: { depth: number }) {
     return (
-        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 mono-label text-muted-foreground/60">
-            <span>
-                depth <span className="text-accent tabular-nums">{Math.round(depth)} m</span>
-            </span>
-        </div>
+        <p className="label">
+            depth <span className="data text-accent">{Math.round(depth)} m</span>
+        </p>
     )
 }
 
@@ -179,44 +177,37 @@ function DepthReadout({ depth, zone }: { depth: number; zone: number }) {
  */
 function DescentLog() {
     return (
-        <ol className="w-full max-w-md divide-y divide-dashed divide-border/40 text-left">
+        <ol className="mt-10 w-full max-w-md divide-y divide-border text-left">
             {BEATS.map((beat) => (
-                <li key={beat.name} className="flex items-baseline gap-3 py-2">
-                    <span className="mono-label text-accent tabular-nums w-16 shrink-0">{beat.depth} m</span>
-                    <span className="text-sm text-foreground">{beat.name}</span>
-                    <span className="mono-label text-muted-foreground/60 ml-auto text-right">{beat.caption}</span>
+                <li key={beat.name} className="flex items-baseline gap-3 py-2.5">
+                    <span className="data w-16 shrink-0 text-sm text-accent">{beat.depth} m</span>
+                    <span className="text-foreground/80">
+                        {beat.caption} <span className="font-semibold text-foreground">{beat.name}</span>
+                    </span>
                 </li>
             ))}
         </ol>
     )
 }
 
-/**
- * What Ban has on this page. `alen.is/drowning` is a claim about Alen, and
- * like most of them Ban does not share it: he is not drowning and has no
- * plans to. Same shape as his answer on the other adjective pages (Alen's
- * line struck out, then his own), and nothing on it moves.
- */
-function BanAshore() {
-    return (
-        <div className="flex flex-col items-center gap-7 text-center">
-            <p className="mono-label text-muted-foreground/80">
-                <span className="struck">the water looks fine</span>
-            </p>
-            {/* No capital I in the heading: in his blackletter it reads as a D */}
-            <h1 className="text-display text-4xl md:text-6xl">He drowns. Not me.</h1>
-            <p className="max-w-sm text-sm text-muted-foreground">
-                Sixteen ways, getting faster, and he walks into every one. I can swim.
-            </p>
-            <Link
-                href="/"
-                className="mono-label inline-flex items-center border border-border px-4 py-2.5 text-muted-foreground transition-[color,border-color,scale] duration-150 hover:text-accent hover:border-accent/50 active:[scale:0.97]"
-            >
-                Dry land
-            </Link>
-        </div>
-    )
-}
+/** Where the bridge came from */
+const CREDIT = '\u201cI am gonna claw (out your eyes then drown You to Death)\u201d · Darren Korb · Hades II'
+const CREDIT_LINE = `after ${CREDIT}`
+
+/** What Alen's half of the page says at each stage. Ban's never changes. */
+const SURFACE_WORDS = {
+    waiting: {
+        kicker: 'something down there is singing',
+        heading: 'the water looks fine',
+        body: 'or does it?'
+    },
+    surfaced: { kicker: 'washed up', heading: "you're back", body: null },
+    log: {
+        kicker: 'dive log',
+        heading: 'it went badly',
+        body: 'you asked for less motion, so here is the descent as a list. sixteen entries. it does not improve.'
+    }
+} as const
 
 export function Descent() {
     const [stage, setStage] = useState<Stage>('intro')
@@ -338,7 +329,7 @@ export function Descent() {
     // which case they get the dive log instead of the dive.
     //
     // And unless Ban is in. Ban doesn't drown: nothing sinks, nothing swims up,
-    // and the page shows his answer instead (BanAshore, below). Asked at the
+    // and the page shows his answer instead (his half of the page, below). Asked at the
     // moment it matters with getPersona(), because the hook still says "alen"
     // on the first render. The hook is in the dependencies so that letting
     // Alen back in from the nav starts the dive, and Ban taking over stops it.
@@ -391,6 +382,7 @@ export function Descent() {
 
     useEffect(() => () => clearTimers(), [clearTimers])
 
+    const words = SURFACE_WORDS[stage === 'surfaced' ? 'surfaced' : staticLog ? 'log' : 'waiting']
     const current = BEATS[beat]
     const zone = zoneIndex(depth)
     const underwater = stage === 'descent' || stage === 'swallowed'
@@ -482,36 +474,39 @@ export function Descent() {
                     <div className="flex flex-col items-center gap-3 text-center">
                         <p
                             key={`caption-${beat}`}
-                            className="text-base text-foreground/80 animate-caption max-w-xs"
+                            className="max-w-xs text-[1.08rem] text-foreground/80 animate-caption"
                             style={{ animationDuration: `${beatMs}ms` }}
                         >
                             {current.caption}{' '}
-                            <span className="text-accent animate-caption" style={{ animationDuration: `${beatMs}ms` }}>
+                            <span
+                                className="font-semibold text-accent animate-caption"
+                                style={{ animationDuration: `${beatMs}ms` }}
+                            >
                                 {current.name}
                             </span>
                         </p>
-                        <DepthReadout depth={depth} zone={zone} />
+                        <DepthReadout depth={depth} />
                     </div>
 
-                    <div className="flex items-center gap-3">
-                        <span className="mono-label text-muted-foreground/40">speed</span>
+                    <div className="label flex items-center gap-1">
+                        <span className="mr-1">speed</span>
                         {RATES.map((r) => (
                             <button
                                 key={r}
                                 onClick={() => chooseRate(r)}
                                 aria-pressed={rate === r}
                                 className={cn(
-                                    'mono-label transition-colors duration-200 hover:text-accent',
-                                    rate === r ? 'text-accent' : 'text-muted-foreground/50'
+                                    'data min-h-10 px-2 transition-colors duration-200 hover:text-accent',
+                                    rate === r ? 'text-accent' : 'text-muted-foreground'
                                 )}
                             >
                                 {r}&times;
                             </button>
                         ))}
-                        <span className="text-border">·</span>
+                        <span aria-hidden="true">·</span>
                         <button
                             onClick={surface}
-                            className="mono-label text-muted-foreground/50 transition-colors duration-200 hover:text-accent"
+                            className="min-h-10 px-2 text-muted-foreground transition-colors duration-200 hover:text-accent"
                         >
                             surface (esc)
                         </button>
@@ -524,53 +519,56 @@ export function Descent() {
                 <div className="fixed inset-0 z-[90] bg-black animate-blackout" aria-hidden="true" />
             )}
 
-            {/* The page proper — sinks away on arrival, comes back once you wash up.
-                That is Alen's. Ban's is one screen that never goes anywhere. */}
-            <CenteredPage className="relative z-10">
-                <OnlyBan as="div">
-                    <BanAshore />
-                </OnlyBan>
-                <OnlyAlen as="div">
-                    {stage === 'surfaced' ? (
-                        <div className="flex flex-col items-center gap-7 text-center animate-fade-in-up">
-                            <p className="mono-label text-accent/60 tracking-[0.25em]">washed up</p>
-                            <h1 className="text-display text-4xl md:text-6xl glow-text">you&apos;re back</h1>
-                            <div className="flex flex-wrap items-center justify-center gap-2">
-                                <button
-                                    onClick={dive}
-                                    className="mono-label inline-flex items-center rounded-sm border border-accent/40 px-4 py-2.5 text-accent transition-colors duration-200 hover:bg-accent/10"
-                                >
-                                    again?
-                                </button>
-                                <Link
-                                    href="/"
-                                    className="mono-label inline-flex items-center rounded-sm border border-border/60 px-4 py-2.5 text-muted-foreground transition-colors duration-200 hover:text-foreground"
-                                >
-                                    dry land
-                                </Link>
-                            </div>
-                        </div>
-                    ) : staticLog ? (
-                        <div className="flex flex-col items-center gap-7 py-16">
-                            <p className="mono-label tracking-[0.25em] text-accent/60">dive log</p>
-                            <h1 className="text-display text-4xl md:text-5xl glow-text">it went badly</h1>
-                            <p className="max-w-sm text-center text-sm text-muted-foreground">
-                                you asked for less motion, so here is the descent as a list. sixteen entries. it does
-                                not improve.
-                            </p>
-                            <DescentLog />
-                        </div>
-                    ) : (
-                        <div className="flex flex-col items-center gap-7 text-center">
-                            <p className="mono-label tracking-[0.25em] text-accent/60">
-                                something down there is singing
-                            </p>
-                            <h1 className="text-display text-4xl md:text-6xl glow-text">the water looks fine</h1>
-                            <p className="max-w-sm text-sm text-muted-foreground">or does it?</p>
-                        </div>
-                    )}
-                </OnlyAlen>
-            </CenteredPage>
+            {/* The page proper: sinks away on arrival, comes back once you wash up.
+                That is Alen's. Ban's half is one screen that never goes anywhere:
+                alen.is/drowning is a claim about Alen, and Ban doesn't share it. */}
+            <div className="sheet page-in relative z-10 flex flex-col items-center py-12 text-center">
+                <p className="label">
+                    <Persona alen={words.kicker} ban={<span className="ban-struck">the water looks fine</span>} />
+                </p>
+                <h1 className="mt-4 text-[clamp(2.5rem,9vw,4.75rem)] leading-none">
+                    <Lettering alen={words.heading} ban="He drowns. Not me." tilt={-1.5} />
+                </h1>
+                <div className="mt-6 max-w-[30rem] text-[1.08rem] leading-[1.65] text-foreground/80">
+                    <Persona
+                        alen={words.body}
+                        ban="Sixteen ways, getting faster, and he walks into every one. I can swim."
+                    />
+                </div>
+                <div className="mt-6 flex flex-wrap items-center justify-center gap-x-6 font-semibold">
+                    <Persona
+                        alen={
+                            stage === 'surfaced' && (
+                                <>
+                                    <button onClick={dive} className="py-2.5">
+                                        <span className="ink-link">again?</span>
+                                    </button>
+                                    <Link href="/" className="py-2.5">
+                                        <span className="ink-link">dry land</span>
+                                    </Link>
+                                </>
+                            )
+                        }
+                        ban={
+                            <Link href="/" className="py-2.5">
+                                <span className="ink-link">Dry land</span>
+                            </Link>
+                        }
+                    />
+                </div>
+                {staticLog && stage !== 'surfaced' && (
+                    <Persona
+                        alen={
+                            <>
+                                <DescentLog />
+                                <p className="label mt-8 max-w-md">{CREDIT_LINE}</p>
+                            </>
+                        }
+                        ban={null}
+                        as="div"
+                    />
+                )}
+            </div>
 
             {/* Credit where the bridge came from. data-no-sink keeps it out of the
                 shred — it belongs to the page, not to the thing happening on it, so it
@@ -580,10 +578,10 @@ export function Descent() {
                 the viewport to wrap in. */}
             <p
                 data-no-sink
-                className="pointer-events-none fixed inset-x-0 bottom-4 z-[95] mx-auto line-clamp-2 max-w-[44rem] text-balance px-4 text-center mono-label text-muted-foreground/35 transition-opacity duration-700"
-                style={{ opacity: stage === 'intro' || stage === 'surfaced' ? 1 : 0 }}
+                className="label pointer-events-none fixed inset-x-0 bottom-4 z-[95] mx-auto line-clamp-2 max-w-[44rem] text-balance px-4 text-center !font-medium opacity-70 transition-opacity duration-700"
+                style={{ opacity: (stage === 'intro' && !staticLog) || stage === 'surfaced' ? 0.7 : 0 }}
             >
-                after &ldquo;I am gonna claw (out your eyes then drown You to Death)&rdquo; · Darren Korb · Hades II
+                {CREDIT_LINE}
             </p>
         </>
     )

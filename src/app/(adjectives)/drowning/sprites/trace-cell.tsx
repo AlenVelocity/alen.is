@@ -129,28 +129,25 @@ export function TraceCell({ title, note, slug, traceable = true, children }: Tra
     }, [slug])
 
     return (
-        <li
-            ref={ref}
-            className="group flex flex-col items-center gap-3 rounded-sm border border-dashed border-border/50 p-4"
-        >
+        <li ref={ref} className="group flex flex-col items-center gap-3 border-t border-border pt-4">
             <div className="flex h-36 w-full items-center justify-center overflow-hidden">{children}</div>
             <div className="text-center">
-                <p className="mono-label text-accent">{title}</p>
-                <p className="mono-label text-muted-foreground/60">{note}</p>
+                <p className="label text-accent">{title}</p>
+                <p className="label text-muted-foreground/60">{note}</p>
             </div>
             {traceable && (
                 <div className="flex items-center gap-2">
                     <button
                         onClick={exportSvg}
-                        className="mono-label text-muted-foreground/50 transition-colors duration-150 hover:text-accent group-hover:text-muted-foreground/80"
+                        className="label text-muted-foreground/50 transition-colors duration-150 hover:text-accent group-hover:text-muted-foreground/80"
                         title="Export the real paths at viewBox scale — redraw over these in Figma or Inkscape"
                     >
                         {failed === 'svg' ? 'svg failed' : '.svg'}
                     </button>
-                    <span className="text-border">·</span>
+                    <span aria-hidden="true">·</span>
                     <button
                         onClick={exportPng}
-                        className="mono-label text-muted-foreground/50 transition-colors duration-150 hover:text-accent group-hover:text-muted-foreground/80"
+                        className="label text-muted-foreground/50 transition-colors duration-150 hover:text-accent group-hover:text-muted-foreground/80"
                         title={`Rasterise at ${SPRITE_PX}×${SPRITE_PX} to trace onto a ${SPRITE_CANVAS}×${SPRITE_CANVAS} pixel canvas`}
                     >
                         {failed === 'png' ? 'png failed' : '.png'}

@@ -1,6 +1,7 @@
 import { Metadata } from 'next'
 import { constructMetadata } from '@/lib/metadata'
 import { Descent } from './descent'
+import '@/styles/pages/drowning.css'
 
 export const metadata: Metadata = constructMetadata({
     title: 'drowning',

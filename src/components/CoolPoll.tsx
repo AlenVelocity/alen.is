@@ -27,7 +27,11 @@ interface CoolPollProps {
 const WEEK_IN_MS = 7 * 24 * 60 * 60 * 1000
 
 /** One plain line, for when there is something to say instead of (or under) the poll */
-const NOTE = 'mono-label text-muted-foreground/60 text-center'
+const NOTE = 'text-[0.95rem] text-muted-foreground text-center'
+
+/** A vote: a word you press, the size of a thumb. Pressing shrinks it a touch. */
+const VOTE =
+    'display text-[2rem] min-w-[5.5rem] min-h-12 px-3 rounded-full ban:rounded-none transition-[scale,color] duration-150 active:[scale:0.94] hover:text-foreground'
 
 /** The site's ease-out (--ease-out in globals.css), written out because framer wants numbers */
 const BAR_TRANSITION = { duration: 0.45, ease: [0.23, 1, 0.32, 1] } as const
@@ -133,18 +137,14 @@ export default function CoolPoll({ initialData }: CoolPollProps) {
         <div className={cn('w-full min-h-[5.75rem] flex flex-col justify-center', !ready && 'invisible')}>
             {canVote ? (
                 <>
-                    <div className="flex justify-center gap-8">
-                        <button
-                            onClick={() => handleVote('positive')}
-                            className="text-display text-2xl text-accent border-b border-transparent hover:border-accent transition-[border-color,transform] duration-200 active:scale-95 pb-0.5"
-                        >
+                    <div className="flex items-center justify-center gap-4">
+                        <button onClick={() => handleVote('positive')} className={cn(VOTE, 'text-accent')}>
                             <Persona alen="yes" ban="Yes" />
                         </button>
-                        <span className="mono-label text-muted-foreground/25 text-2xl">/</span>
-                        <button
-                            onClick={() => handleVote('negative')}
-                            className="text-display text-2xl text-muted-foreground border-b border-transparent hover:border-destructive ban:hover:border-muted-foreground transition-[border-color,transform] duration-200 active:scale-95 pb-0.5"
-                        >
+                        <span className="hand text-2xl text-muted-foreground/50" aria-hidden="true">
+                            /
+                        </span>
+                        <button onClick={() => handleVote('negative')} className={cn(VOTE, 'text-muted-foreground')}>
                             <Persona alen="no" ban="No" />
                         </button>
                     </div>
@@ -161,7 +161,7 @@ export default function CoolPoll({ initialData }: CoolPollProps) {
                 <div className="space-y-4">
                     {/* The numbers sit above the bar, not on it: text laid over two bar
                         colours cannot stay readable across four palettes */}
-                    <div className="flex justify-between mono-label text-muted-foreground/60 mb-2">
+                    <div className="flex justify-between label data mb-2">
                         <span>
                             <span className="text-accent">yes</span> {positivePercentage.toFixed(0)}%
                         </span>
@@ -180,7 +180,7 @@ export default function CoolPoll({ initialData }: CoolPollProps) {
                         Each is already its full width and grows by scaling out from its own end: the
                         browser lays nothing out again while it grows, and reduced motion skips it.
                         Ban's red and his rust sit too close to tell apart, so his "no" is ink grey */}
-                    <div className="relative h-6 bg-muted overflow-hidden rounded-sm">
+                    <div className="relative h-5 bg-muted overflow-hidden rounded-full ban:rounded-none">
                         <motion.div
                             className="absolute h-full bg-accent left-0"
                             style={{ width: `${positivePercentage}%`, originX: 0 }}
@@ -197,7 +197,7 @@ export default function CoolPoll({ initialData }: CoolPollProps) {
                         />
                     </div>
 
-                    <p className="text-display text-base text-center">
+                    <p className="display text-[1.15rem] text-center">
                         <Persona alen={verdict.alen} ban={verdict.ban} />
                     </p>
                 </div>

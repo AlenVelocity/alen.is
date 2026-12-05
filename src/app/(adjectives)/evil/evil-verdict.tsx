@@ -2,8 +2,6 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { cn } from '@/lib/utils'
-import { Persona } from '@/components/persona'
 import { getPersona } from '@/lib/persona'
 import { isMinimalMotion } from '@/lib/motion-pref'
 
@@ -15,14 +13,16 @@ const HOLD_MIN_MS = 3200
 const HOLD_EXTRA_MS = 4200
 
 /**
- * The answer to "alen is evil". Alen's is "no". Every few seconds it slips for
- * about a tenth of a second and Ban's answer shows through, in his type and
- * his red. Hovering or focusing the word holds the slip open, and following it
- * leads to /ban, which is the only way anyone finds that page.
+ * Alen's answer to "alen is evil": "no". Every few seconds it slips for about
+ * a tenth of a second and Ban's answer shows through, in his type, his red
+ * and his black vinyl (.evil-slip). Hovering or focusing the word holds the
+ * slip open, and following it leads to /ban, which is the only way anyone
+ * finds that page.
  *
- * While Ban is in there is nothing to slip: the answer is his.
+ * This is the front of the lettering. While Ban is in, the back is up and
+ * there is nothing to slip: the answer is his.
  */
-export function EvilVerdict() {
+export function EvilNo() {
     const [slipped, setSlipped] = useState(false)
 
     useEffect(() => {
@@ -53,24 +53,11 @@ export function EvilVerdict() {
     }, [])
 
     return (
-        <Persona
-            alen={
-                <Link href="/ban" className="group relative inline-block" aria-label="no">
-                    <span className={cn('group-hover:opacity-0 group-focus-visible:opacity-0', slipped && 'opacity-0')}>
-                        no
-                    </span>
-                    <span
-                        aria-hidden="true"
-                        className={cn(
-                            'ban-slip absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100',
-                            slipped && 'opacity-100'
-                        )}
-                    >
-                        Obviously.
-                    </span>
-                </Link>
-            }
-            ban="Obviously."
-        />
+        <Link href="/ban" className="evil-no" aria-label="no" data-slipped={slipped}>
+            <span className="evil-word">no</span>
+            <span aria-hidden="true" className="evil-slip">
+                Obviously.
+            </span>
+        </Link>
     )
 }
