@@ -98,6 +98,8 @@ html.flipping body {
 html:not([data-persona='ban']):not(.flipping) .lettering-face[data-side='back'],
 html[data-persona='ban']:not(.flipping) .lettering-face[data-side='front'] {
     visibility: hidden;
+    position: absolute;
+    width: 0;
     height: 0;
     overflow: hidden;
 }

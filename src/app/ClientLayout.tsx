@@ -17,6 +17,23 @@ import { switchPersona } from '@/lib/persona'
 import { GO_EVENT } from '@/lib/go'
 
 // The three pages a stranger came for. Everything else is in the command bar.
+/** The adjective pages, whose layout is a fixed stage under the nav */
+const STAGE_ROUTES = [
+    '/cool',
+    '/bi',
+    '/human',
+    '/definitely-human',
+    '/alien',
+    '/thinking',
+    '/angry',
+    '/mad',
+    '/evil',
+    '/ban',
+    '/gay',
+    '/pan',
+    '/straight'
+]
+
 /** `wide` drops out on the narrowest phones; `crowded` drops out below 380px, and below 400px while Ban's extra button is in the nav; `last` goes too below 380px for Ban (his type runs wider) */
 const NAV_ITEMS: { href: string; label: string; ban: string; wide?: boolean; crowded?: boolean; last?: boolean }[] = [
     { href: '/working', label: 'working', ban: 'record', last: true },
@@ -189,6 +206,8 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
     const persona = usePersona()
     usePersonaTitle(persona)
     useGoListener()
+    // The adjective pages fill the screen under the nav (see (adjectives)/layout.tsx): no footer
+    const onStage = STAGE_ROUTES.some((r) => pathname === r || pathname.startsWith(r + '/'))
     const bare = pathname.startsWith('/lost') || pathname.startsWith('/drowning') || pathname.startsWith('/management')
 
     return (
@@ -198,7 +217,7 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
                 <DrownTrigger />
                 {!bare && <Navigation />}
                 <main className="flex-1 relative z-10">{children}</main>
-                {!bare && <Footer />}
+                {!bare && !onStage && <Footer />}
                 <Toaster position="top-right" />
             </div>
         </MotionConfig>
