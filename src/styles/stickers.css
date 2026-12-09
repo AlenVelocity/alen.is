@@ -544,3 +544,60 @@ html[data-persona='ban'] .note svg path {
     rotate: -4deg;
     border-radius: 2px;
 }
+
+/* ─── Project screenshots (/building) ──────────────────────────────────────
+   A screenshot cut out like a sticker: the vinyl edge is a ring on the
+   image, the shadow sits on the face so it can lift. Hovering anywhere on
+   the entry lifts it a little, as if a corner caught your finger. */
+.shot-face {
+    filter: var(--sticker-shadow);
+    transition:
+        filter 220ms var(--ease-out),
+        translate 260ms var(--ease-slap),
+        scale 260ms var(--ease-slap);
+}
+
+.shot-face img {
+    pointer-events: none;
+    -webkit-user-drag: none;
+}
+
+.shot-badge {
+    rotate: var(--tilt, 0deg);
+    transition: rotate 260ms var(--ease-slap);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .group:hover .shot-face {
+        translate: 0 -4px;
+        scale: 1.02;
+        filter: var(--sticker-lift);
+    }
+
+    .group:hover .shot-badge {
+        rotate: 0deg;
+    }
+}
+
+.shot-sticker[data-dragging='true'] .shot-face {
+    filter: var(--sticker-lift);
+}
+
+/* The little kind label on each drawer entry: lettering, small, tilted.
+   It straightens up when you point at its entry. */
+.kind-label {
+    display: inline-block;
+    line-height: 1.3;
+    rotate: var(--tilt, 0deg);
+    transition: rotate 260ms var(--ease-slap);
+}
+
+.kind-label.is-offline {
+    color: hsl(var(--muted-foreground));
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .group:hover .kind-label {
+        rotate: calc(var(--tilt, 0deg) * -1);
+    }
+}

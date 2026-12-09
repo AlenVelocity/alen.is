@@ -1,12 +1,12 @@
-import Image from 'next/image'
 import Link from 'next/link'
 import { ExternalMark } from '@/components/ui/external-mark'
 import { techName } from '@/components/ui/tech-badge'
 import { Persona } from '@/components/persona'
 import { cn } from '@/lib/utils'
 import type { ProjectDetails } from '@/lib/project-details'
+import { ScreenshotSticker } from './screenshot-sticker'
 
-interface Project {
+export interface Project {
     id: string
     title: string
     description: string
@@ -42,6 +42,12 @@ const getTypeLabel = (type: string) => {
     }
 }
 
+/** What kind of thing it is, or that it is gone. Both people agree on the kind. */
+function Kind({ project, offline }: { project: Project; offline?: boolean }) {
+    if (offline) return <Persona alen="offline" ban="gone" />
+    return <>{getTypeLabel(project.type)}</>
+}
+
 /** "December 2024" is too wide for a phone row; the year alone still places it */
 const yearOf = (period: string) => period.trim().split(' ').pop()
 
@@ -62,30 +68,8 @@ function Title({ project, offline, children }: { project: Project; offline?: boo
             className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:rounded-md focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:outline-ring"
         >
             {children}
+            <ExternalMark className="ml-1 opacity-60" />
         </a>
-    )
-}
-
-/** Where the main link goes, or that it no longer goes anywhere */
-function Destination({ project, offline }: { project: Project; offline?: boolean }) {
-    if (offline) return <Persona alen="offline" ban="gone" />
-    return (
-        <>
-            {getTypeLabel(project.type)}
-            <ExternalMark className="ml-0.5" />
-        </>
-    )
-}
-
-/** When it was made, and what kind of thing the main link opens */
-function Meta({ project, offline }: { project: Project; offline?: boolean }) {
-    return (
-        <span className="data shrink-0 text-sm text-muted-foreground">
-            <span className="sm:hidden">{yearOf(project.period)}</span>
-            <span className="hidden sm:inline">{project.period}</span>
-            <span aria-hidden="true"> · </span>
-            <Destination project={project} offline={offline} />
-        </span>
     )
 }
 
@@ -97,16 +81,10 @@ function Stack({ technologies, className }: { technologies: string[]; className?
 
 const SIDE_LINK = 'ink-link relative z-10 -my-2 inline-block py-2 font-semibold'
 
-/**
- * The line under a description: the numbers worth saying, then the second and
- * third links. The links sit above the stretched title link (z-10) so they
- * stay clickable. Renders nothing for a project with no extras.
- */
-function Extras({ details, className }: { details: ProjectDetails; className?: string }) {
-    if (!details.facts && !details.repo && !details.writeup) return null
+/** The second and third links, above the stretched title link (z-10) so they stay clickable */
+function SideLinks({ details }: { details: ProjectDetails }) {
     return (
-        <p className={cn('flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm', className)}>
-            {details.facts && <span className="data text-foreground/80">{details.facts.join(' · ')}</span>}
+        <>
             {details.writeup && (
                 <Link href={details.writeup} className={SIDE_LINK}>
                     <Persona alen="write-up" ban="statement" />
@@ -117,21 +95,47 @@ function Extras({ details, className }: { details: ProjectDetails; className?: s
                     source
                 </a>
             )}
+        </>
+    )
+}
+
+/**
+ * The line under a drawer entry: the numbers worth saying, then the other
+ * links. Renders nothing for a project with no extras.
+ */
+function Extras({ details, className }: { details: ProjectDetails; className?: string }) {
+    if (!details.facts && !details.repo && !details.writeup) return null
+    return (
+        <p className={cn('flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm', className)}>
+            {details.facts && <span className="data text-foreground/80">{details.facts.join(' · ')}</span>}
+            <SideLinks details={details} />
         </p>
     )
 }
 
-/** One of the rest: a row of text, a hairline under it */
-export function ProjectRow({ project, banDescription, details }: ProjectRowProps) {
+/** A tiny die-cut label, the same kind that sits on the corner of each screenshot */
+function KindLabel({ project, offline, tilt }: { project: Project; offline?: boolean; tilt: number }) {
     return (
-        <article className="group relative border-t border-border/70 py-4">
-            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5">
-                <h3 className="min-w-0 font-semibold transition-colors duration-150 group-hover:text-accent">
+        <span
+            className={cn('kind-label lettering shrink-0 text-[0.8rem]', offline && 'is-offline')}
+            style={{ '--tilt': `${tilt}deg` } as React.CSSProperties}
+        >
+            <Kind project={project} offline={offline} />
+        </span>
+    )
+}
+
+/** One of the rest, in the drawer under its year */
+export function ProjectRow({ project, banDescription, details, index }: ProjectRowProps & { index: number }) {
+    return (
+        <article className="group relative py-4">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <h4 className="min-w-0 text-[1.08rem] font-semibold transition-colors duration-150 group-hover:text-accent">
                     <Title project={project} offline={details.offline}>
                         {project.title}
                     </Title>
-                </h3>
-                <Meta project={project} offline={details.offline} />
+                </h4>
+                <KindLabel project={project} offline={details.offline} tilt={index % 2 === 0 ? -5 : 4} />
             </div>
 
             {/* A name alone does not say what the thing is */}
@@ -144,60 +148,67 @@ export function ProjectRow({ project, banDescription, details }: ProjectRowProps
     )
 }
 
+/** Stuck on by hand: each screenshot at its own angle, the labels on alternating corners */
+const TILTS = [-3, 2.5, 1.5, -2.5, -2, 3, 2, -1.5, -3, 2]
+
 interface FeaturedProps extends ProjectRowProps {
-    /** Which way its screenshot leans, and which side it sits on. Alternates down the list. */
-    lean: 1 | -1
+    index: number
 }
 
 /**
- * A project worth a few more lines: bigger name, the stack, and, when there is
- * one, a screenshot stuck in the margin beside it like a sticker.
+ * A project worth showing: its screenshot as a sticker you can pick up, the
+ * name and one line under it, and its numbers scribbled in the margin.
  */
-export function FeaturedProject({ project, banDescription, details, lean }: FeaturedProps) {
-    const left = Boolean(project.image) && lean === -1
+export function FeaturedProject({ project, banDescription, details, index }: FeaturedProps) {
+    const tilt = TILTS[index % TILTS.length]
     return (
-        <article
-            className={cn(
-                'group relative grid gap-x-12 gap-y-5 pb-7',
-                // On a wide screen the pictures take turns on either side, so the
-                // list reads as stickers stuck around it rather than a column of
-                // thumbnails. The words keep the same width either way.
-                left ? 'lg:grid-cols-[1fr_minmax(0,46rem)]' : 'lg:grid-cols-[minmax(0,46rem)_1fr]'
+        <article className="group relative flex flex-col">
+            {project.image && (
+                <ScreenshotSticker
+                    src={project.image}
+                    alt={`${project.title}, a screenshot`}
+                    tilt={tilt}
+                    href={details.offline ? undefined : project.link}
+                    badge={<Kind project={project} offline={details.offline} />}
+                    badgeSide={tilt < 0 ? 'right' : 'left'}
+                    className="mx-auto w-[calc(100%-1.5rem)] md:mx-0 md:w-[88%]"
+                />
             )}
-        >
-            {/* The hairline runs under the words only, so the margin stays the screenshot's */}
-            <div className="min-w-0 border-t border-border/70 pt-6">
+
+            <div className="mt-7 min-w-0">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                    <h3 className="display min-w-0 text-[1.4rem] transition-colors duration-150 group-hover:text-accent">
+                    <h3 className="display min-w-0 text-[1.45rem] transition-colors duration-150 group-hover:text-accent">
                         <Title project={project} offline={details.offline}>
                             {project.title}
                         </Title>
                     </h3>
-                    <Meta project={project} offline={details.offline} />
+                    <span className="data shrink-0 text-sm text-muted-foreground">
+                        <span className="sm:hidden">{yearOf(project.period)}</span>
+                        <span className="hidden sm:inline">{project.period}</span>
+                    </span>
                 </div>
 
-                <p className="mt-2 text-[1.02rem] leading-[1.65] text-foreground/85">
+                <p className="mt-1.5 text-[1.02rem] leading-[1.6] text-foreground/85">
                     <Persona alen={project.description} ban={banDescription ?? project.description} />
                 </p>
 
-                <Stack technologies={project.technologies} className="mt-2" />
-                <Extras details={details} className="mt-2" />
-            </div>
+                <Stack technologies={project.technologies} className="mt-1.5" />
 
-            {project.image && (
-                <div className={cn('flex justify-center', left ? 'lg:order-first lg:justify-end' : 'lg:block')}>
-                    {/* Content, not decoration: a picture of the thing, given the sticker's edge */}
-                    <Image
-                        src={project.image}
-                        alt={`${project.title}, a screenshot`}
-                        width={600}
-                        height={330}
-                        sizes="300px"
-                        className="h-auto w-[min(100%,300px)] rounded-[10px] ring-[3px] ring-[hsl(var(--vinyl))] [filter:var(--sticker-shadow)] ban:rounded-[3px] lg:mt-7 lg:w-[260px]"
-                        style={{ rotate: `${lean * 2.5}deg` }}
-                    />
-                </div>
-            )}
+                {(details.facts || details.repo || details.writeup) && (
+                    <p className="mt-2 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm">
+                        {details.facts && (
+                            // Scribbled next to it, the way you'd brag in the margin
+                            <span
+                                className="hand inline-block text-[1.08rem]"
+                                style={{ rotate: `${tilt < 0 ? 1.5 : -1.5}deg` }}
+                            >
+                                {details.facts.join(', ')}
+                            </span>
+                        )}
+                        <SideLinks details={details} />
+                    </p>
+                )}
+            </div>
         </article>
     )
 }

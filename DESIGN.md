@@ -137,6 +137,16 @@ Current stickers: `aliensheen` (watermelon alien), `ufosheens` (saucer),
 Aneth, Diana and Aarin for his birthday; Ban's side is his own edit, with the red antenna
 and the eyebrows, passed as `banSrc`).
 
+### ScreenshotSticker (`/building` only)
+
+The featured projects are their screenshots cut out as stickers, in two
+staggered columns, each at its own tilt with a small lettered label ("site",
+"app", "package") stuck on a corner. With a mouse they can be picked up and
+moved; a click without a drag opens the project. On touch they sit under the
+entry's link, so a tap opens it. The rest of the projects are "the drawer",
+grouped under lettered years. This page is the one exception to the
+two-sticker rule: Alen asked for it to be more fun than a list (2026-12-09).
+
 ### Lettering
 
 ```tsx
