@@ -107,7 +107,7 @@ export default function Listening() {
                     <Persona
                         alen={
                             <>
-                                Now I&apos;ve <InkLink href={TRUTH_URL}>reached out to the truth</InkLink> (iykyk)
+                                Now I&apos;ve <InkLink href={TRUTH_URL}>reached out to the truth</InkLink>.
                             </>
                         }
                         ban={

@@ -7,6 +7,7 @@ import { SITE_ROUTES } from '@/lib/routes'
 import { posthog } from '@/components/posthog-provider'
 import { go } from '@/lib/go'
 import { Persona } from '@/components/persona'
+import { typedToPath } from '@/lib/slug'
 
 /**
  * "alen is …": the command bar. Every page on the site finishes that sentence,
@@ -88,10 +89,15 @@ export function CommandBar() {
         restoreFocusRef.current?.focus?.()
     }, [])
 
+    // A listed page goes straight there. A typed guess goes through
+    // typedToPath, so "sleepy?" or "a/b" still lands on one page: the
+    // catch-all one, which decides what to say about it.
     const navigate = useCallback((slug: string) => {
+        const href = SITE_ROUTES.some((r) => r.slug === slug) ? `/${slug}` : typedToPath(slug)
+        if (!href) return
         setOpen(false)
         posthog.capture('command_bar_navigate', { slug })
-        go(`/${slug}`)
+        go(href)
     }, [])
 
     // Global summon shortcuts: `/`, Ctrl/⌘+K, and the custom event from the navbar trigger

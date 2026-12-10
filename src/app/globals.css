@@ -171,7 +171,8 @@
 
 /* ─── Two people, one spot ───────────────────────────────────────────────
    <Persona> renders both versions; these four rules pick one. The wrappers
-   take no box of their own. See components/persona.tsx. */
+   take no box of their own. Ban's also has the hidden attribute (for readers
+   that ignore CSS), which the last rule overrides. See components/persona.tsx. */
 [data-as='alen'] {
     display: contents;
 }

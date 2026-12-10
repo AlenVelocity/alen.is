@@ -3,9 +3,12 @@ import { renderOgImage, type OgKind } from '@/lib/og'
 import { ALL_PAGE_SLUGS, ADJECTIVE_SLUGS, PROFESSIONAL_SLUGS } from '@/lib/routes'
 
 // Dynamic OG card: adjectives ask ("alen is cool?"), professional pages
-// declare ("alen is building!"), other real pages state it plainly, and
-// made-up words come out doubtful ("alen is flying?" + UNVERIFIED).
+// declare ("alen is building!"), other real pages state it plainly. Any other
+// word gets the generic "alen is …?" card and is never drawn: anyone can ask
+// this endpoint for any word, and a card is easy to screenshot.
 export function GET(request: NextRequest) {
+    if (request.nextUrl.searchParams.get('card') === 'unconfirmed') return renderOgImage(undefined, 'unconfirmed')
+
     // Some crawlers repeat the query when they follow a redirect, so links
     // shared before the address was fixed ask for "writing?is=writing".
     // Only the part before a second "?" is the word.
@@ -23,7 +26,7 @@ export function GET(request: NextRequest) {
           ? 'professional'
           : ALL_PAGE_SLUGS.has(word)
             ? 'page'
-            : 'unknown'
+            : 'unconfirmed'
 
     return renderOgImage(word, kind)
 }

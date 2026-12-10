@@ -5,7 +5,7 @@ export const metadata: Metadata = {
         default: '',
         template: '%s | Alen.is'
     },
-    description: 'Human* and creator of cool stuff'
+    description: 'Human*. Builds cool stuff.'
 }
 
 export default function ProfessionalLayout({ children }: { children: React.ReactNode }) {
