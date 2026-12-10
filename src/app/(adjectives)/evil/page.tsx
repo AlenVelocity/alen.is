@@ -37,7 +37,7 @@ export default function Evil() {
                 <p className="adj-say">
                     <Persona
                         alen="i return the shopping cart. i thank the bus driver. i only break prod by accident."
-                        ban="I break prod on purpose. I take the last one and put the empty box back. He told you to ask anyone, and you asked me."
+                        ban="I break prod on purpose. I take the last one and put the empty box back. He'll tell you otherwise."
                     />
                 </p>
 

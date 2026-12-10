@@ -76,5 +76,11 @@
     },
     "regexus-2023": {
         "description": "Regular expressions in words, so nobody has to read the symbols."
+    },
+    "mercor-work-2025": {
+        "description": "Mercor's marketplace for contract work. The survey, the availability check and the verification were mine. You filled them in."
+    },
+    "press-2024": {
+        "description": "Bare metal support for Press, the software behind Frappe Cloud. I like servers I can touch."
     }
 }
