@@ -160,6 +160,13 @@ const gearSections: GearSection[] = [
         title: 'Audio',
         items: [
             {
+                name: 'Hatsune Miku × Moondrop Mirage',
+                specs: 'Hi-Fi TWS · Adaptive ANC',
+                type: 'Earbuds · Wireless',
+                href: 'https://shenzhenaudio.com/products/hatsune-miku-x-moondrop-mirage-true-wireless-headphone-tws',
+                image: '/gear/moondrop-mirage-miku.png'
+            },
+            {
                 name: 'Moondrop Dawn Pro 2',
                 specs: 'Dual CS43198 · Balanced 4.4mm + 3.5mm · 124mW @ 16Ω',
                 type: 'DAC/Amp',
