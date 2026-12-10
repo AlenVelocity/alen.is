@@ -88,19 +88,23 @@ function splitLines(text: string): string[] {
     return [text.slice(0, best), text.slice(best + 1)]
 }
 
-export type OgKind = 'page' | 'adjective' | 'professional' | 'unknown'
+export type OgKind = 'page' | 'adjective' | 'professional' | 'unconfirmed'
 
 /**
  * The site's card. With a word it reads the URL out loud: "alen is" small,
  * then the word lettered, the way every page header does. Adjectives are a
- * claim, so they get a question mark; made-up words get a note in the margin
- * saying there's no page. Without a word it's the home page: his name, and
- * the watermelon alien.
+ * claim, so they get a question mark. Without a word it's the home page: his
+ * name, and the watermelon alien.
+ *
+ * Only real pages get their word on a card. Anything else (alen.is/<a guess>)
+ * gets the one generic card, "alen is …?" and "unconfirmed.", whatever was
+ * asked: a link to alen.is/<insult> must not unfurl into a picture of it.
  */
 export async function renderOgImage(word?: string, kind: OgKind = 'page') {
     const { fonts, alien, saucer } = await loadAssets()
 
-    const text = word ? `${word}${kind === 'adjective' || kind === 'unknown' ? '?' : ''}` : "Hi, I'm Alen"
+    if (kind === 'unconfirmed') word = '…'
+    const text = word ? `${word}${kind === 'adjective' || kind === 'unconfirmed' ? '?' : ''}` : "Hi, I'm Alen"
     const lines = splitLines(text)
     // Mochiy runs about 0.7em a letter. Leave room for the sticker on the right.
     const longest = Math.max(...lines.map((l) => l.length))
@@ -140,7 +144,7 @@ export async function renderOgImage(word?: string, kind: OgKind = 'page') {
                             <Lettering key={i} text={line} size={size} />
                         ))}
                     </div>
-                    {kind === 'unknown' && (
+                    {kind === 'unconfirmed' && (
                         <div
                             style={{
                                 display: 'flex',
@@ -151,7 +155,7 @@ export async function renderOgImage(word?: string, kind: OgKind = 'page') {
                                 transform: 'rotate(-2deg)'
                             }}
                         >
-                            …not a page, tho.
+                            unconfirmed.
                         </div>
                     )}
                     {!word && (
@@ -192,7 +196,7 @@ export async function renderOgImage(word?: string, kind: OgKind = 'page') {
                         color: MUTED
                     }}
                 >
-                    alen.is{word ? `/${word.replace(/ /g, '-')}` : ''}
+                    alen.is{word && kind !== 'unconfirmed' ? `/${word.replace(/ /g, '-')}` : ''}
                 </div>
             </div>
         ),

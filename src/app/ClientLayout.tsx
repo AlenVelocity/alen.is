@@ -19,6 +19,8 @@ import { switchPersona } from '@/lib/persona'
 import { GO_EVENT } from '@/lib/go'
 import { ART_CREDITS } from '@/data/art-credits'
 import { ArtistNames } from '@/components/artist-names'
+import { isGuessPath } from '@/lib/slug'
+import { useCrumbWord } from '@/lib/crumb-word'
 
 // The three pages a stranger came for. Everything else is in the command bar.
 /** The adjective pages, whose layout is a fixed stage under the nav */
@@ -94,9 +96,16 @@ function useCrumbsReady(path: string) {
 function Crumbs({ path }: { path: string }) {
     const ref = useRef<HTMLDivElement>(null)
     const ready = useCrumbsReady(path)
+    // An address that isn't a page is never printed as typed (it might be an
+    // insult): the page says which word it showed, and until then it's "…?"
+    const guess = isGuessPath(path)
+    const guessWord = useCrumbWord(path)
     const parts = path.split('/').filter(Boolean)
     const crumbs = parts
-        .map((part, i) => ({ href: '/' + parts.slice(0, i + 1).join('/'), label: readable(part) }))
+        .map((part, i) => ({
+            href: '/' + parts.slice(0, i + 1).join('/'),
+            label: guess ? (guessWord ?? '…?') : readable(part)
+        }))
         .filter((crumb, i) => !SKIP_SEGMENTS.has(parts[i].toLowerCase()))
 
     // A long address scrolls sideways; keep the page you're on in view
@@ -313,7 +322,8 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
     usePersonaTitle(persona)
     useGoListener()
     // The adjective pages fill the screen under the nav (see (adjectives)/layout.tsx): no footer
-    const onStage = STAGE_ROUTES.some((r) => pathname === r || pathname.startsWith(r + '/'))
+    // alen.is/<anything that isn't a page> is one of them too
+    const onStage = STAGE_ROUTES.some((r) => pathname === r || pathname.startsWith(r + '/')) || isGuessPath(pathname)
     const bare = pathname.startsWith('/lost') || pathname.startsWith('/drowning') || pathname.startsWith('/management')
 
     return (
