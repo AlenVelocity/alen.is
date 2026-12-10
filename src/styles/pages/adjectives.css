@@ -35,11 +35,12 @@ html[data-persona='ban'] .verdict-short .verdict {
     font-size: clamp(3rem, 15vw, 6.5rem);
 }
 
-/* A whole sentence of an answer (alen.is/<anything>): smaller, so it
-   stays two or three lines on a phone */
+/* A whole sentence of an answer, or one long word (alen.is/<anything>):
+   smaller, so it stays two or three lines on a phone and the longest word
+   still fits a 320px screen with its outline */
 html:not([data-persona='ban']) .adj-long-alen .verdict,
 html[data-persona='ban'] .adj-long-ban .verdict {
-    font-size: clamp(2.5rem, 11vw, 4.75rem);
+    font-size: clamp(2.25rem, 11vw, 4.75rem);
     max-width: 16ch;
 }
 

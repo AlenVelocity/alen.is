@@ -36,6 +36,14 @@ export const metadata: Metadata = {
 }
 
 /**
+ * Whether an answer needs the smaller lettering: a whole sentence, or one
+ * word too wide for a phone at the big size ("unconfirmed.", "investigation.")
+ */
+function needsRoom(answer: string) {
+    return answer.length > 20 || Math.max(...answer.split(' ').map((word) => word.length)) > 11
+}
+
+/**
  * alen.is/<anything that isn't a page>: "alen is sleepy?" Neither of them
  * confirms it. Alen dodges, Ban is shadier about it, and the same address
  * always gets the same answer. Addresses that can't be shown (too long, odd
@@ -75,8 +83,8 @@ export default async function Unconfirmed({ params }: Props) {
             <div
                 className={cn(
                     'adj-page',
-                    answer.alen.length > 20 && 'adj-long-alen',
-                    answer.ban.length > 20 && 'adj-long-ban'
+                    needsRoom(answer.alen) && 'adj-long-alen',
+                    needsRoom(answer.ban) && 'adj-long-ban'
                 )}
             >
                 {/* Ban doesn't cross Alen's answer out here: that would read as a yes */}
