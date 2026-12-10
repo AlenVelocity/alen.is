@@ -192,8 +192,15 @@ html.flipping .lettering-face {
         font-size 0s linear calc(var(--flip-delay, 0ms) + var(--flip-half));
 }
 
-/* The back face is mirrored in the DOM, so screen readers only get the side
-   that is up: aria-hidden is swapped in CSS-free markup by <Persona>. */
+/* The back face has the hidden attribute, so reader modes and scrapers only
+   get Alen's words. It is shown while Ban is in, and for the length of a
+   turn either way, so the visibility and font-size swaps above still happen
+   half-way through. Screen readers get whichever side is up: the other one
+   is visibility: hidden. */
+html[data-persona='ban'] .lettering-face[data-side='back'][hidden],
+html.flipping .lettering-face[data-side='back'][hidden] {
+    display: inline;
+}
 
 /* ─── Peel: a label stuck over a word ─────────────────────────────────── */
 .peel {

@@ -14,6 +14,11 @@ interface PersonaProps {
  * who is in (`[data-as]` in globals.css), which keeps pages static and means
  * nothing flashes on load. Works in server and client components alike.
  *
+ * Ban's half also carries the `hidden` attribute, which CSS overrides while
+ * he's in. Screen readers follow the CSS (the hidden person is display: none
+ * either way), but reader modes, scrapers and link unfurlers read attributes,
+ * not styles: for them the page is only ever Alen's, never both at once.
+ *
  * The wrappers are `display: contents`, so they add no box of their own. That
  * also means a parent's `space-y-*`, `gap` on a grid of fixed cells, or
  * `first:`/`last:` rules see the wrapper and not what is inside it: put
@@ -23,7 +28,7 @@ export function Persona({ alen, ban, as: Tag = 'span' }: PersonaProps) {
     return (
         <>
             <Tag data-as="alen">{alen}</Tag>
-            <Tag data-as="ban" data-nosnippet="">
+            <Tag data-as="ban" data-nosnippet="" hidden>
                 {ban}
             </Tag>
         </>
@@ -38,7 +43,7 @@ export function OnlyAlen({ children, as: Tag = 'span' }: { children: ReactNode; 
 /** Only there while Ban is in. */
 export function OnlyBan({ children, as: Tag = 'span' }: { children: ReactNode; as?: 'span' | 'div' }) {
     return (
-        <Tag data-as="ban" data-nosnippet="">
+        <Tag data-as="ban" data-nosnippet="" hidden>
             {children}
         </Tag>
     )

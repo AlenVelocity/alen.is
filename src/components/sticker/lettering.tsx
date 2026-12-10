@@ -18,6 +18,11 @@ interface LetteringProps {
  * sticker's shadow (.lettering in globals.css). Two-sided like every
  * sticker, so Ban's takeover turns it over to his line. Server component:
  * both sides are in the HTML and CSS decides which one is up.
+ *
+ * The side that's down is visibility: hidden, which also takes it out of
+ * what screen readers hear, so whichever side is up is the one read out. The
+ * back is `hidden` as well, for readers that ignore CSS (see <Persona>);
+ * stickers.css shows it while Ban is in or a turn is under way.
  */
 export function Lettering({ alen, ban, as: Tag = 'span', className, tilt = 0, flipOrder = 0, style }: LetteringProps) {
     return (
@@ -26,7 +31,7 @@ export function Lettering({ alen, ban, as: Tag = 'span', className, tilt = 0, fl
                 <span className="lettering lettering-face" data-side="front" data-as-face="alen">
                     {alen}
                 </span>
-                <span className="lettering lettering-face" data-side="back" data-nosnippet="" aria-hidden="true">
+                <span className="lettering lettering-face" data-side="back" data-nosnippet="" hidden>
                     {ban ?? alen}
                 </span>
             </span>
