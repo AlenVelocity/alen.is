@@ -159,13 +159,17 @@ export function AlienReveal() {
         // Off the right edge together, speeding up and climbing
         setPhase('depart')
         animate(beam, 0, { duration: 0.15 })
-        const away = window.innerWidth - s.left + 120
+        // Measured from where the saucer is now (over the alien), not its
+        // corner, so it clears the edge instead of stopping half on screen.
+        // The pad covers the tilt and the sticker's shadow.
+        const pad = 100
+        const offRight = window.innerWidth - s.left + pad
         const leave = [0.55, 0, 0.9, 0.4] as [number, number, number, number]
         await Promise.all([
             fly(
                 [
-                    [saucer, { x: hoverX + away, y: hoverY - 110 }],
-                    [alien, { x: away, y: tuck - 110 }]
+                    [saucer, { x: offRight, y: hoverY - 110 }],
+                    [alien, { x: offRight - hoverX, y: tuck - 110 }]
                 ],
                 0.6,
                 leave
@@ -178,11 +182,12 @@ export function AlienReveal() {
         await wait(AWAY_MS)
 
         // Back in from the left, carrying it, braking into the same hover
-        const from = -(a.right + 120)
-        saucer.x.set(hoverX + from)
+        // Its right edge just past the left of the screen, alien hanging under it
+        const offLeft = -(s.right + pad)
+        saucer.x.set(offLeft)
         saucer.y.set(hoverY - 70)
         saucer.rotate.set(12)
-        alien.x.set(from)
+        alien.x.set(offLeft - hoverX)
         alien.y.set(tuck - 70)
         alien.rotate.set(12)
         setPhase('return')
