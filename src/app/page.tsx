@@ -13,7 +13,9 @@ import { runGetPersonalInfo, runGetSocialLinks } from '@/lib/cms-db'
 import { asBanPersonalInfo } from '@/lib/ban-content'
 import { getAllPosts } from '@/lib/blog'
 import { richText } from '@/lib/rich-text'
+import { cn } from '@/lib/utils'
 import { HeroStickers } from './_components/hero-stickers'
+import { TryAnything } from './_components/try-anything'
 import { CurrentlyListening, CurrentlyListeningSkeleton } from './_components/CurrentlyListening'
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -49,6 +51,25 @@ function struck(text: string) {
         ) : (
             part
         )
+    )
+}
+
+/**
+ * The asterisk after "human" in the hero, pointing at the footnote at the
+ * bottom. `clear` steps it past the peel label, whose edge overhangs its box.
+ */
+function FootnoteMark({ clear }: { clear?: boolean }) {
+    return (
+        <a
+            href="#human-footnote"
+            className={cn(
+                clear ? 'ml-[0.42em]' : 'ml-0.5',
+                'align-super text-[0.8em] font-bold text-[hsl(var(--accent))] hover:text-foreground'
+            )}
+            aria-label="footnote"
+        >
+            *
+        </a>
     )
 }
 
@@ -116,10 +137,17 @@ export default async function Home() {
                         <Persona
                             alen={
                                 <>
-                                    engineer · builder · <PeelWord label="human" under="alien" id="home-human" />
+                                    engineer · builder ·{' '}
+                                    <PeelWord label="human" under="alien" id="home-human" href="/human" />
+                                    <FootnoteMark clear />
                                 </>
                             }
-                            ban="Engineer. Builder. Person of interest."
+                            ban={
+                                <>
+                                    Engineer. Builder. Person of interest.
+                                    <FootnoteMark />
+                                </>
+                            }
                         />
                     </p>
 
@@ -141,6 +169,8 @@ export default async function Home() {
                             )
                         })}
                     </ul>
+
+                    <TryAnything />
                 </div>
 
                 <div className="home-hero-stickers">
@@ -248,6 +278,29 @@ export default async function Home() {
                     </Note>
                 </div>
             </section>
+
+            {/* The asterisk on "human", paid off: the share text says "Human*" too */}
+            <p id="human-footnote" className="column mt-16 text-sm text-muted-foreground">
+                <Persona
+                    alen={
+                        <>
+                            *mostly. see{' '}
+                            <Link href="/alien" className="ink-link">
+                                alen.is/alien
+                            </Link>
+                        </>
+                    }
+                    ban={
+                        <>
+                            *Ask him about{' '}
+                            <Link href="/alien" className="ink-link">
+                                alen.is/alien
+                            </Link>
+                            .
+                        </>
+                    }
+                />
+            </p>
         </div>
     )
 }
