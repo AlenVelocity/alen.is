@@ -26,7 +26,7 @@ Anyone who wakes the PC gets into your account, so this is for a living room, no
 
 I use a DualSense through a Pico 2 W running ds5dongle, plus a GameSir Cyclone 2. Neither could wake the PC. I went through every BIOS wake setting, USB selective suspend, fast startup and direct motherboard ports. Nothing.
 
-The real clue was in Device Manager: "Allow this device to wake the computer" was **greyed out** for both. That isn't a setting you're missing. It's the device telling Windows it doesn't support remote wakeup, and no setting overrides it. Mice and keyboards declare it. Most gamepad dongles don't.
+The real clue was in Device Manager: "Allow this device to wake the computer" was **greyed out** for both. That's the device telling Windows it doesn't support remote wakeup, and no setting overrides it. Mice and keyboards declare it. Most gamepad dongles don't.
 
 ds5dongle had added remote wakeup in a newer release. Reflashing it (hold BOOTSEL, drop the new `.uf2` on the drive) turned the checkbox on, and the DualSense could wake the PC.
 
