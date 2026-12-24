@@ -1,6 +1,6 @@
 /** Plays in a row before a track earns the spinning ring */
 export const RING_FROM = 3
-/** From here the ring stops following the palette and gets colours of its own */
+/** From here the ring's sweep turns into stripes */
 export const LOUD_FROM = 20
 
 /**
@@ -50,12 +50,7 @@ const TIERS: { from: number; alen: string; ban: string }[] = [
  * render the pair through <Persona>. `minimal` keeps both to the plain
  * "now playing" however long the streak is (the home card).
  */
-export function getStreakInfo(
-    nowPlayingFrequency: number,
-    isNowPlaying: boolean,
-    size: 'small' | 'large' = 'small',
-    minimal: boolean = false
-) {
+export function getStreakInfo(nowPlayingFrequency: number, isNowPlaying: boolean, minimal: boolean = false) {
     let subtitle = isNowPlaying ? 'now playing' : 'recently played'
     let banSubtitle = isNowPlaying ? 'Playing now.' : 'Played earlier.'
 
@@ -67,23 +62,16 @@ export function getStreakInfo(
         }
     }
 
-    // Under LOUD_FROM the ring and its glow are the accent, so they change hands with the palette
+    // Every ring is drawn in the palette's own colours, so it changes hands with the
+    // rest of the page. A short streak is one sweep of the accent. From LOUD_FROM it
+    // turns into a barber pole, with thinner stripes the longer this goes on
     let borderGradient =
         'conic-gradient(from 0deg, transparent 0%, transparent 40%, hsl(var(--accent)) 60%, hsl(var(--foreground)) 80%, transparent 100%)'
-    let shadowStyle: string | undefined = undefined
 
-    if (nowPlayingFrequency >= 50) {
-        borderGradient = 'conic-gradient(from 0deg, #090014, #ff007f, #330066, #00f0ff, #090014)'
-        shadowStyle = size === 'large' ? '0 0 40px rgba(255, 0, 127, 0.4)' : '0 0 15px rgba(255, 0, 127, 0.3)'
-    } else if (nowPlayingFrequency >= 25) {
-        borderGradient = 'conic-gradient(from 0deg, #ff0055, #ff00ff, #00ffff, #ff00ff, #ff0055)'
-        shadowStyle = size === 'large' ? '0 0 30px rgba(255, 0, 255, 0.3)' : '0 0 12px rgba(255, 0, 255, 0.25)'
-    } else if (nowPlayingFrequency >= LOUD_FROM) {
-        borderGradient = 'conic-gradient(from 0deg, #ff6a00, #ffb300, #ffeb3b, #ffb300, #ff6a00)'
-        shadowStyle = size === 'large' ? '0 0 20px rgba(255, 179, 0, 0.3)' : '0 0 10px rgba(255, 179, 0, 0.2)'
-    } else if (nowPlayingFrequency >= RING_FROM) {
-        shadowStyle = size === 'large' ? '0 0 15px hsl(var(--accent) / 0.15)' : '0 0 6px hsl(var(--accent) / 0.1)'
+    if (nowPlayingFrequency >= LOUD_FROM) {
+        const stripe = nowPlayingFrequency >= 50 ? 10 : nowPlayingFrequency >= 25 ? 18 : 30
+        borderGradient = `repeating-conic-gradient(hsl(var(--mint)) 0deg ${stripe}deg, hsl(var(--vinyl)) ${stripe}deg ${stripe * 2}deg)`
     }
 
-    return { subtitle, banSubtitle, borderGradient, shadowStyle }
+    return { subtitle, banSubtitle, borderGradient }
 }

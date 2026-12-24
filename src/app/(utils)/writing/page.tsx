@@ -42,21 +42,15 @@ export default function Writing() {
                                 <p className="mt-2 text-[1.02rem] leading-[1.6] text-foreground/75 line-clamp-2">
                                     {post.description}
                                 </p>
-                                <p className="mt-2 flex flex-wrap items-baseline gap-x-2 text-sm text-muted-foreground">
+                                <p className="mt-2 flex flex-wrap items-baseline gap-x-4 text-sm text-muted-foreground">
                                     <span className="data">{format(new Date(post.date), 'MMM d, yyyy')}</span>
-                                    <span aria-hidden="true">·</span>
                                     <span className="data">
                                         <Persona
                                             alen={`${post.readingMinutes} min read`}
                                             ban={`${post.readingMinutes} min of your time`}
                                         />
                                     </span>
-                                    {post.tags.length > 0 && (
-                                        <>
-                                            <span aria-hidden="true">·</span>
-                                            <span className="label">{post.tags.join(', ')}</span>
-                                        </>
-                                    )}
+                                    {post.tags.length > 0 && <span className="label">{post.tags.join(', ')}</span>}
                                 </p>
                             </Link>
                         </li>

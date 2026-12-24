@@ -123,7 +123,7 @@ export default async function TrackPage({ params }: Props) {
 
     // A streak only counts while the track is the one playing
     const frequency = isNowPlaying && lastFmData ? calculateFrequency(track, lastFmData.recentlyPlayed) : 1
-    const { subtitle, banSubtitle, borderGradient, shadowStyle } = getStreakInfo(frequency, isNowPlaying, 'large')
+    const { subtitle, banSubtitle, borderGradient } = getStreakInfo(frequency, isNowPlaying)
 
     const duration = track.duration != null && track.duration > 0 ? formatDuration(track.duration) : null
     const plays = track.userPlaycount != null && track.userPlaycount > 0 ? track.userPlaycount : null
@@ -179,7 +179,6 @@ export default async function TrackPage({ params }: Props) {
                     alt={cover}
                     frequency={frequency}
                     gradient={borderGradient}
-                    shadow={shadowStyle}
                     className="w-48 sm:w-64"
                     sizes="256px"
                     priority
@@ -240,7 +239,7 @@ export default async function TrackPage({ params }: Props) {
                 {track.tags.length > 0 && (
                     <section>
                         <SectionTitle>tags</SectionTitle>
-                        <p className="text-muted-foreground">{track.tags.join(' · ')}</p>
+                        <p className="text-muted-foreground">{track.tags.join(', ')}</p>
                     </section>
                 )}
 

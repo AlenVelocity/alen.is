@@ -100,7 +100,7 @@ export default async function Unconfirmed({ params }: Props) {
                 />
 
                 <p className="adj-say">
-                    <Persona alen={<>meanwhile, alen is {links(' · ')}</>} ban={<>Real pages: {links(', ')}.</>} />
+                    <Persona alen={<>meanwhile, alen is {links(' and ')}.</>} ban={<>Real pages: {links(', ')}.</>} />
                 </p>
             </div>
         </div>

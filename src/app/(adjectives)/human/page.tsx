@@ -31,9 +31,6 @@ export default function Human() {
 
                 <Link href="/definitely-human" className="adj-go ink-link">
                     <Persona alen="trust me" ban="He made a second page" />
-                    <span className="adj-go-arrow" aria-hidden="true">
-                        →
-                    </span>
                 </Link>
             </div>
         </div>

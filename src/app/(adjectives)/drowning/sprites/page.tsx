@@ -80,8 +80,8 @@ export default function Sprites() {
                                 title={`${i + 1}. ${beat.name}`}
                                 note={
                                     beat.sprite
-                                        ? `sprite · ${beat.frames ?? 1}f · ${beat.anim}`
-                                        : `${beat.size}px · ${beat.approach} · ${beat.anim}`
+                                        ? `sprite, ${beat.frames ?? 1}f, ${beat.anim}`
+                                        : `${beat.size}px, ${beat.approach}, ${beat.anim}`
                                 }
                             >
                                 {/* Moving parts take their duration from --strike-ms, which

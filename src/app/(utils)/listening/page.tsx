@@ -285,7 +285,7 @@ async function NowPlayingSection() {
 
     const isLive = !!scrobbles.nowPlaying
     const frequency = isLive ? calculateFrequency(track, scrobbles.recentlyPlayed) : 1
-    const { subtitle, banSubtitle, borderGradient, shadowStyle } = getStreakInfo(frequency, isLive, 'large')
+    const { subtitle, banSubtitle, borderGradient } = getStreakInfo(frequency, isLive)
     const onRepeat = frequency >= RING_FROM
     const ago = scrobbledAgo(track.date)
 
@@ -298,7 +298,6 @@ async function NowPlayingSection() {
                         alt={track.album ? `Cover of ${track.album}` : `Cover art for ${track.name}`}
                         frequency={frequency}
                         gradient={borderGradient}
-                        shadow={shadowStyle}
                         className={COVER_SIZE}
                         sizes="160px"
                         priority
@@ -322,7 +321,7 @@ async function NowPlayingSection() {
                         </span>
                         <span className="block mt-1.5 text-muted-foreground truncate">
                             {track.artist}
-                            {track.album && <span className="hidden sm:inline"> · {track.album}</span>}
+                            {track.album && <span className="hidden sm:inline">, from {track.album}</span>}
                         </span>
                     </span>
                 </Link>

@@ -191,7 +191,7 @@ function DescentLog() {
 }
 
 /** Where the bridge came from */
-const CREDIT = '\u201cI am gonna claw (out your eyes then drown You to Death)\u201d · Darren Korb · Hades II'
+const CREDIT = '\u201cI am gonna claw (out your eyes then drown You to Death)\u201d by Darren Korb, from Hades II'
 const CREDIT_LINE = `after ${CREDIT}`
 
 /** What Alen's half of the page says at each stage. Ban's never changes. */
@@ -503,10 +503,9 @@ export function Descent() {
                                 {r}&times;
                             </button>
                         ))}
-                        <span aria-hidden="true">·</span>
                         <button
                             onClick={surface}
-                            className="min-h-10 px-2 text-muted-foreground transition-colors duration-200 hover:text-accent"
+                            className="ml-3 min-h-10 px-2 text-muted-foreground transition-colors duration-200 hover:text-accent"
                         >
                             surface (esc)
                         </button>

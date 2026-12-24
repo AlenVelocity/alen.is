@@ -67,18 +67,6 @@ html[data-persona='ban'] .adj-long-ban .verdict {
     font-weight: 600;
 }
 
-.adj-go-arrow {
-    display: inline-block;
-    color: hsl(var(--accent));
-    transition: translate 200ms var(--ease-out);
-}
-
-@media (hover: hover) {
-    .adj-go:hover .adj-go-arrow {
-        translate: 3px 0;
-    }
-}
-
 /* Words that turn up a beat after the page (the caption on /bi) */
 .adj-late {
     animation: adjLate 260ms var(--ease-out) both;

@@ -93,6 +93,12 @@ truly, really, simply, just, honestly, essentially, fundamentally.
 
 - **Em dashes.** The most recognised single tell. Do not use them. Rewrite
   with a full stop, a comma, or parentheses.
+- **Middle dots between facts** ("16C/32T · 5.7GHz · AM5", "Jul 28 · 3 min
+  read"). The em dash of interfaces. The dot joins things without saying how
+  they relate. For a short run of the same kind of fact, use commas. When one
+  part explains another, use a word or parentheses ("1440p at 240Hz",
+  "India (remote)"). For separate bits of metadata, put space between them.
+  Pipes and bullets used the same way are the same tell.
 - **Scattered bold.** Bold on phrases through a paragraph. Reserve bold for
   the one thing a skimming reader must not miss, or for term labels.
 - **Bullets with bold lead-ins** on content that is really a paragraph.
@@ -116,6 +122,7 @@ Removing a pattern by swapping in its nearest relative leaves the same
 sentence shape, and readers still recognise it.
 
 - Em dash replaced by a semicolon or " - ": same aside, same tell.
+- Middle dots swapped for commas in Title Case fragments: still a spec sheet.
 - "It's not X, it's Y" replaced by "Rather than X, it's Y": same move.
 - "Delve into" replaced by "dig into": same filler.
 - "Moreover" replaced by "On top of that": same signpost.

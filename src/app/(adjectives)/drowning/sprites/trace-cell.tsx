@@ -144,7 +144,6 @@ export function TraceCell({ title, note, slug, traceable = true, children }: Tra
                     >
                         {failed === 'svg' ? 'svg failed' : '.svg'}
                     </button>
-                    <span aria-hidden="true">·</span>
                     <button
                         onClick={exportPng}
                         className="label text-muted-foreground/50 transition-colors duration-150 hover:text-accent group-hover:text-muted-foreground/80"

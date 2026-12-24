@@ -74,23 +74,15 @@ export default async function BlogPost({ params }: { params: Promise<{ slug: str
                     <h1 className="display text-[clamp(1.85rem,5.4vw,2.7rem)] ban:text-[clamp(1.6rem,4.6vw,2.3rem)] leading-[1.12] ban:leading-[1.15] text-balance break-words">
                         {post.meta.title}
                     </h1>
-                    <p className="mt-5 data text-[0.95rem] text-muted-foreground">
-                        {format(new Date(post.meta.date), 'MMM d, yyyy')}
-                        <span className="mx-2" aria-hidden="true">
-                            ·
+                    <p className="mt-5 data flex flex-wrap gap-x-5 text-[0.95rem] text-muted-foreground">
+                        <span>{format(new Date(post.meta.date), 'MMM d, yyyy')}</span>
+                        <span>
+                            <Persona
+                                alen={`${post.meta.readingMinutes} min read`}
+                                ban={`${post.meta.readingMinutes} min of your time`}
+                            />
                         </span>
-                        <Persona
-                            alen={`${post.meta.readingMinutes} min read`}
-                            ban={`${post.meta.readingMinutes} min of your time`}
-                        />
-                        {post.meta.tags.length > 0 && (
-                            <>
-                                <span className="mx-2" aria-hidden="true">
-                                    ·
-                                </span>
-                                {post.meta.tags.join(', ')}
-                            </>
-                        )}
+                        {post.meta.tags.length > 0 && <span>{post.meta.tags.join(', ')}</span>}
                     </p>
                 </header>
 

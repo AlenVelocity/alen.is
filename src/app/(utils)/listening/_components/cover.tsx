@@ -10,7 +10,6 @@ interface CoverProps {
     /** Plays in a row. From RING_FROM the die-cut edge becomes the spinning ring */
     frequency: number
     gradient: string
-    shadow?: string
     /** Width classes for the cover, e.g. "w-28 sm:w-40" */
     className?: string
     sizes: string
@@ -25,7 +24,7 @@ interface CoverProps {
  * Once a track is on repeat, the die-cut edge is swapped for the spinning
  * ring, so the streak shows on the cover itself and not in a frame around it.
  */
-export function Cover({ src, alt, frequency, gradient, shadow, className, sizes, priority }: CoverProps) {
+export function Cover({ src, alt, frequency, gradient, className, sizes, priority }: CoverProps) {
     const onRepeat = frequency >= RING_FROM
     const art = src ? (
         <Image src={src} alt={alt} fill sizes={sizes} priority={priority} className="object-cover" />
@@ -45,7 +44,6 @@ export function Cover({ src, alt, frequency, gradient, shadow, className, sizes,
                 <RepeatRing
                     frequency={frequency}
                     gradient={gradient}
-                    shadow={shadow}
                     thickness={4}
                     rounded="rounded-[14px] ban:rounded-[5px]"
                 >

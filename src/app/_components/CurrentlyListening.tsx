@@ -67,7 +67,7 @@ export async function CurrentlyListening() {
     // A streak only counts while the track is the one playing, as on /listening
     const frequency = isNowPlaying ? calculateFrequency(currentTrack, lastFmData.recentlyPlayed) : 1
     const onRepeat = frequency >= RING_FROM
-    const { subtitle, banSubtitle } = getStreakInfo(frequency, isNowPlaying, 'small', true)
+    const { subtitle, banSubtitle } = getStreakInfo(frequency, isNowPlaying, true)
 
     return (
         <ListeningSection>

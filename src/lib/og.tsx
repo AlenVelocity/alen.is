@@ -221,7 +221,7 @@ export async function renderBlogOgImage({ title, date, readingMinutes, tags }: B
     const { fonts, saucer } = await loadAssets()
 
     const titleSize = title.length > 80 ? 48 : title.length > 56 ? 56 : title.length > 32 ? 66 : 80
-    const meta = [date, `${readingMinutes} min read`, ...tags.slice(0, 3)].filter(Boolean).join('  ·  ')
+    const meta = [date, `${readingMinutes} min read`, tags.slice(0, 3).join(', ')].filter(Boolean)
 
     return new ImageResponse(
         (
@@ -267,7 +267,11 @@ export async function renderBlogOgImage({ title, date, readingMinutes, tags }: B
                     {title}
                 </div>
 
-                {meta && <div style={{ display: 'flex', marginTop: 34, fontSize: 30, color: ACCENT }}>{meta}</div>}
+                <div style={{ display: 'flex', gap: 36, marginTop: 34, fontSize: 30, color: ACCENT }}>
+                    {meta.map((part) => (
+                        <div key={part}>{part}</div>
+                    ))}
+                </div>
             </div>
         ),
         { ...OG_SIZE, fonts }

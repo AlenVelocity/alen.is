@@ -7,7 +7,7 @@ import JsonLd from '@/components/JsonLd'
 import { runGetExperiences } from '@/lib/cms-db'
 import { asBanExperiences } from '@/lib/ban-content'
 import { PageHeader } from '@/components/ui/page-header'
-import { Persona } from '@/components/persona'
+import { OnlyBan, Persona } from '@/components/persona'
 
 // ─── Period parsing ──────────────────────────────────────────────────────────
 // Periods are free text in the CMS ("July 2025 - January 2026", "Dec 2021 - Sep 2022",
@@ -135,12 +135,8 @@ export default async function Experience() {
                 }
                 sticker={<Sticker name="logo" width={150} tilt={4} flipOrder={1} />}
             >
-                <p>
-                    <Persona
-                        alen="Where I've worked, newest first."
-                        ban="Everyone who's paid me. They got their money's worth."
-                    />
-                </p>
+                {/* Alen's margin note already says it */}
+                <OnlyBan as="div">Everyone who's paid me. They got their money's worth.</OnlyBan>
             </PageHeader>
 
             {/* One job per block: who and when on the first line, what and where on the
@@ -153,7 +149,7 @@ export default async function Experience() {
                     const where =
                         experience.location.toLowerCase() === experience.workType
                             ? experience.workType
-                            : `${experience.location} · ${experience.workType}`
+                            : `${experience.location} (${experience.workType})`
                     return (
                         <li key={experience.id} className="border-t border-border/70 py-7 first:border-t-0 first:pt-0">
                             <article>
@@ -189,7 +185,7 @@ export default async function Experience() {
                                         <span>
                                             {shortPeriod(experience.period)}
                                             {duration && (
-                                                <span className="font-normal text-muted-foreground"> · {duration}</span>
+                                                <span className="font-normal text-muted-foreground">, {duration}</span>
                                             )}
                                         </span>
                                     </p>
@@ -200,7 +196,7 @@ export default async function Experience() {
                                     ) : (
                                         <Persona alen={experience.position} ban={ban.position} />
                                     )}
-                                    <span className="font-normal text-muted-foreground"> · {where}</span>
+                                    <span className="ml-2.5 font-normal text-muted-foreground">{where}</span>
                                 </p>
                                 <Persona
                                     as="div"
