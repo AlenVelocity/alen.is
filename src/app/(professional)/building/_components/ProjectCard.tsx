@@ -107,7 +107,7 @@ function Extras({ details, className }: { details: ProjectDetails; className?: s
     if (!details.facts && !details.repo && !details.writeup) return null
     return (
         <p className={cn('flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm', className)}>
-            {details.facts && <span className="data text-foreground/80">{details.facts.join(' · ')}</span>}
+            {details.facts && <span className="data text-foreground/80">{details.facts.join(', ')}</span>}
             <SideLinks details={details} />
         </p>
     )

@@ -7,7 +7,7 @@ import { FeaturedProject, ProjectRow, type Project } from './_components/Project
 
 import { constructMetadata } from '@/lib/metadata'
 import { PageHeader } from '@/components/ui/page-header'
-import { Persona } from '@/components/persona'
+import { OnlyBan, Persona } from '@/components/persona'
 import { Note } from '@/components/sticker/note'
 
 export const metadata: Metadata = constructMetadata({
@@ -78,12 +78,8 @@ export default async function Building() {
                     </Note>
                 }
             >
-                <p>
-                    <Persona
-                        alen="Things I've built, shipped, and sometimes abandoned."
-                        ban="Things I got away with. I didn't abandon any of them. I was done."
-                    />
-                </p>
+                {/* Alen's margin notes already say it */}
+                <OnlyBan as="div">Things I got away with. I didn't abandon any of them. I was done.</OnlyBan>
             </PageHeader>
 
             {/* ── Featured: a sheet of screenshot stickers, stuck on unevenly ── */}

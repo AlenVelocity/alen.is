@@ -168,6 +168,15 @@ prints his own name for the page.
 </PageHeader>
 ```
 
+The margin note and the sentence are both optional. If they would say the same
+thing, keep one.
+
+### RepeatRing (`src/components/ui/repeat-ring.tsx`)
+
+A cover's die-cut edge starts spinning once a track has played three times in
+a row. It is drawn in the palette (one sweep of the accent, then mint and vinyl
+stripes from twenty plays), so it is green for Alen and red for Ban. No glow.
+
 ### Note
 
 ```tsx
@@ -259,7 +268,10 @@ except `/evil`, which nobody links to either.
 ```tsx
 import { Persona, OnlyAlen, OnlyBan } from '@/components/persona'
 ;<p>
-    <Persona alen="where i've worked, newest first." ban="Everyone who has paid me. They got their money's worth." />
+    <Persona
+        alen="The desk and what's on it. Most of it still works."
+        ban="What I do it with. Some of it quit on me."
+    />
 </p>
 ```
 
@@ -334,6 +346,12 @@ applies to everything a reader can see, including CMS content and metadata.
 - If a sentence could appear unchanged on another engineer's site, it needs a
   specific (a number, a name, an outcome) or it goes.
 - No em dashes anywhere.
+- No middle dots between facts. Specs take commas, a place takes parentheses
+  ("India (remote)"), and a post's date, length and tags get space between
+  them.
+- Specs are lowercase except names and units, and are left out when the
+  product's name already says them.
+- No typed arrows on links. The arrow icon only means "opens somewhere else".
 - No promotional adjectives: "AI-powered", "superfast", "dynamic",
   "solutions".
 - Errors say what happened, with no exclamation mark. Empty states say what

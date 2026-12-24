@@ -158,7 +158,7 @@ export default async function Playing() {
                                         {formatHours(featured.playtime_2weeks_hours)} recently
                                     </span>
                                 )}
-                                {featured.playtime_2weeks_hours > 0 && featured.playtime_forever_hours > 0 && ' · '}
+                                {featured.playtime_2weeks_hours > 0 && featured.playtime_forever_hours > 0 && ', '}
                                 {featured.playtime_forever_hours > 0 &&
                                     `${formatHours(featured.playtime_forever_hours)} total`}
                             </p>

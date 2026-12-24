@@ -1,3 +1,14 @@
+/** The file Last.fm serves when it has no art for a track: a white star on grey */
+const NO_ART = '2a96cbd8b46e442fc41c2b86b821562f'
+
+/**
+ * A cover URL from Last.fm, or null when there is no real cover behind it, so
+ * the page shows its own placeholder and not Last.fm's star.
+ */
+export function realCover(url: string | null | undefined): string | null {
+    return url && !url.includes(NO_ART) ? url : null
+}
+
 // ─── Last.fm URL param helpers ──────────────────────────────────────────────
 
 /**

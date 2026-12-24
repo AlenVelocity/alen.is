@@ -4,8 +4,11 @@ import { Lettering } from '@/components/sticker/lettering'
 import { cn } from '@/lib/utils'
 
 interface PageHeaderProps {
-    /** A few words in Alen's voice, written in the margin beside the title */
-    eyebrow: string
+    /**
+     * A few words in Alen's voice, written in the margin beside the title. Leave
+     * it out when the sentence underneath already says the same thing.
+     */
+    eyebrow?: string
     /** Ban's margin note, if he'd say something else */
     banEyebrow?: string
     /** What the page is. Only used when `word` is not given. */
@@ -55,9 +58,11 @@ export function PageHeader({
                             <Lettering alen={alenWord} ban={banTitle ?? title} tilt={-1.5} flipOrder={0} />
                         </h1>
                         {titleExtra}
-                        <p className="hand text-[1.2rem] -rotate-2 translate-y-1">
-                            <Persona alen={eyebrow} ban={banEyebrow ?? eyebrow} />
-                        </p>
+                        {eyebrow && (
+                            <p className="hand text-[1.2rem] -rotate-2 translate-y-1">
+                                <Persona alen={eyebrow} ban={banEyebrow ?? eyebrow} />
+                            </p>
+                        )}
                     </div>
                     {children && (
                         <div className="mt-5 max-w-[40rem] text-[1.08rem] leading-[1.65] text-foreground/80">

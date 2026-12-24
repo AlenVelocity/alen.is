@@ -78,6 +78,12 @@ and a tell when it shows up unasked:
 - Cream background, high-contrast serif, terracotta accent.
 - Near-black background with a single neon accent.
 - Small uppercase letter-spaced labels above every heading.
+- Middle dots joining metadata ("Jul 28 · 3 min read · meta"). Use space, a
+  comma or a word.
+- Coloured glows and neon multi-hue rings around images and cards.
+- Zero-padded telemetry readouts ("GEN 0042") on things that are not
+  instruments.
+- A label, a title and a subtitle that all say the same thing.
 - Emoji as icons; icons in tinted rounded squares above each feature title.
 - Numbered markers (01, 02, 03) on content that is not a sequence.
 - Arrows appended to every link and button.

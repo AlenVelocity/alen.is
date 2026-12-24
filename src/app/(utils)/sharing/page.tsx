@@ -24,7 +24,6 @@ export const revalidate = 60
 
 interface SharedFile {
     name: string
-    ext: string
     size: number
     uploadedAt: Date
 }
@@ -33,10 +32,7 @@ async function getSharedFiles(): Promise<SharedFile[]> {
     try {
         const { blobs } = await list()
         return blobs
-            .map((blob) => {
-                const ext = blob.pathname.split('.').length > 1 ? blob.pathname.split('.').pop()!.toLowerCase() : 'file'
-                return { name: blob.pathname, ext, size: blob.size, uploadedAt: blob.uploadedAt }
-            })
+            .map((blob) => ({ name: blob.pathname, size: blob.size, uploadedAt: blob.uploadedAt }))
             .sort((a, b) => b.uploadedAt.getTime() - a.uploadedAt.getTime())
     } catch {
         // No BLOB_READ_WRITE_TOKEN (e.g. local dev without the token in .env.local)
@@ -60,16 +56,9 @@ function FileRow({ file }: { file: SharedFile }) {
                 <span className="block font-semibold break-all group-hover:text-[hsl(var(--accent))] transition-colors">
                     {file.name}
                 </span>
-                <span className="block mt-0.5 text-sm text-muted-foreground">
-                    <span className="label">{file.ext}</span>
-                    <span className="mx-1.5" aria-hidden="true">
-                        ·
-                    </span>
-                    <span className="data">{formatSize(file.size)}</span>
-                    <span className="mx-1.5" aria-hidden="true">
-                        ·
-                    </span>
-                    <span className="data">{format(file.uploadedAt, 'MMM d, yyyy')}</span>
+                <span className="data mt-0.5 flex flex-wrap gap-x-4 text-sm text-muted-foreground">
+                    <span>{formatSize(file.size)}</span>
+                    <span>{format(file.uploadedAt, 'MMM d, yyyy')}</span>
                 </span>
             </a>
 
@@ -89,7 +78,7 @@ export default async function Sharing() {
 
     return (
         <div className="sheet page-in">
-            <PageHeader word="sharing" title="Sharing" banTitle="Loot" eyebrow="file drop">
+            <PageHeader word="sharing" title="Sharing" banTitle="Loot">
                 <Persona
                     alen="Files I needed a link for. Open one, or download it."
                     ban="Files I left lying around. Help yourself, nobody is counting."

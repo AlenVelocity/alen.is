@@ -25,10 +25,10 @@ export function BanDoor() {
                 <Sticker name="aliensheen" width={150} tilt={6} flipOrder={2} movable />
                 <figcaption className="data text-[0.8rem] text-muted-foreground">
                     <Persona
-                        alen={`${PACK.alen.pack} · by ${PACK.alen.author}`}
+                        alen={`${PACK.alen.pack} by ${PACK.alen.author}`}
                         ban={
                             <>
-                                {PACK.ban.pack} · by <span className="ban-struck">alen</span> {PACK.ban.author}
+                                {PACK.ban.pack} by <span className="ban-struck">alen</span> {PACK.ban.author}
                             </>
                         }
                     />

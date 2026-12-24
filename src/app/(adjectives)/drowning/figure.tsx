@@ -56,22 +56,22 @@ const SPLAY_DEG = 16
 
 /** The parts as a list, for the contact sheet and for anyone redrawing them */
 export const PART_LIST: { id: string; note: string }[] = [
-    { id: 'head', note: 'centre 26,13 · r8' },
-    { id: 'head-dead', note: 'overlay · from charybdis' },
+    { id: 'head', note: 'centre 26,13, r8' },
+    { id: 'head-dead', note: 'overlay, from charybdis' },
     { id: 'torso', note: `${SHOULDER} down to ${HIP}` },
     { id: 'torso-bent', note: 'from octopus' },
-    { id: 'torso-split', note: 'two pieces · from sturgeon' },
-    { id: 'hole', note: 'overlay at 26,33 · from marlin' },
+    { id: 'torso-split', note: 'two pieces, from sturgeon' },
+    { id: 'hole', note: 'overlay at 26,33, from marlin' },
     { id: 'arm-l', note: `joins at ${SHOULDER}` },
     { id: 'arm-l-crimped', note: 'from crab' },
     { id: 'arm-r', note: `joins at ${SHOULDER}` },
-    { id: 'arm-r-stub', note: 'bitten · from shark' },
+    { id: 'arm-r-stub', note: 'bitten, from shark' },
     { id: 'leg-l', note: `joins at ${HIP}` },
     { id: 'leg-l-serrated', note: 'from sawfish' },
     { id: 'leg-r', note: `joins at ${HIP}` },
-    { id: 'welts', note: 'overlay · from jellyfish' },
-    { id: 'spines', note: 'overlay · from urchin' },
-    { id: 'drips', note: 'overlay · from scuffer' }
+    { id: 'welts', note: 'overlay, from jellyfish' },
+    { id: 'spines', note: 'overlay, from urchin' },
+    { id: 'drips', note: 'overlay, from scuffer' }
 ]
 
 /** One part on its own, on the shared canvas so it exports in position */

@@ -366,7 +366,7 @@ function CollapsedNav({ onExpand }: { onExpand: () => void }) {
             exit={{ x: -100, opacity: 0 }}
             transition={{ type: 'spring', stiffness: 400, damping: 30 }}
             onClick={onExpand}
-            className="fixed left-3 top-3 z-50 grid h-10 w-10 place-items-center rounded-full ban:rounded-sm bg-background/85 backdrop-blur-sm text-muted-foreground hover:text-accent transition-colors"
+            className="fixed left-3 top-3 z-50 grid h-10 w-10 place-items-center rounded-full ban:rounded-sm bg-background text-muted-foreground hover:text-accent transition-colors"
             aria-label="Expand navigation"
         >
             <FiArrowRight className="w-4 h-4" />
@@ -399,7 +399,7 @@ function ExpandedNav({ isPlaying }: { isPlaying: boolean }) {
             {/* The site nav is hidden on this page, so this is a small one: the
                 wordmark, where you are, the lights. A wash of the sheet behind it
                 keeps it readable over the cells, and nothing else. */}
-            <nav className="flex items-center gap-1 rounded-full ban:rounded-sm bg-background/85 backdrop-blur-sm pl-3 pr-1.5">
+            <nav className="flex items-center gap-1 rounded-full ban:rounded-sm bg-background pl-3 pr-1.5">
                 <Link
                     href="/"
                     className="nav-mark flex min-h-10 items-center gap-1.5 text-[1.2rem]"
@@ -554,7 +554,7 @@ export default function Lost() {
                             <h1 className="text-[clamp(2.75rem,10vw,4.5rem)] leading-none mb-8">
                                 <Lettering alen="lost" ban="He's lost." tilt={-2} />
                             </h1>
-                            <p className="display text-[1.35rem] md:text-[1.6rem] mb-2">
+                            <p className="display text-[1.35rem] md:text-[1.6rem] mb-2 text-balance">
                                 <Persona
                                     alen={<>&ldquo;Not all those who wander are lost.&rdquo;</>}
                                     ban="I know exactly where I am."
@@ -575,7 +575,7 @@ export default function Lost() {
                 )}
             </AnimatePresence>
 
-            {/* Telemetry HUD */}
+            {/* How the simulation is doing, in words */}
             <div
                 className="label data fixed bottom-6 left-5 z-50 hidden sm:flex items-center gap-2 select-none"
                 aria-live="off"
@@ -584,13 +584,12 @@ export default function Lost() {
                 <span className={cn('tabular-nums', isPlaying && 'text-signal')}>
                     {isPlaying ? <Persona alen="running" ban="loose" /> : <Persona alen="paused" ban="caught" />}
                 </span>
-                <span className="tabular-nums">gen {String(stats.gen).padStart(4, '0')}</span>
-                <span aria-hidden="true">·</span>
-                <span className="tabular-nums">pop {String(stats.pop).padStart(4, '0')}</span>
+                <span className="tabular-nums">generation {stats.gen},</span>
+                <span className="tabular-nums">{stats.pop} alive</span>
             </div>
 
             {/* Controls */}
-            <div className="fixed bottom-3 left-1/2 -translate-x-1/2 z-50 flex items-center gap-1 p-1 rounded-full ban:rounded-sm bg-background/85 backdrop-blur-sm">
+            <div className="fixed bottom-3 left-1/2 -translate-x-1/2 z-50 flex items-center gap-1 p-1 rounded-full ban:rounded-sm bg-background">
                 <button
                     onClick={isPlaying ? handlePause : handlePlay}
                     className="inline-flex min-h-10 items-center gap-1.5 px-4 text-[0.95rem] font-semibold whitespace-nowrap bg-accent text-accent-foreground hover:bg-accent/90 rounded-full ban:rounded-sm transition-[background-color,scale] duration-150 ease-out active:[scale:0.97]"

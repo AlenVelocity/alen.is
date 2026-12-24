@@ -56,7 +56,7 @@ export default function Thankful() {
 
     return (
         <div className="sheet page-in">
-            <PageHeader word="thankful" title="Thankful" banTitle="Debts" eyebrow="keeping track">
+            <PageHeader word="thankful" title="Thankful" banTitle="Debts">
                 <Persona
                     alen="Things and people I'm glad about. Adding to this as I go."
                     ban="Everyone and everything I owe. He calls it being thankful."

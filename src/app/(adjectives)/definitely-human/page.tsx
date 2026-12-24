@@ -59,9 +59,6 @@ export default function DefinitelyHuman() {
                 <div className="flex flex-col items-center">
                     <Link href="/alien" className="adj-go ink-link">
                         <Persona alen="still not convinced?" ban="It gets worse" />
-                        <span className="adj-go-arrow" aria-hidden="true">
-                            →
-                        </span>
                     </Link>
                     <Note arrow="up" arrowSide="above" tilt={-3} arrowWidth={60} className="ml-28">
                         <Persona alen="(do not press it pls)" ban="(Press it.)" />

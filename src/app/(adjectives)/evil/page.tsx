@@ -43,9 +43,6 @@ export default function Evil() {
 
                 <Link href="/ban" className="adj-go ink-link">
                     <Persona alen="ask anyone" ban="Ask him yourself" />
-                    <span className="adj-go-arrow" aria-hidden="true">
-                        →
-                    </span>
                 </Link>
             </div>
         </div>

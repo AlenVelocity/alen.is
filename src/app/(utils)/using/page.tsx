@@ -17,7 +17,8 @@ export const metadata: Metadata = constructMetadata({
 
 type GearItem = {
     name: string
-    specs: string
+    /** The numbers, lowercase and comma-separated. Left out when the name already says it */
+    specs?: string
     type: string
     badge?: string
     inactive?: boolean
@@ -38,14 +39,14 @@ const gearSections: GearSection[] = [
         items: [
             {
                 name: 'MacBook Pro M6',
-                specs: 'M6 · 24GB · 1TB',
+                specs: '24GB, 1TB',
                 type: 'Laptop',
                 href: 'https://www.apple.com/macbook-pro/',
                 image: '/gear/macbook-pro-m4.png'
             },
             {
                 name: 'Custom PC',
-                specs: 'Ryzen 9 9950X · RTX 5070 · 32GB DDR5 · full parts below',
+                specs: 'Ryzen 9 9950X, RTX 5070, 32GB DDR5. Full parts below',
                 type: 'Desktop',
                 href: '#pc-build'
             }
@@ -56,34 +57,34 @@ const gearSections: GearSection[] = [
         items: [
             {
                 name: 'Edifier MR4',
-                specs: '42W RMS · 4" Woofer + 1" Silk Dome · TRS / RCA / AUX',
+                specs: '42W RMS, 4" woofer, 1" silk dome, TRS/RCA/AUX in',
                 type: 'Studio Monitors',
                 href: 'https://www.edifier.com/global/p/studio-monitors/mr4'
             },
             {
                 name: '7Hz x Crinacle Divine',
-                specs: 'Planar · Crinacle Collab Tuning',
-                type: 'IEM · Wired',
+                specs: 'Planar, tuned with Crinacle',
+                type: 'Wired IEM',
                 href: 'https://www.linsoul.com/products/7hz-x-crinacle-divine',
                 badge: 'Daily Driver'
             },
             {
                 name: 'Hatsune Miku × Moondrop Mirage',
-                specs: 'Hi-Fi TWS · Adaptive ANC',
-                type: 'Earbuds · Wireless',
+                specs: 'True wireless, adaptive ANC',
+                type: 'Earbuds',
                 href: 'https://shenzhenaudio.com/products/hatsune-miku-x-moondrop-mirage-true-wireless-headphone-tws',
                 image: '/gear/moondrop-mirage-miku.png'
             },
             {
                 name: 'Moondrop Dawn Pro 2',
-                specs: 'Dual CS43198 · 4.4mm + 3.5mm · 124mW @ 16Ω',
+                specs: 'Dual CS43198, 4.4mm and 3.5mm, 124mW into 16Ω',
                 type: 'DAC/Amp',
                 href: 'https://www.headphonezone.in/products/moondrop-dawn-pro-2',
                 badge: 'Primary'
             },
             {
                 name: 'JCALLY JM6 Pro 2',
-                specs: 'CX31993 + MAX97220 · 3.5mm · 70mW @ 32Ω',
+                specs: 'CX31993 and MAX97220, 3.5mm, 70mW into 32Ω',
                 type: 'DAC/Amp',
                 href: 'https://www.headphonezone.in/products/jcally-jm6pro-2'
             }
@@ -94,7 +95,7 @@ const gearSections: GearSection[] = [
         items: [
             {
                 name: 'Samsung Galaxy Z Fold 7',
-                specs: '6.5" + 8" · Snapdragon 8 Elite',
+                specs: '6.5" folded, 8" open, Snapdragon 8 Elite',
                 type: 'Foldable',
                 href: 'https://www.samsung.com/us/smartphones/galaxy-z-fold7/',
                 image: '/gear/galaxy-z-fold7.png',
@@ -102,7 +103,7 @@ const gearSections: GearSection[] = [
             },
             {
                 name: 'Vivo Y20',
-                specs: 'Stays at home · Termux and sleep YouTube',
+                specs: 'Stays at home for Termux and sleep YouTube',
                 type: 'Phone',
                 href: 'https://www.vivo.com/in/products/y20'
             }
@@ -113,26 +114,26 @@ const gearSections: GearSection[] = [
         items: [
             {
                 name: 'Nintendo Switch 2',
-                specs: '7.9" 1080p 120Hz · 256GB',
+                specs: '7.9" 1080p at 120Hz, 256GB',
                 type: 'Console',
                 href: 'https://www.nintendo.com/us/gaming-systems/switch-2/'
             },
             {
                 name: 'Meta Quest 3S',
-                specs: '128GB · Mixed Reality · XR2 Gen 2',
+                specs: '128GB, mixed reality, XR2 Gen 2',
                 type: 'VR Headset',
                 href: 'https://www.meta.com/quest/quest-3s/',
                 image: '/gear/meta-quest-3s.webp'
             },
             {
                 name: 'Sony DualSense 5',
-                specs: 'Midnight Black · BT / USB-C',
+                specs: 'Midnight Black, Bluetooth or USB-C',
                 type: 'Controller',
                 href: 'https://www.playstation.com/en-us/accessories/dualsense-wireless-controller/'
             },
             {
                 name: 'GameSir Cyclone 2',
-                specs: 'TMR Sticks · Hall Triggers · BT / 2.4G',
+                specs: 'TMR sticks, Hall triggers, Bluetooth or 2.4G',
                 type: 'Controller',
                 href: 'https://gamesir.com/products/gamesir-cyclone2-black',
                 image: '/gear/gamesir-cyclone2.png'
@@ -144,14 +145,14 @@ const gearSections: GearSection[] = [
         items: [
             {
                 name: 'Alienware AW2726DM',
-                specs: '27" QD-OLED · 1440p · 240Hz',
+                specs: '27" QD-OLED, 1440p at 240Hz',
                 type: 'Monitor',
                 href: 'https://www.dell.com/en-us/shop/alienware-27-240hz-qd-oled-gaming-monitor-aw2726dm/apd/210-bvrc/monitors-monitor-accessories',
                 badge: 'Primary'
             },
             {
                 name: 'Lenovo Legion R27qc-30',
-                specs: '27" 1440p · 180Hz · 1500R VA',
+                specs: '27" 1500R VA, 1440p at 180Hz',
                 type: 'Monitor',
                 href: 'https://www.lenovo.com/us/en/p/accessories-and-software/monitors/gaming/67c6gac2us',
                 image: '/gear/lenovo-r27qc.png'
@@ -163,18 +164,16 @@ const gearSections: GearSection[] = [
         items: [
             {
                 name: 'Cosmic Byte Phantom TKL',
-                specs: 'Hot-swap · Gasket Mount · TKL',
+                specs: 'Hot-swap, gasket mount',
                 type: 'Keyboard',
                 href: 'https://www.thecosmicbyte.com/product/cosmic-byte-phantom-tkl-gasket-mechanical-wired-swappable-keyboard-with-prelubed-switches/'
             },
             {
                 name: 'CybeArt Artemis x Batman',
-                specs: 'Batman Edition',
                 type: 'Mouse'
             },
             {
                 name: 'CybeArt Ghost Mousepad XXL',
-                specs: 'XXL',
                 type: 'Mousepad'
             }
         ]
@@ -185,49 +184,49 @@ const gearSections: GearSection[] = [
         items: [
             {
                 name: 'AMD Ryzen 9 9950X',
-                specs: '16C/32T · 5.7GHz Boost',
+                specs: '16 cores, 32 threads, 5.7GHz boost',
                 type: 'CPU',
                 href: 'https://www.amd.com/en/products/processors/desktops/ryzen/9000-series/amd-ryzen-9-9950x.html'
             },
             {
                 name: 'MSI B850 Gaming Plus WiFi',
-                specs: 'AM5 · DDR5 · ATX',
+                specs: 'AM5, DDR5, ATX',
                 type: 'Motherboard',
                 href: 'https://www.msi.com/Motherboard/B850-GAMING-PLUS-WIFI'
             },
             {
                 name: 'G.Skill RipJaws 5 DDR5',
-                specs: '32GB (2×16GB) · 5600MHz',
+                specs: '32GB (2×16GB) at 5600MHz',
                 type: 'RAM',
                 href: 'https://www.gskill.com/product/165/377/1648538953/F5-5600J3636D32GX2-RS5K-F5-5600J3636D32GA2-RS5K'
             },
             {
                 name: 'Deepcool LD360',
-                specs: '360mm AIO Liquid Cooler',
+                specs: '360mm AIO',
                 type: 'Cooler',
                 href: 'https://www.deepcool.com/products/Cooling/cpuliquidcoolers/LD360-Liquid-Cooler-with-a-Multi-Line-Display-1851-1700-AM5/2024/17717.shtml'
             },
             {
                 name: 'Colorful RTX 5070',
-                specs: '12GB GDDR7X · Gaming OC',
+                specs: '12GB GDDR7X, Gaming OC',
                 type: 'GPU',
                 href: 'https://www.colorfulgroup.com/en/home/product?mid=102&id=28406f28-c515-4150-902a-66092a882095'
             },
             {
                 name: 'Adata XPG Gammix S60',
-                specs: '1TB · NVMe Gen4',
+                specs: '1TB, NVMe Gen4',
                 type: 'SSD',
                 href: 'https://www.xpg.com/us/xpg/solid-state-drive-gammix-s60?tab=spec'
             },
             {
                 name: 'Deepcool CG530 4F',
-                specs: '4 Fans · Mid Tower ATX',
+                specs: '4 fans, mid tower ATX',
                 type: 'Case',
                 href: 'https://www.deepcool.com/products/Cases/CG530-Panoramic-Tempered-Glass-Panels-Dual-Chamber-ATX-FISHTANK-Case-with-4-ARGB-PWM-Fans/2024/19604.shtml'
             },
             {
                 name: 'Thermaltake Toughpower GF3',
-                specs: '850W · 80+ Gold · Full Modular',
+                specs: '850W, 80+ Gold, fully modular',
                 type: 'PSU',
                 href: 'https://thermaltakeusa.com/products/toughpower-gf3-850w-gold-tt-premium-edition-ps-tpd-0850fnfagu-4'
             }
@@ -239,8 +238,8 @@ const gearSections: GearSection[] = [
         items: [
             {
                 name: 'Simgot EW300 DSP',
-                specs: 'Tribrid DD+Planar+PZT · USB-C DSP',
-                type: 'IEM · Wired',
+                specs: 'Dynamic, planar and PZT drivers, USB-C DSP',
+                type: 'Wired IEM',
                 href: 'https://www.headphonezone.in/products/simgot-ew300',
                 image: '/gear/simgot-ew300-dsp.png',
                 badge: 'Broken',
@@ -248,8 +247,8 @@ const gearSections: GearSection[] = [
             },
             {
                 name: 'Moondrop Chu 2 DSP',
-                specs: '10mm Dynamic · USB-C DSP',
-                type: 'IEM · Wired',
+                specs: '10mm dynamic, USB-C DSP',
+                type: 'Wired IEM',
                 href: 'https://www.headphonezone.in/products/moondrop-chu-ii',
                 image: '/gear/moondrop-chu-2-dsp.png',
                 badge: 'Broken',
@@ -258,7 +257,7 @@ const gearSections: GearSection[] = [
             {
                 name: "HZ Zones × Tangzu Wan'er S.G 2",
                 specs: '10mm LCP',
-                type: 'IEM · Wired',
+                type: 'Wired IEM',
                 href: 'https://www.headphonezone.in/products/headphone-zone-x-tangzu-waner-s-g-2',
                 image: '/gear/headphone-zone-x-tangzu-waner-s-g-2.png',
                 badge: 'Broken',
@@ -266,8 +265,8 @@ const gearSections: GearSection[] = [
             },
             {
                 name: '7Hz Salnotes Zero',
-                specs: '10mm Dynamic',
-                type: 'IEM · Wired',
+                specs: '10mm dynamic',
+                type: 'Wired IEM',
                 href: 'https://www.linsoul.com/products/7hz-salnotes-zero',
                 image: '/gear/7hz-salnotes-zero.png',
                 badge: 'Broken',
@@ -275,23 +274,23 @@ const gearSections: GearSection[] = [
             },
             {
                 name: 'Realme TechLife Studio H1',
-                specs: '40mm Drivers · 43dB ANC',
-                type: 'Over-ear · Wireless',
+                specs: 'Wireless, 40mm drivers, 43dB ANC',
+                type: 'Headphones',
                 href: 'https://buy.realme.com/in/goods/729',
                 image: '/gear/realme-studio-h1.png',
                 inactive: true
             },
             {
                 name: 'boAt Airdopes 161',
-                specs: 'BT 5.3 · ENC',
-                type: 'Earbuds · Wireless',
+                specs: 'True wireless, Bluetooth 5.3, ENC',
+                type: 'Earbuds',
                 href: 'https://www.boat-lifestyle.com/products/airdopes-161',
                 image: '/gear/boat-airdopes-161.png',
                 inactive: true
             },
             {
                 name: 'Logitech G304',
-                specs: 'Lightspeed Wireless',
+                specs: 'Lightspeed wireless',
                 type: 'Mouse',
                 href: 'https://www.logitechg.com/en-hk/shop/p/g304-lightspeed-wireless-gaming-mouse',
                 inactive: true
@@ -359,7 +358,7 @@ function GearRow({ item }: { item: GearItem }) {
                         </span>
                     )}
                 </p>
-                <p className="data mt-0.5 text-sm text-muted-foreground">{item.specs}</p>
+                {item.specs && <p className="data mt-0.5 text-sm text-muted-foreground">{item.specs}</p>}
             </div>
 
             {/* Product photo, on hover or keyboard focus, stuck on like a sticker. It fades and does not move */}
@@ -397,7 +396,7 @@ function GearRow({ item }: { item: GearItem }) {
 export default function Using() {
     return (
         <div className="sheet page-in">
-            <PageHeader word="using" title="Gear" banTitle="Weapons" eyebrow="setup">
+            <PageHeader word="using" title="Gear" banTitle="Weapons">
                 <p>
                     <Persona
                         alen="The desk and what's on it. Most of it still works."

@@ -137,7 +137,8 @@ export default async function Home() {
                         <Persona
                             alen={
                                 <>
-                                    engineer · builder ·{' '}
+                                    {/* The label's edge overhangs its word, so the comma steps clear of it */}
+                                    <span className="mr-[0.3em]">engineer, builder,</span>{' '}
                                     <PeelWord label="human" under="alien" id="home-human" href="/human" />
                                     <FootnoteMark clear />
                                 </>
@@ -232,8 +233,9 @@ export default async function Home() {
                                     <span className="font-semibold text-pretty group-hover:text-[hsl(var(--accent))] transition-colors">
                                         {post.title}
                                     </span>
-                                    <span className="block mt-0.5 text-sm text-muted-foreground data">
-                                        {format(new Date(post.date), 'MMM d, yyyy')} · {post.readingMinutes} min read
+                                    <span className="data mt-0.5 flex flex-wrap gap-x-4 text-sm text-muted-foreground">
+                                        <span>{format(new Date(post.date), 'MMM d, yyyy')}</span>
+                                        <span>{post.readingMinutes} min read</span>
                                     </span>
                                 </Link>
                             </li>

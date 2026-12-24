@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { realCover } from '@/lib/lastfm'
 import { createTRPCRouter, publicProcedure } from '../trpc'
 
 // Last.fm API constants
@@ -54,7 +55,7 @@ export const lastFmRouter = createTRPCRouter({
 
                 const t = data.track
                 const images: string[] = (t.album?.image ?? []).map((i: any) => i['#text']).filter(Boolean)
-                const image = images[images.length - 1] ?? null
+                const image = realCover(images[images.length - 1])
 
                 return {
                     name: t.name as string,
@@ -132,7 +133,7 @@ export const lastFmRouter = createTRPCRouter({
                         name: track.name,
                         artist: track.artist['#text'],
                         album: track.album['#text'],
-                        image: track.image[2]['#text'] || null, // Medium size image
+                        image: realCover(track.image[2]['#text']), // Medium size image
                         url: track.url,
                         nowPlaying: track['@attr'] && track['@attr'].nowplaying === 'true',
                         date: track.date ? track.date['#text'] : null
