@@ -184,8 +184,14 @@ html[data-persona='ban'][data-persona]:has(.ban-lair) .nav-mark {
     top: calc(var(--mug) * 0.035);
     aspect-ratio: 1;
     rotate: 3deg;
+    /* He leans from his top edge, so that stays put and never slides up under the header */
     perspective: 1400px;
+    perspective-origin: 50% 0;
     pointer-events: none;
+}
+
+.ban-mug > div {
+    transform-origin: 50% 0;
 }
 
 .ban-mug > div,
