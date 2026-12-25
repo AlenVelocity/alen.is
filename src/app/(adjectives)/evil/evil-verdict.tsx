@@ -16,8 +16,8 @@ const HOLD_EXTRA_MS = 4200
  * Alen's answer to "alen is evil": "no". Every few seconds it slips for about
  * a tenth of a second and Ban's answer shows through, in his type, his red
  * and his black vinyl (.evil-slip). Hovering or focusing the word holds the
- * slip open, and following it leads to /ban, which is the only way anyone
- * finds that page.
+ * slip open, and following it leads to /ban. The other way there is the
+ * loose corner of Alen's name on the home page.
  *
  * This is the front of the lettering. While Ban is in, the back is up and
  * there is nothing to slip: the answer is his.

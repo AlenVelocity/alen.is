@@ -1,3 +1,5 @@
+import { isMinimalMotion } from './motion-pref'
+
 /**
  * Two people share this site. Alen is the default. Ban is the other one: he
  * gets let out at /ban (or with ?as=ban) and stays until someone puts him
@@ -53,23 +55,47 @@ export function syncPersona(): boolean {
     return true
 }
 
-/**
- * Switch with the takeover: every sticker on the page turns over to the
- * other person's side, one after another, and the sheet changes colour under
- * them. html.flipping turns the CSS transitions on for the length of it (see
- * styles/stickers.css); without it a page simply loads already turned.
- * Instant under reduced motion.
- */
-export const FLIP_MS = 1200
+/** Where a switch was asked for, so the takeover starts from there. All optional. */
+export interface SwitchFrom {
+    /** Window pixels: what Ban comes through */
+    at?: { x: number; y: number }
+    /** The saucer on the page, if it's the one that takes him away */
+    saucer?: HTMLElement
+}
 
-export function switchPersona(persona: Persona) {
-    if (getPersona() === persona) return
-    const root = document.documentElement
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    if (reduce) {
+let switching = false
+
+/**
+ * Switch with the takeover (lib/takeover): Ban tears through the page, or the
+ * saucer pulls his whole site off Alen's. Loaded only when it's needed. If the
+ * browser can't do it, the stickers turn over instead. With motion turned
+ * down, here or in the system, it just switches.
+ */
+export function switchPersona(persona: Persona, from: SwitchFrom = {}) {
+    if (switching || getPersona() === persona) return
+    if (isMinimalMotion() || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         setPersona(persona)
         return
     }
+    switching = true
+    import('./takeover')
+        .then((m) => m.takeover(persona, from))
+        .catch(() => {
+            if (getPersona() !== persona) turnOver(persona)
+        })
+        .finally(() => (switching = false))
+}
+
+/**
+ * The plain way: every sticker on the page turns over to the other person's
+ * side, one after another, and the sheet changes colour under them.
+ * html.flipping turns the CSS transitions on for the length of it (see
+ * styles/stickers.css); without it a page simply loads already turned.
+ */
+export const FLIP_MS = 1200
+
+function turnOver(persona: Persona) {
+    const root = document.documentElement
     root.classList.add('flipping')
     // Let the class land first so the transition has a start state
     requestAnimationFrame(() => {

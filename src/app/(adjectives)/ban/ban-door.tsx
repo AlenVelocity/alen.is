@@ -1,70 +1,45 @@
 'use client'
 
-import Link from 'next/link'
-import { OnlyBan, Persona } from '@/components/persona'
-import { Sticker } from '@/components/sticker/sticker'
-import { PACK } from '@/components/sticker/catalog'
-import { switchPersona, type Persona as Who } from '@/lib/persona'
+import { useEffect } from 'react'
 import { posthog } from '@/components/posthog-provider'
+import { STICKERS } from '@/components/sticker/catalog'
+import { getPersona, switchPersona, type Persona as Who, type SwitchFrom } from '@/lib/persona'
+import { PeelSticker } from './peel-sticker'
 
-/**
- * The one control on /ban, under the alien sticker. Pressing it lets Ban out,
- * and the takeover turns the sticker (and the lettering above it) over. The
- * sticker's pack line is rewritten with it: Ban doesn't make stickers, he
- * takes them. Once he is out, the same spot puts Alen back.
- */
-export function BanDoor() {
-    const letIn = (who: Who) => {
-        switchPersona(who)
-        posthog.capture('persona_switch', { to: who, from: 'ban_page' })
+function letIn(who: Who, from: SwitchFrom) {
+    switchPersona(who, from)
+    // Switched on the spot (reduced motion): the button they pressed has gone, so hand its focus on
+    if (getPersona() === who) {
+        document
+            .querySelector<HTMLElement>(who === 'ban' ? '[data-ban-now]' : '.ban-peel')
+            ?.focus({ preventScroll: true })
     }
+    posthog.capture('persona_switch', { to: who, from: 'ban_page' })
+}
 
+/** Alen's side: the sticker Ban is on the back of */
+export function LetHimOut() {
+    // Everything the takeover needs, fetched while they are still deciding
+    useEffect(() => {
+        const get = () => import('@/lib/takeover').then((m) => m.prepare())
+        const id = setTimeout(get, 600)
+        return () => clearTimeout(id)
+    }, [])
+    return <PeelSticker onPeeled={(middle) => letIn('ban', { at: middle })} />
+}
+
+/** Ban's side: the saucer, still in Alen's colours. It takes him away. */
+export function PutHimBack() {
+    const art = STICKERS.ufosheens
     return (
-        <div className="flex flex-col items-center gap-6">
-            <figure className="flex flex-col items-center gap-2">
-                <Sticker name="aliensheen" width={150} tilt={6} flipOrder={2} movable />
-                <figcaption className="data text-[0.8rem] text-muted-foreground">
-                    <Persona
-                        alen={`${PACK.alen.pack} by ${PACK.alen.author}`}
-                        ban={
-                            <>
-                                {PACK.ban.pack} by <span className="ban-struck">alen</span> {PACK.ban.author}
-                            </>
-                        }
-                    />
-                </figcaption>
-            </figure>
-
-            <OnlyBan as="div">
-                <p className="hand text-[1.3rem] -rotate-2" aria-live="polite">
-                    ban removed alen.
-                </p>
-            </OnlyBan>
-
-            <Persona
-                as="div"
-                alen={
-                    <button
-                        onClick={() => letIn('ban')}
-                        className="min-h-[44px] px-5 rounded-full bg-foreground text-background font-semibold text-[1.05rem] transition-[scale,opacity] duration-150 hover:opacity-90 active:scale-[0.96]"
-                    >
-                        let him out
-                    </button>
-                }
-                ban={
-                    <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
-                        <Link href="/" className="adj-go ink-link">
-                            Look around
-                        </Link>
-                        <button
-                            onClick={() => letIn('alen')}
-                            className="min-h-[44px] px-2 text-muted-foreground hover:text-foreground transition-colors"
-                        >
-                            Put him back
-                        </button>
-                    </div>
-                }
-            />
-        </div>
+        <button
+            type="button"
+            className="ban-ride"
+            data-saucer
+            aria-label="Put him back"
+            onClick={(e) => letIn('alen', { saucer: e.currentTarget })}
+        >
+            <img src="/stickers/ufosheens.webp" width={art.w} height={art.h} alt="" draggable={false} />
+        </button>
     )
 }

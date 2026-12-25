@@ -15,6 +15,7 @@ import { getAllPosts } from '@/lib/blog'
 import { richText } from '@/lib/rich-text'
 import { cn } from '@/lib/utils'
 import { HeroStickers } from './_components/hero-stickers'
+import { LooseCorner } from './_components/loose-corner'
 import { TryAnything } from './_components/try-anything'
 import { CurrentlyListening, CurrentlyListeningSkeleton } from './_components/CurrentlyListening'
 
@@ -120,10 +121,15 @@ export default async function Home() {
                 <div className="home-hero-copy">
                     <h1 className="text-[clamp(3.1rem,10vw,6.25rem)]">
                         <Lettering
-                            alen={personalInfo.hero_title}
+                            alen={
+                                <span className="block" data-loose="">
+                                    {personalInfo.hero_title}
+                                </span>
+                            }
                             ban={struck(banInfo.hero_title)}
                             tilt={-1.5}
                             flipOrder={0}
+                            over={<LooseCorner />}
                         />
                     </h1>
 

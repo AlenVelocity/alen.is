@@ -9,6 +9,7 @@ import { Note } from '@/components/sticker/note'
 import { STICKERS } from '@/components/sticker/catalog'
 import { useFinePointer } from '@/components/sticker/use-fine-pointer'
 import { Persona } from '@/components/persona'
+import { usePersona } from '@/hooks/use-persona'
 import { cn } from '@/lib/utils'
 import { getPersona } from '@/lib/persona'
 
@@ -32,6 +33,7 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
  */
 export function HeroStickers() {
     const fine = useFinePointer()
+    const ban = usePersona() === 'ban'
     const reduce = useReducedMotion()
     const x = useMotionValue(0)
     const y = useMotionValue(0)
@@ -246,7 +248,11 @@ export function HeroStickers() {
                 role="button"
                 tabIndex={0}
                 aria-pressed={yellow}
-                aria-label={`${art.alt}. press to turn it yellow`}
+                aria-label={
+                    ban
+                        ? `${STICKERS.alienme.alt}, scowling. press to turn it yellow`
+                        : `${art.alt}. press to turn it yellow`
+                }
             >
                 <div className="sticker-flip" style={{ '--flip-delay': '90ms' } as CSSProperties}>
                     <img
@@ -259,12 +265,13 @@ export function HeroStickers() {
                         draggable={false}
                         fetchPriority="high"
                     />
+                    {/* The other side of this one isn't the watermelon. It's him */}
                     <img
-                        className="sticker-face"
+                        className="sticker-face hero-ban"
                         data-side="back"
-                        src="/stickers/ban/aliensheen.webp"
-                        width={art.w}
-                        height={art.h}
+                        src="/stickers/ban/alienme.webp"
+                        width={STICKERS.alienme.w}
+                        height={STICKERS.alienme.h}
                         alt=""
                         draggable={false}
                         fetchPriority="low"
@@ -282,7 +289,7 @@ export function HeroStickers() {
                 <Persona alen="me" ban="him" />
             </Note>
             <Note arrow="up" arrowSide="above" tilt={4} className="hero-note-alien absolute" arrowWidth={46}>
-                <Persona alen="also me" ban="also him" />
+                <Persona alen="also me" ban="me" />
             </Note>
 
             {saucer &&

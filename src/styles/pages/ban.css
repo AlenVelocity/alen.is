@@ -1,0 +1,573 @@
+/* ─── /ban ────────────────────────────────────────────────────────────────
+   Two pages in one. Alen's is a sheet with one big sticker on it. Ban's is
+   his own sticker, far too big, on red. See app/(adjectives)/ban/page.tsx. */
+
+/* ── Alen's: the sticker that's coming off ────────────────────────────── */
+.ban-keep {
+    display: grid;
+    justify-items: center;
+    gap: clamp(0.75rem, 2.6vh, 1.75rem);
+    padding-block: 1rem 1.25rem;
+    text-align: center;
+}
+
+.ban-keep-title {
+    margin-top: 0.35rem;
+    font-size: clamp(2.6rem, 13vw, 4.4rem);
+    line-height: 1;
+}
+
+.ban-keep-sticker {
+    position: relative;
+    display: grid;
+    justify-items: center;
+}
+
+.ban-peel {
+    position: relative;
+    display: block;
+    width: min(78vw, 50svh, 27rem);
+    aspect-ratio: 1;
+    rotate: 3deg;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+}
+
+.ban-peel:active {
+    cursor: grabbing;
+}
+
+.ban-peel:focus-visible {
+    outline-offset: 10px;
+    border-radius: 8%;
+}
+
+.ban-peel-side,
+.ban-peel-cut {
+    position: absolute;
+    inset: 0;
+    display: block;
+}
+
+.ban-peel-side {
+    filter: var(--sticker-shadow);
+    pointer-events: none;
+}
+
+.ban-peel-back {
+    visibility: hidden;
+    /* Lifted off the sheet, so it throws more of a shadow than the front */
+    filter: drop-shadow(0 2px 2px rgb(10 10 20 / 0.3)) drop-shadow(0 14px 18px rgb(10 10 20 / 0.28));
+}
+
+.ban-peel img {
+    width: 100%;
+    height: 100%;
+    -webkit-user-drag: none;
+}
+
+/* Light along the bend. Masked to the sticker, so it never spills off it */
+.ban-peel-shine {
+    position: absolute;
+    inset: 0;
+    -webkit-mask: url('/stickers/ban/alienme-head-big.webp') 0 0 / 100% 100%;
+    mask: url('/stickers/ban/alienme-head-big.webp') 0 0 / 100% 100%;
+}
+
+.ban-peel[data-off] .ban-peel-shine {
+    display: none;
+}
+
+.ban-peel-shine > span {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 30%;
+    height: 300%;
+    margin-top: -150%;
+    transform-origin: 0 50%;
+    background: linear-gradient(
+        to right,
+        rgb(0 0 0 / 0.5),
+        rgb(255 255 255 / 0.05) 12%,
+        rgb(255 255 255 / 0.42) 26%,
+        rgb(255 255 255 / 0.08) 48%,
+        transparent
+    );
+}
+
+.ban-keep-note {
+    margin-top: 0.6rem;
+    font-size: 1.3rem;
+}
+
+.ban-credit {
+    font-size: 0.875rem;
+    text-wrap: balance;
+    color: hsl(var(--muted-foreground));
+}
+
+/* Wide enough for the words beside the sticker rather than over it */
+@media (min-width: 900px) {
+    .ban-keep {
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 0 3rem;
+        text-align: left;
+        justify-items: start;
+    }
+
+    .ban-keep-title {
+        font-size: clamp(4.6rem, 8.6vw, 7.25rem);
+        max-width: 5.2em;
+    }
+
+    .ban-peel {
+        width: min(66svh, 34rem);
+    }
+
+    .ban-keep-sticker {
+        grid-row: 1 / 3;
+        grid-column: 2;
+    }
+
+    .ban-credit {
+        align-self: start;
+        margin-top: 2.5rem;
+    }
+
+    .ban-keep > header {
+        align-self: end;
+    }
+}
+
+/* ── Ban's: too close ─────────────────────────────────────────────────── */
+
+/* Red with the lights on or off. Black is the only ink */
+html[data-persona='ban'][data-persona]:has(.ban-lair) {
+    --background: 357.8 78.8% 52%;
+    --foreground: 353 29% 5%;
+    --muted-foreground: 353 29% 5%;
+    --accent: 353 29% 5%;
+    --card: 357.8 78.8% 48%;
+    --border: 353 29% 5% / 0.3;
+    --ring: 353 29% 5%;
+    --hand: 353 29% 5%;
+}
+
+/* His mark is red with a black edge everywhere else. Red on red is mud */
+html[data-persona='ban'][data-persona]:has(.ban-lair) .nav-mark {
+    --ban-ink: 26 44% 94%;
+}
+
+.ban-lair {
+    /* As big as the window allows once his words have their room */
+    --mug: min(95vw, calc(100svh - var(--navbar-height) - 19.5rem));
+    position: relative;
+    width: 100%;
+    min-height: 100%;
+    align-self: stretch;
+    overflow: clip;
+    display: flex;
+    flex-direction: column;
+    font-weight: 600;
+}
+
+.ban-mug {
+    position: absolute;
+    width: var(--mug);
+    left: calc(50% - var(--mug) / 2);
+    /* Room for the corner its tilt lifts */
+    top: calc(var(--mug) * 0.035);
+    aspect-ratio: 1;
+    rotate: 3deg;
+    perspective: 1400px;
+    pointer-events: none;
+}
+
+.ban-mug > div,
+.ban-mug img {
+    width: 100%;
+    height: 100%;
+}
+
+.ban-mug img {
+    filter: drop-shadow(0 3px 3px rgb(60 0 4 / 0.35)) drop-shadow(0 18px 30px rgb(60 0 4 / 0.35));
+}
+
+.ban-says {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    flex: 1;
+    padding-top: calc(var(--mug) * 1.07 + 0.6rem);
+}
+
+.ban-was {
+    font-size: 1.05rem;
+    line-height: 1.4;
+}
+
+.ban-was .ban-struck {
+    color: hsl(var(--foreground));
+}
+
+.ban-now {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: min(16.4vw, 5rem);
+    line-height: 0.95;
+    letter-spacing: -0.03em;
+    white-space: nowrap;
+    outline: none;
+}
+
+.ban-now span {
+    display: inline-block;
+}
+
+.ban-line {
+    margin-top: 0.6rem;
+    text-wrap: balance;
+    max-width: 23rem;
+    font-size: 1.08rem;
+    line-height: 1.4;
+}
+
+/* The two ways on: his, and the one he'd rather you didn't use */
+.ban-ways {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    width: 100%;
+    margin-top: auto;
+}
+
+.ban-go {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: 1.15rem;
+    font-weight: 700;
+    white-space: nowrap;
+    text-decoration: underline;
+    text-decoration-thickness: 3px;
+    text-underline-offset: 0.25em;
+}
+
+@media (hover: hover) {
+    .ban-go:hover {
+        color: #f6eee8;
+    }
+}
+
+.ban-way-back {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.ban-ride {
+    display: block;
+    width: 6rem;
+    flex-shrink: 0;
+    rotate: -5deg;
+    transition: translate 260ms var(--ease-slap);
+}
+
+.ban-ride img {
+    width: 100%;
+    height: auto;
+    filter: drop-shadow(0 2px 1px rgb(60 0 4 / 0.5)) drop-shadow(0 8px 10px rgb(60 0 4 / 0.35));
+}
+
+@media (hover: hover) {
+    .ban-ride:hover {
+        translate: 0 -8px;
+    }
+}
+
+.ban-way-back-note {
+    display: grid;
+    font-size: 1.05rem;
+    white-space: nowrap;
+    rotate: -3deg;
+}
+
+/* Alen, writing from wherever he is. Ban got to it */
+.ban-way-back-alen {
+    position: relative;
+    justify-self: start;
+    color: #f6eee8;
+}
+
+.ban-way-back-alen::after {
+    content: '';
+    position: absolute;
+    left: -4%;
+    right: -6%;
+    top: 54%;
+    height: 0.16em;
+    border-radius: 2px;
+    background: hsl(var(--foreground));
+    rotate: -3deg;
+}
+
+.ban-says > .ban-credit {
+    padding-block: 0.4rem 1rem;
+    font-size: 0.8rem;
+}
+
+/* Beside him, stacked like Alen's words were */
+@media (min-width: 900px) {
+    .ban-lair {
+        --mug: min(62vw, calc((100svh - var(--navbar-height)) * 1.12));
+    }
+
+    .ban-mug {
+        left: auto;
+        right: -5vw;
+        top: 2.5vh;
+    }
+
+    .ban-says {
+        justify-content: center;
+        padding-block: 1rem;
+    }
+
+    .ban-now {
+        margin-top: 0.4rem;
+        font-size: clamp(4.5rem, min(9vw, 14.4svh), 9rem);
+        line-height: 0.86;
+    }
+
+    .ban-now span {
+        display: block;
+        width: fit-content;
+    }
+
+    .ban-line {
+        margin-top: 1.5rem;
+        max-width: 19rem;
+        font-size: 1.15rem;
+    }
+
+    .ban-ways {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.75rem;
+        width: auto;
+        margin-top: 0.75rem;
+    }
+
+    .ban-ride {
+        width: 9.5rem;
+    }
+
+    .ban-way-back-note {
+        font-size: 1.35rem;
+    }
+
+    .ban-says > .ban-credit {
+        max-width: 17rem;
+        margin-top: 0;
+        padding-block: 1.25rem 0;
+        font-size: 0.875rem;
+    }
+}
+
+/* The narrowest phones: both ways on still fit on one line */
+@media (max-width: 359.98px) {
+    .ban-go {
+        font-size: 1.05rem;
+    }
+
+    .ban-ride {
+        width: 4.4rem;
+    }
+
+    .ban-way-back-note {
+        font-size: 0.9rem;
+    }
+}
+
+/* A phone on its side: no height to stack anything, so both go side by side */
+@media (min-width: 560px) and (max-height: 560px) {
+    .ban-keep {
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 0 2rem;
+        padding-block: 0;
+        text-align: left;
+        justify-items: start;
+    }
+
+    .ban-keep > header {
+        align-self: end;
+    }
+
+    .ban-keep-title {
+        max-width: 5.2em;
+        font-size: clamp(2.6rem, 15svh, 4.6rem);
+    }
+
+    .ban-keep-sticker {
+        grid-row: 1 / 3;
+        grid-column: 2;
+    }
+
+    .ban-peel {
+        width: 60svh;
+    }
+
+    .ban-keep-note {
+        margin-top: 0.25rem;
+    }
+
+    .ban-credit {
+        align-self: start;
+        margin-top: 1rem;
+    }
+
+    .ban-lair {
+        --mug: min(50vw, calc((100svh - var(--navbar-height)) * 1.1));
+    }
+
+    .ban-mug {
+        left: auto;
+        right: -2vw;
+        top: 0.5rem;
+    }
+
+    .ban-says {
+        justify-content: center;
+        padding-block: 0.25rem;
+    }
+
+    .ban-now {
+        margin-top: 0;
+        font-size: clamp(2.2rem, min(6vw, 13svh), 4rem);
+        line-height: 0.95;
+    }
+
+    .ban-now span {
+        display: inline-block;
+    }
+
+    .ban-line {
+        margin-top: 0.4rem;
+        max-width: 19rem;
+        font-size: 1rem;
+    }
+
+    .ban-ways {
+        flex-direction: row;
+        align-items: center;
+        gap: 1.25rem;
+        width: auto;
+        margin-top: 0.35rem;
+    }
+
+    .ban-ride {
+        width: 5.5rem;
+    }
+
+    .ban-way-back-note {
+        font-size: 1rem;
+    }
+
+    .ban-says > .ban-credit {
+        max-width: 19rem;
+        margin-top: 0;
+        padding-block: 0.4rem 0;
+        font-size: 0.8rem;
+    }
+}
+
+/* ── The moment he lands ──────────────────────────────────────────────────
+   lib/takeover holds the words back while he is still on the canvas, then
+   they hit the page one at a time and the page feels it. */
+html.ban-arriving .ban-says {
+    visibility: hidden;
+}
+
+/* On the canvas it had no shadow. It gets one as it settles */
+html.ban-arriving .ban-mug img {
+    filter: none;
+}
+
+html.ban-landed .ban-mug img {
+    animation: banStick 320ms var(--ease-out);
+}
+
+@keyframes banStick {
+    from {
+        filter: drop-shadow(0 0 0 rgb(60 0 4 / 0)) drop-shadow(0 0 0 rgb(60 0 4 / 0));
+    }
+}
+
+html.ban-landed .ban-now span {
+    animation: banSlam 300ms cubic-bezier(0.6, 0, 0.9, 0.5) both;
+}
+
+html.ban-landed .ban-now span:nth-child(2) {
+    animation-delay: 170ms;
+}
+
+html.ban-landed .ban-now span:nth-child(3) {
+    animation-delay: 340ms;
+}
+
+html.ban-landed .ban-lair {
+    animation: banJolt 170ms linear 245ms 3;
+}
+
+html.ban-landed :is(.ban-was, .ban-line, .ban-ways, .ban-says > .ban-credit) {
+    animation: inkIn 300ms var(--ease-out) 760ms both;
+}
+
+/* The nav wasn't on the canvas, so it comes back with the words */
+html.ban-landed header {
+    animation: inkIn 260ms var(--ease-out) both;
+}
+
+@keyframes banSlam {
+    from {
+        opacity: 0;
+        scale: 4.5;
+        rotate: -9deg;
+    }
+
+    40% {
+        opacity: 1;
+    }
+
+    82% {
+        scale: 0.94;
+        rotate: 1deg;
+        animation-timing-function: ease-out;
+    }
+}
+
+@keyframes banJolt {
+    0% {
+        translate: 0 0;
+    }
+
+    18% {
+        translate: -5px 9px;
+    }
+
+    45% {
+        translate: 4px -4px;
+    }
+
+    100% {
+        translate: 0 0;
+    }
+}

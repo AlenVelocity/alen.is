@@ -1,8 +1,14 @@
+import Link from 'next/link'
 import { Metadata } from 'next'
 import { constructMetadata } from '@/lib/metadata'
+import { ArtistNames } from '@/components/artist-names'
 import { Persona } from '@/components/persona'
-import { Verdict } from '../_components/verdict'
-import { BanDoor } from './ban-door'
+import { Lettering } from '@/components/sticker/lettering'
+import { Note } from '@/components/sticker/note'
+import { ART_CREDITS } from '@/data/art-credits'
+import { LetHimOut, PutHimBack } from './ban-door'
+import { BanPoster } from './ban-poster'
+import '@/styles/pages/ban.css'
 
 export const metadata: Metadata = {
     ...constructMetadata({
@@ -13,38 +19,78 @@ export const metadata: Metadata = {
         ogTitle: 'Alen is Ban',
         openGraph: { description: 'Not right now.' }
     }),
-    // The door to the other one: reachable if you know the word, not advertised
+    // The door to the other one: something to stumble on, not to search for
     robots: { index: false, follow: false }
 }
 
 /**
  * alen.is/ban reads "Alen is Ban", and whether that is true depends on who is
- * in. Alen's answer is "not right now", which gives the game away: they are
- * the same person. Pressing the button lets Ban out, and every sticker on the
- * page turns over to his side. Once he is out, the same page says so and
- * offers the way back.
+ * in.
+ *
+ * While it's Alen, the page is one big sticker of him with a corner coming
+ * up, and somebody else printed on the back. Peel it and that somebody comes
+ * through the page (lib/takeover).
+ *
+ * While it's Ban, his sticker is on the page instead, far too big, and it
+ * turns to face you. The only thing on it he doesn't own is the saucer, which
+ * is how he goes back.
  */
 export default function Ban() {
     return (
-        <div className="sheet">
-            <div className="adj-page">
-                <Verdict
-                    claim="ban?"
-                    alen="not right now"
-                    ban="He is now."
-                    banLine={<span className="ban-struck">not right now</span>}
-                    note="please don't"
-                />
-
-                <p className="adj-say">
-                    <Persona
-                        alen="ban is the other guy. same face, no manners. every sticker on this site has him on the back. i keep him behind this page. please don't press that."
-                        ban="He kept me on the back of his stickers and asked you nicely not to press that. You pressed it. The site is mine until someone puts him back."
-                    />
-                </p>
-
-                <BanDoor />
-            </div>
-        </div>
+        <Persona
+            as="div"
+            alen={
+                <div className="sheet ban-keep page-in">
+                    <header>
+                        <p className="label text-[0.95rem]">
+                            alen is <span className="text-foreground">ban?</span>
+                        </p>
+                        <h1 className="ban-keep-title">
+                            <Lettering alen="not right now" ban="" tilt={-2} />
+                        </h1>
+                    </header>
+                    <div className="ban-keep-sticker">
+                        <LetHimOut />
+                        <Note arrow="up" arrowSide="after" tilt={-4} arrowWidth={52} className="ban-keep-note">
+                            please don&apos;t peel that
+                        </Note>
+                    </div>
+                    <p className="ban-credit">
+                        drawn by <ArtistNames artists={ART_CREDITS.alien} />
+                    </p>
+                </div>
+            }
+            ban={
+                <div className="ban-lair">
+                    <BanPoster />
+                    <div className="sheet ban-says">
+                        <p className="ban-was">
+                            <span className="ban-struck">not right now</span>
+                        </p>
+                        <h1 className="ban-now" tabIndex={-1} data-ban-now>
+                            <span>He</span> <span>is</span> <span>now.</span>
+                        </h1>
+                        <p className="ban-line">
+                            He asked you not to peel that. You peeled it. The site is mine, and I turned his lights off.
+                        </p>
+                        <div className="ban-ways">
+                            <Link href="/" className="ban-go">
+                                Look around
+                            </Link>
+                            <div className="ban-way-back">
+                                <PutHimBack />
+                                <p className="hand ban-way-back-note">
+                                    <span className="ban-way-back-alen">press this one</span>
+                                    <span>don&apos;t.</span>
+                                </p>
+                            </div>
+                        </div>
+                        <p className="ban-credit">
+                            Drawn by <ArtistNames artists={ART_CREDITS.alien} />. I only fixed the eyebrows.
+                        </p>
+                    </div>
+                </div>
+            }
+        />
     )
 }
