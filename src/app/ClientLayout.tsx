@@ -15,7 +15,8 @@ import { DrownTrigger } from '@/components/ui/drown-trigger'
 import { Lettering } from '@/components/sticker/lettering'
 import { Persona, OnlyBan } from '@/components/persona'
 import { usePersona } from '@/hooks/use-persona'
-import { switchPersona } from '@/lib/persona'
+import { getPersona, PERSONA_EVENT, switchPersona } from '@/lib/persona'
+import { isMinimalMotion } from '@/lib/motion-pref'
 import { GO_EVENT } from '@/lib/go'
 import { ART_CREDITS } from '@/data/art-credits'
 import { ArtistNames } from '@/components/artist-names'
@@ -152,16 +153,36 @@ function Navigation() {
     const pathname = usePathname()
     const { resolvedTheme, setTheme } = useTheme()
     const [mounted, setMounted] = useState(false)
+    /** Ban has just turned the lights back off, and says so where the label was */
+    const [refused, setRefused] = useState(false)
+    const offAgain = useRef<ReturnType<typeof setTimeout>>(undefined)
     const current = pathname === '/' ? '/' : pathname.replace(/\/$/, '')
 
-    useEffect(() => setMounted(true), [])
+    useEffect(() => {
+        setMounted(true)
+        return () => clearTimeout(offAgain.current)
+    }, [])
 
-    const toggleTheme = () => {
-        const next = resolvedTheme === 'dark' ? 'light' : 'dark'
+    const setLights = (next: 'light' | 'dark') => {
         const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
         if (!document.startViewTransition || reduce) setTheme(next)
         else document.startViewTransition(() => flushSync(() => setTheme(next)))
+    }
+
+    const toggleTheme = () => {
+        const next = resolvedTheme === 'dark' ? 'light' : 'dark'
+        clearTimeout(offAgain.current)
+        setRefused(false)
+        setLights(next)
         posthog.capture('theme_toggle', { theme: next })
+        if (next !== 'light' || !banRefuses()) return
+        offAgain.current = setTimeout(() => {
+            // Alen may have been let back in while the lights were on
+            if (getPersona() !== 'ban') return
+            setLights('dark')
+            setRefused(true)
+            offAgain.current = setTimeout(() => setRefused(false), 1500)
+        }, 800)
     }
 
     const dark = mounted && resolvedTheme === 'dark'
@@ -218,7 +239,9 @@ function Navigation() {
                 >
                     {/* A phone has no room for the words: a moon or a sun */}
                     <span className="grid place-items-center w-6 h-6 sm:hidden" aria-hidden="true">
-                        {dark ? (
+                        {refused ? (
+                            'no.'
+                        ) : dark ? (
                             <FiSun className="w-[1.05rem] h-[1.05rem]" />
                         ) : (
                             <FiMoon className="w-[1.05rem] h-[1.05rem]" />
@@ -229,9 +252,14 @@ function Navigation() {
                         <span className="col-start-1 row-start-1 invisible" aria-hidden="true">
                             lights off
                         </span>
-                        <span className="col-start-1 row-start-1">{dark ? 'lights on' : 'lights off'}</span>
+                        <span className="col-start-1 row-start-1">
+                            {refused ? 'no.' : dark ? 'lights on' : 'lights off'}
+                        </span>
                     </span>
                 </button>
+                <span className="sr-only" role="status">
+                    {refused && 'Ban turned the lights back off. Press again and they stay on.'}
+                </span>
 
                 <OnlyBan>
                     <button
@@ -282,6 +310,74 @@ function usePersonaTitle(persona: 'alen' | 'ban') {
     }, [persona])
 }
 
+/** What the lights were before Ban turned them off */
+const LIGHTS_KEY = 'alen-lights'
+
+/**
+ * Ban turns the lights off when he gets out, and whoever puts him back gets
+ * them the way they were. The button still works while he is in: if they're
+ * back on by the time he goes, they're left alone.
+ */
+function useBanLights() {
+    const { theme, resolvedTheme, setTheme } = useTheme()
+    useEffect(() => {
+        const onSwitch = () => {
+            try {
+                if (getPersona() === 'ban') {
+                    if (resolvedTheme === 'dark') return
+                    localStorage.setItem(LIGHTS_KEY, theme ?? 'system')
+                    setTheme('dark')
+                    return
+                }
+                const before = localStorage.getItem(LIGHTS_KEY)
+                localStorage.removeItem(LIGHTS_KEY)
+                if (before && resolvedTheme === 'dark') setTheme(before)
+            } catch {
+                // No storage: he'd have no way to give them back, so he leaves them alone
+            }
+        }
+        window.addEventListener(PERSONA_EVENT, onSwitch)
+        return () => window.removeEventListener(PERSONA_EVENT, onSwitch)
+    }, [theme, resolvedTheme, setTheme])
+}
+
+const REFUSED_KEY = 'alen-lights-refused'
+
+/**
+ * Turn the lights back on while Ban is in and he turns them off again. Once
+ * per tab: anyone who asks twice needs them, and gets them. Never with
+ * reduced motion, where it would only look broken.
+ */
+function banRefuses() {
+    if (getPersona() !== 'ban' || isMinimalMotion()) return false
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false
+    try {
+        if (sessionStorage.getItem(REFUSED_KEY)) return false
+        sessionStorage.setItem(REFUSED_KEY, '1')
+        return true
+    } catch {
+        return false
+    }
+}
+
+/** Leave Ban alone in a tab and the tab says so */
+function useBanWaits() {
+    useEffect(() => {
+        let title = ''
+        const onChange = () => {
+            if (document.hidden && getPersona() === 'ban') {
+                title = document.title
+                document.title = 'I can wait.'
+            } else if (title) {
+                document.title = title
+                title = ''
+            }
+        }
+        document.addEventListener('visibilitychange', onChange)
+        return () => document.removeEventListener('visibilitychange', onChange)
+    }, [])
+}
+
 /** Lets code without a router change page (see lib/go.ts) */
 function useGoListener() {
     const router = useRouter()
@@ -321,6 +417,8 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
     const persona = usePersona()
     usePersonaTitle(persona)
     useGoListener()
+    useBanLights()
+    useBanWaits()
     // The adjective pages fill the screen under the nav (see (adjectives)/layout.tsx): no footer
     // alen.is/<anything that isn't a page> is one of them too
     const onStage = STAGE_ROUTES.some((r) => pathname === r || pathname.startsWith(r + '/')) || isGuessPath(pathname)

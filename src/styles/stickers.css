@@ -127,6 +127,14 @@ html.flipping .sticker-face {
     }
 }
 
+/* The takeover has the page covered: change everything at once under it */
+html.switching,
+html.switching *,
+html.switching *::before,
+html.switching *::after {
+    transition: none !important;
+}
+
 /* The sheet changes colour under the stickers once the first is half over */
 html.flipping body {
     transition-delay: 200ms;
@@ -200,6 +208,48 @@ html.flipping .lettering-face {
 html[data-persona='ban'] .lettering-face[data-side='back'][hidden],
 html.flipping .lettering-face[data-side='back'][hidden] {
     display: inline;
+}
+
+/* ─── The loose corner of Alen's name ──────────────────────────────────
+   _components/loose-corner.tsx. The flap is the letter itself, printed the way
+   Ban's lettering is, mirrored across the fold and cut to the bit that's up. */
+.loose {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    filter: drop-shadow(0 1px 1px rgb(10 10 20 / 0.28)) drop-shadow(0 3px 5px rgb(10 10 20 / 0.2));
+}
+
+.loose-flap {
+    position: absolute;
+    inset: 0;
+    visibility: hidden;
+    transform-origin: 0 0;
+    font-family: var(--font-mochiy), var(--font-mochiy-kana), system-ui, sans-serif;
+    font-weight: 400;
+    color: #e5242b;
+    -webkit-text-stroke: 0.22em #120a0b;
+    paint-order: stroke fill;
+}
+
+.loose-flap > span {
+    position: absolute;
+    white-space: pre;
+}
+
+.loose-link {
+    position: absolute;
+    display: block;
+    border-radius: 30%;
+    pointer-events: auto;
+    -webkit-user-drag: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+/* Ban's side of the name is stuck down fine */
+html[data-persona='ban'] .loose,
+html.flipping .loose {
+    display: none;
 }
 
 /* ─── Peel: a label stuck over a word ─────────────────────────────────── */
@@ -476,6 +526,14 @@ html[data-persona='ban'] .note svg path {
         top: 300px;
         font-size: 1.25rem;
     }
+}
+
+/* Ban's side of the alien is his portrait, which is squarer than it */
+.sticker-face.hero-ban {
+    align-self: center;
+    width: 112%;
+    height: auto;
+    margin-left: -6%;
 }
 
 /* Yellow Watermelons: the green turned yellow. White stays white under a

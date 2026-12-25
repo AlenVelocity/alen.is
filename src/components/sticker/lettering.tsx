@@ -11,6 +11,8 @@ interface LetteringProps {
     tilt?: number
     flipOrder?: number
     style?: CSSProperties
+    /** Laid over the front, in its own pixels (see LooseCorner on the home page) */
+    over?: ReactNode
 }
 
 /**
@@ -24,7 +26,16 @@ interface LetteringProps {
  * back is `hidden` as well, for readers that ignore CSS (see <Persona>);
  * stickers.css shows it while Ban is in or a turn is under way.
  */
-export function Lettering({ alen, ban, as: Tag = 'span', className, tilt = 0, flipOrder = 0, style }: LetteringProps) {
+export function Lettering({
+    alen,
+    ban,
+    as: Tag = 'span',
+    className,
+    tilt = 0,
+    flipOrder = 0,
+    style,
+    over
+}: LetteringProps) {
     return (
         <Tag className={cn('sticker', className)} style={{ rotate: tilt ? `${tilt}deg` : undefined, ...style }}>
             <span className="sticker-flip" style={{ '--flip-delay': `${flipOrder * 90}ms` } as CSSProperties}>
@@ -35,6 +46,7 @@ export function Lettering({ alen, ban, as: Tag = 'span', className, tilt = 0, fl
                     {ban ?? alen}
                 </span>
             </span>
+            {over}
         </Tag>
     )
 }

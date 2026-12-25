@@ -13,7 +13,7 @@ export const metadata: Metadata = {
         ogTitle: 'Alen is evil',
         openGraph: { description: 'He returns the shopping cart.' }
     }),
-    // Unlisted. It is the only page that points at /ban
+    // Unlisted. Pages that don't exist sometimes send people here, and it points at /ban
     robots: { index: false, follow: false }
 }
 

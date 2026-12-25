@@ -21,7 +21,7 @@ Alen Yohannan's personal site. It is his CV, his project list, his writing, and 
 
 - Every address is a sentence: `alen.is/working`, `alen.is/listening`, `alen.is/alien`. Routes are named so the URL reads as a claim about him.
 - He says he is a person and is plainly an alien. The site never admits it outright.
-- A second person lives on the same site. Ban has the same body and the same CV with the manners removed. He is hidden behind `/ban` and tells the same facts his own way.
+- A second person lives on the same site. Ban has the same body and the same CV with the manners removed. He is hidden behind `/ban` and tells the same facts his own way. A stranger can find him: on the home page, a corner of the last letter of Alen's name is coming up.
 
 ## Operating Context
 

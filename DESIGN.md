@@ -122,7 +122,9 @@ to `scripts/make-stickers.mjs`, run `node scripts/make-stickers.mjs`, and add
 it to the catalog. Ban's reprint levels each image first, then maps it to
 black, red and paper, so a dark photo and a pale drawing both come out
 readable. His die-cut is black, so it gets a thin red keyline to show on a
-black page.
+black page. A sticker shown bigger than its source needs `enlarge: true`, which
+smooths the pixel steps and tightens the lines without adding anything; plain
+scaling goes soft.
 
 - `movable` lets a mouse pick it up and put it down. On touch it only wobbles
   when tapped, so it never fights the scroll.
@@ -234,14 +236,29 @@ and the ghost text suggests the rest. Every route is in it.
   never waits for hydration).
 - **Notes write themselves** when they scroll into view: words fade in, then
   the arrow draws.
-- **The takeover** (`switchPersona`, 1.2s): `html.flipping` turns on the flip.
-  Each sticker lifts off the sheet, turns over on its Y axis (640ms, ease
+- **The takeover** (`switchPersona`, `src/lib/takeover`): the loudest thing on
+  the site, and the only place it is allowed to be. The live page is drawn
+  onto a canvas (`capture.ts`: the DOM as an SVG, then a WebGL2 texture) and
+  the real one changes over underneath.
+    - _Letting him out_ (`burst.ts`, 3s): he knocks twice, presses his face
+      through the page from behind, it cracks and tears into strips with his
+      sticker printed on their backs, and he comes out as a sheet of vinyl that
+      bends, turns left, right and at you, then lunges.
+      The last frame is `/ban` exactly as it stands, so nothing jumps when the
+      canvas goes. His words land after.
+    - _Putting him back_ (`slurp.ts`, 3s): the saucer lifts his whole site off
+      by the middle, drinks it like a noodle, and he is stuck on the end of it.
+      Alen's page is the real one, live underneath. On `/ban` it is the saucer
+      you pressed; anywhere else it flies in.
+    - A tap, click or key skips to the end. It loads only when somebody
+      switches, and drops its resolution on a slow machine rather than frames.
+- **The plain switch** is what runs without WebGL2: `html.flipping` turns on the
+  flip. Each sticker lifts off the sheet, turns over on its Y axis (640ms, ease
   in-out) and settles back down, in `flipOrder`, title first. The faces swap
   at the edge-on moment by `visibility`, not `backface-visibility` (Safari
   ignores that on anything with a filter), so the wrong side never shows.
   Lettering keeps its own side's colours (`--alen-ink`, `--ban-ink` and their
-  vinyl) all the way round, and changes size once, at the edge. The sheet
-  changes colour under the stickers, and body text inks back in after.
+  vinyl) all the way round, and changes size once, at the edge.
 - Reduced motion: no flip, no throw, no drawing. Everything is simply there.
 - Drag is only for fine pointers. On a phone, a tap is the gesture, except
   for the alien on home: it can be thrown with a finger too.
@@ -249,8 +266,11 @@ and the ghost text suggests the rest. Every route is in it.
 ## Two people
 
 The site has a second person on it. Alen is the default. **Ban** is the other
-one: same body, same CV, opposite manners. He is hidden. Nothing links to him
-except `/evil`, which nobody links to either.
+one: same body, same CV, opposite manners. He is hidden, not lost. He is never
+on Alen's home page. All there is of him there is the last letter of "Hi, I'm
+Alen" (`LooseCorner`): a corner of it comes up a moment after the page does,
+and the back is black and red. Pull it or press it and it goes to `/ban`. So
+does `/evil`, which the pages for addresses that don't exist sometimes suggest.
 
 ### How it works
 
@@ -261,7 +281,12 @@ except `/evil`, which nobody links to either.
 - The door is `/ban` ("Alen is Ban"). `?as=ban` and `?as=alen` on any URL also
   switch, then remove themselves from the address bar. While Ban is in, the
   nav grows an `alen` button that lets Alen back.
-- The switch is the takeover above: every sticker turns over.
+- The switch is the takeover above.
+- While he is in he does small things to the place. The lights go off, and go
+  back to how they were when he does. Turn them on yourself and he turns them
+  off once ("no."); ask twice and they stay on. On `/ban` his whole sticker
+  turns to face the pointer. On his home page the big sticker's other side is
+  him. Leave him in a hidden tab and its title says "I can wait."
 
 ### Writing a page for two people
 
@@ -334,8 +359,13 @@ on Ban's side is the true one.
 `alen.is/<word>` is a claim, and they disagree about most of them. Each page
 answers with one big lettered verdict and at most one sticker or toy. `/evil`:
 Alen says no, and it slips to Ban's "Obviously." now and then; the slip links
-to `/ban`. `/ban`: Alen says not right now; press the button and every sticker
-on the page turns over, and a note says Ban removed Alen. `/drowning` is the
+to `/ban`. `/ban`: Alen's side is one big sticker of him with a corner coming
+up. Drag it or press it and it peels, turns over and is Ban. Ban's side is his
+sticker, bigger than there is room for, on a page that is red with the lights
+on or off. Black and paper are the only other inks. Both are the pictures the
+site already had (`alienme-head-big`), used whole: nobody cuts them up, redraws
+them or moves bits of them about. The saucer on it is Alen's, in
+Alen's colours, and it takes him away. `/drowning` is the
 one where the mechanics change: Ban doesn't drown.
 
 ## Words

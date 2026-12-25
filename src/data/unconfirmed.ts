@@ -21,7 +21,7 @@ export const UNCONFIRMED: { alen: string; ban: string }[] = [
 export const ILLEGIBLE = { alen: "can't read that one.", ban: 'Illegible.' }
 
 /** Real pages to send people on to. Two are picked per address. */
-export const ONWARD = ['cool', 'human', 'building', 'listening', 'playing', 'thinking']
+export const ONWARD = ['cool', 'human', 'building', 'listening', 'playing', 'thinking', 'evil']
 
 /** The share text for every one of these pages. Never the address. */
 export const UNCONFIRMED_SHARE = { title: 'Alen is …?', description: 'unconfirmed.' }

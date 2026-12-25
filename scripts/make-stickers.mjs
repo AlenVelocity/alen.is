@@ -25,6 +25,8 @@ try {
  *        'circle' and 'round' crop an opaque photo first
  * banSrc: Ban's own version of the picture, when there is one. It still goes
  *         through his print, so it matches his other stickers.
+ * banSize: Ban's size, when he is shown bigger than Alen is
+ * enlarge: the sticker is bigger than its picture, so scale it up with care
  *
  * Pass names to bake only those: `node scripts/make-stickers.mjs alienme`
  */
@@ -57,8 +59,128 @@ const STICKERS = [
         size: 400,
         border: 14,
         shape: 'round'
+    },
+    // The same sticker for /ban and the takeover. The drawing is 505px across and
+    // Ban's side fills most of a retina screen
+    {
+        name: 'alienme-head-big',
+        src: 'public/images/alien-me-head.png',
+        banSrc: 'public/images/alien-me-head-evil.png',
+        size: 1200,
+        banSize: 2400,
+        enlarge: true,
+        border: 42,
+        shape: 'round'
     }
 ]
+
+/**
+ * A small drawing made bigger without going soft. Plain scaling blurs every
+ * line and keeps the pixel steps of the small one. This irons the grain out of
+ * the flat parts, smooths the steps away and tightens the lines again. It
+ * never goes darker or lighter than the drawing already is around that spot,
+ * so there are no halos and nothing is in it that wasn't drawn.
+ */
+async function enlarge(src, size) {
+    const { data, info } = await sharp(src).removeAlpha().raw().toBuffer({ resolveWithObject: true })
+    const { width: w, height: h, channels } = info
+    const by = size / Math.max(w, h)
+    const [W, H] = [Math.round(w * by), Math.round(h * by)]
+    const drawn = [0, 1, 2].map((c) => Float32Array.from({ length: w * h }, (_, i) => data[i * channels + c]))
+    const out = Buffer.alloc(W * H * 3)
+    iron(drawn, w, h).forEach((px, c) => {
+        const [smooth, around, darkest, lightest] = [
+            soften(px, w, h, 0.75),
+            soften(px, w, h, 1.7),
+            reach(px, w, h, Math.min),
+            reach(px, w, h, Math.max)
+        ].map((small) => scaleUp(small, w, h, W, H))
+        for (let i = 0; i < smooth.length; i++) {
+            const tight = smooth[i] + (smooth[i] - around[i]) * 2.2
+            const v = Math.min(lightest[i], Math.max(darkest[i], tight))
+            // Rounded up or down by a fine fixed pattern, so a slow fade doesn't turn into stripes
+            const grain = (52.9829189 * ((0.06711056 * (i % W) + 0.00583715 * Math.floor(i / W)) % 1)) % 1
+            out[i * 3 + c] = Math.floor(v + grain)
+        }
+    })
+    return sharp(out, { raw: { width: W, height: H, channels: 3 } })
+        .png()
+        .toBuffer()
+}
+
+/** A blur that only mixes colours that are nearly the same (a bilateral filter), so lines stay out of it */
+function iron(planes, w, h) {
+    const [far, near, r] = [2.4, 9, 6]
+    const out = planes.map((p) => new Float32Array(p.length))
+    for (let y = 0; y < h; y++)
+        for (let x = 0; x < w; x++) {
+            const at = y * w + x
+            const sum = [0, 0, 0]
+            let all = 0
+            for (let j = Math.max(0, y - r); j <= Math.min(h - 1, y + r); j++)
+                for (let i = Math.max(0, x - r); i <= Math.min(w - 1, x + r); i++) {
+                    const to = j * w + i
+                    const off = planes.reduce((d, p) => d + (p[to] - p[at]) ** 2, 0)
+                    const k = Math.exp(-((i - x) ** 2 + (j - y) ** 2) / (2 * far * far) - off / (2 * near * near))
+                    all += k
+                    planes.forEach((p, c) => (sum[c] += p[to] * k))
+                }
+            out.forEach((p, c) => (p[at] = sum[c] / all))
+        }
+    return out
+}
+
+/** Every pixel swapped for the darkest or lightest within two of it */
+function reach(px, w, h, pick) {
+    return px.map((v, at) => {
+        const x = at % w
+        const y = (at - x) / w
+        for (let j = Math.max(0, y - 2); j <= Math.min(h - 1, y + 2); j++)
+            for (let i = Math.max(0, x - 2); i <= Math.min(w - 1, x + 2); i++) v = pick(v, px[j * w + i])
+        return v
+    })
+}
+
+/** A Gaussian blur, in fractions: rounding to 8 bits here shows up as bands in the print */
+function soften(px, w, h, sigma) {
+    const r = Math.ceil(sigma * 3)
+    const taps = Array.from({ length: r * 2 + 1 }, (_, i) => Math.exp(-((i - r) ** 2) / (2 * sigma * sigma)))
+    const sum = taps.reduce((a, b) => a + b, 0)
+    const pass = (from, dx, dy) =>
+        from.map((_, at) => {
+            const x = at % w
+            const y = (at - x) / w
+            let v = 0
+            for (let k = -r; k <= r; k++) {
+                const X = Math.min(w - 1, Math.max(0, x + k * dx))
+                const Y = Math.min(h - 1, Math.max(0, y + k * dy))
+                v += from[Y * w + X] * taps[k + r]
+            }
+            return v / sum
+        })
+    return pass(pass(px, 1, 0), 0, 1)
+}
+
+/** Cubic (B-spline) scaling, one direction and then the other */
+function scaleUp(px, w, h, W, H) {
+    const taps = (n, N) =>
+        Array.from({ length: N }, (_, i) => {
+            const at = ((i + 0.5) * n) / N - 0.5
+            const from = Math.floor(at)
+            const t = at - from
+            const weights = [(1 - t) ** 3, 3 * t ** 3 - 6 * t * t + 4, -3 * t ** 3 + 3 * t * t + 3 * t + 1, t ** 3]
+            return weights.map((k, j) => [Math.min(n - 1, Math.max(0, from - 1 + j)), k / 6])
+        })
+    const wide = new Float32Array(W * h)
+    taps(w, W).forEach((ks, x) => {
+        for (let y = 0; y < h; y++) for (const [i, k] of ks) wide[y * W + x] += px[y * w + i] * k
+    })
+    const out = new Float32Array(W * H)
+    taps(h, H).forEach((ks, y) => {
+        for (const [j, k] of ks) for (let x = 0; x < W; x++) out[y * W + x] += wide[j * W + x] * k
+    })
+    return out
+}
 
 async function cutOut(src, size, shape) {
     const img = sharp(src).resize(size, size, { fit: 'inside' }).ensureAlpha()
@@ -86,8 +208,9 @@ async function cutOut(src, size, shape) {
  * paper: where the highlights start turning to paper (lower = more paper).
  * keepRed: anything already strongly red in the picture stays red, so a red
  * detail Ban drew in himself isn't lost in the print.
+ * crisp: black stops where red starts, for a print big enough to see the join.
  */
-async function banPrint(png, { paper: paperFrom = [0.66, 0.86], keepRed = false } = {}) {
+async function banPrint(png, { paper: paperFrom = [0.66, 0.86], keepRed = false, crisp = false } = {}) {
     const { data, info } = await sharp(png).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
     const ink = [18, 10, 11]
     const red = [229, 36, 43]
@@ -118,7 +241,7 @@ async function banPrint(png, { paper: paperFrom = [0.66, 0.86], keepRed = false 
         const l = Math.min(1, Math.max(0, (lum(i) - lo) / span))
         // Three inks: shadows in black, the middle in red, highlights in paper.
         // The red band is wide on purpose: it is Ban's colour, not an accent.
-        const toRed = smooth(0.16, 0.34, l)
+        const toRed = crisp ? smooth(0.21, 0.29, l) : smooth(0.16, 0.34, l)
         const toPaper = smooth(paperFrom[0], paperFrom[1], l)
         for (let c = 0; c < 3; c++) {
             const base = ink[c] + (red[c] - ink[c]) * toRed
@@ -183,18 +306,20 @@ async function write(buffer, file) {
     console.log(`${file}: ${m.width}x${m.height}`)
 }
 
-async function bake({ name, src, banSrc, banPaper, size, border, shape }) {
-    const art = await cutOut(src, size, shape)
-    const banArt = banSrc ? await cutOut(banSrc, size, shape) : art
+async function bake({ name, src, banSrc, banPaper, size, banSize = size, enlarge: small, border, shape }) {
+    const cut = async (from, to) => cutOut(small ? await enlarge(from, to) : from, to, shape)
+    const art = await cut(src, size)
+    const banArt = banSrc || banSize !== size ? await cut(banSrc ?? src, banSize) : art
+    const bigger = banSize / size
     mkdirSync('public/stickers/ban', { recursive: true })
     await write(await withBorder(art, border, '#ffffff'), `public/stickers/${name}.webp`)
     // Ban's are black vinyl, so they get a border even where Alen's has none
     await write(
         await withBorder(
-            await banPrint(banArt, { paper: banPaper, keepRed: !!banSrc }),
-            Math.max(border, 12),
+            await banPrint(banArt, { paper: banPaper, keepRed: !!banSrc, crisp: small }),
+            Math.round(Math.max(border, 12) * bigger),
             '#0b0a0a',
-            3
+            Math.round(3 * bigger)
         ),
         `public/stickers/ban/${name}.webp`
     )
