@@ -168,7 +168,7 @@ export default async function TrackPage({ params }: Props) {
                     href="/listening"
                     className="label inline-flex items-center min-h-10 hover:text-foreground transition-colors"
                 >
-                    <Persona alen="← back to listening" ban="← back to the noise" />
+                    <Persona alen="back to listening" ban="back to the noise" />
                 </Link>
             </div>
 

@@ -55,7 +55,13 @@ export function PageHeader({
                     </p>
                     <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
                         <h1 className="text-[clamp(2.6rem,9vw,4.25rem)] leading-none">
-                            <Lettering alen={alenWord} ban={banTitle ?? title} tilt={-1.5} flipOrder={0} />
+                            <Lettering
+                                className="block"
+                                alen={alenWord}
+                                ban={banTitle ?? title}
+                                tilt={-1.5}
+                                flipOrder={0}
+                            />
                         </h1>
                         {titleExtra}
                         {eyebrow && (

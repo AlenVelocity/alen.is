@@ -48,7 +48,6 @@ export default async function BlogPost({ params }: { params: Promise<{ slug: str
 
     const allPosts = getAllPosts()
     const index = allPosts.findIndex((p) => p.slug === slug)
-    const entryNumber = String((index >= 0 ? index : allPosts.length) + 1).padStart(3, '0')
     // getAllPosts is newest first, so the next one down the list is the older post
     const older = index >= 0 ? allPosts[index + 1] : undefined
     const margin = MARGIN[slug]
@@ -65,7 +64,7 @@ export default async function BlogPost({ params }: { params: Promise<{ slug: str
                                 ban={
                                     <>
                                         <span className="ban-struck">writing about</span>
-                                        <span className="ml-2.5">Statement {entryNumber}</span>
+                                        <span className="ml-2.5">Statements</span>
                                     </>
                                 }
                             />

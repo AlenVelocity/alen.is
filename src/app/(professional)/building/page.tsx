@@ -7,11 +7,10 @@ import { FeaturedProject, ProjectRow, type Project } from './_components/Project
 
 import { constructMetadata } from '@/lib/metadata'
 import { PageHeader } from '@/components/ui/page-header'
-import { OnlyBan, Persona } from '@/components/persona'
-import { Note } from '@/components/sticker/note'
+import { Persona } from '@/components/persona'
 
 export const metadata: Metadata = constructMetadata({
-    title: 'Projects',
+    title: 'building',
     description: "Things I've built, shipped and sometimes abandoned",
     slug: 'building',
     ogTitle: 'Alen is Building'
@@ -68,19 +67,9 @@ export default async function Building() {
                 word="building"
                 title="Projects"
                 banTitle="Schemes"
-                eyebrow="things i made"
-                aside={
-                    <Note arrow="left" arrowSide="before" tilt={-4} arrowWidth={48} className="text-[1.15rem]">
-                        <Persona
-                            alen={`${allProjects.length} so far. ${dead} didn't make it`}
-                            ban={`${allProjects.length}. the ${dead} that died had it coming`}
-                        />
-                    </Note>
-                }
-            >
-                {/* Alen's margin notes already say it */}
-                <OnlyBan as="div">Things I got away with. I didn't abandon any of them. I was done.</OnlyBan>
-            </PageHeader>
+                eyebrow={`${allProjects.length} so far. ${dead} didn't make it`}
+                banEyebrow={`${allProjects.length}. the ${dead} that died had it coming`}
+            />
 
             {/* ── Featured: a sheet of screenshot stickers, stuck on unevenly ── */}
             {featuredProjects.length > 0 && (

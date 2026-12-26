@@ -69,10 +69,10 @@ function SectionTitle({ children, aside }: { children: React.ReactNode; aside?: 
 export default function Listening() {
     return (
         <div className="sheet page-in">
-            <PageHeader word="listening" title="Listening" banTitle="Noise" eyebrow="what's on loop">
+            <PageHeader word="listening" title="Listening" banTitle="Noise">
                 <Persona
                     alen="Everything I play gets scrobbled to Last.fm and ends up here."
-                    ban="Everything I play gets written down. I've got nothing to hide and I'm not turning it down."
+                    ban="Last.fm keeps a record. I'm not turning it down."
                 />
             </PageHeader>
 
@@ -242,14 +242,9 @@ function NothingPlaying({ alen, ban }: { alen: string; ban: string }) {
         <StreamFade>
             <section className="flex items-center gap-6 sm:gap-10">
                 <EmptyCover className={COVER_SIZE} />
-                <div className="min-w-0">
-                    <p className="hand text-[1.15rem] !text-muted-foreground">
-                        <Persona alen="nothing to show" ban="nothing here" />
-                    </p>
-                    <p className="mt-2 text-[1.08rem] leading-snug text-pretty">
-                        <Persona alen={alen} ban={ban} />
-                    </p>
-                </div>
+                <p className="min-w-0 text-[1.08rem] leading-snug text-pretty">
+                    <Persona alen={alen} ban={ban} />
+                </p>
             </section>
         </StreamFade>
     )
@@ -265,22 +260,12 @@ function NothingPlaying({ alen, ban }: { alen: string; ban: string }) {
 async function NowPlayingSection() {
     const scrobbles = await getScrobbles()
     if (!scrobbles) {
-        return (
-            <NothingPlaying
-                alen="last.fm isn't answering right now. the cover goes back here when it does."
-                ban="Last.fm isn't answering. I'm still playing, you just can't see it."
-            />
-        )
+        return <NothingPlaying alen="couldn't load my recent tracks from Last.fm." ban="Last.fm isn't answering." />
     }
 
     const track = scrobbles.nowPlaying ?? scrobbles.recentlyPlayed[0]
     if (!track) {
-        return (
-            <NothingPlaying
-                alen="nothing scrobbled lately. tracks land here as i play them."
-                ban="Nothing played lately. I've been quiet. It won't last."
-            />
-        )
+        return <NothingPlaying alen="my next scrobble will show up here." ban="I've been quiet. It won't last." />
     }
 
     const isLive = !!scrobbles.nowPlaying

@@ -209,7 +209,6 @@ export interface BlogOgInput {
     date: string
     readingMinutes: number
     tags: string[]
-    entryNumber: string
 }
 
 /**

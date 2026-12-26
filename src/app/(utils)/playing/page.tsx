@@ -111,7 +111,7 @@ export default async function Playing() {
 
     return (
         <div className="sheet page-in">
-            <PageHeader word="playing" title="Playing" banTitle="Wins" eyebrow="human simulation logs">
+            <PageHeader word="playing" title="Playing" banTitle="Wins">
                 <p>
                     <Persona
                         alen="Big fan of story-driven games and JRPGs. Persona changed my brain chemistry."
@@ -342,17 +342,12 @@ export default async function Playing() {
                     >
                         <GiGamepad className="absolute inset-0 m-auto w-1/4 h-1/4 text-muted-foreground/50" />
                     </span>
-                    <div className="min-w-0">
-                        <p className="hand text-[1.15rem] !text-muted-foreground">
-                            <Persona alen="nothing to show" ban="nothing here" />
-                        </p>
-                        <p className="mt-2 text-[1.08rem] leading-snug text-pretty">
-                            <Persona
-                                alen="steam and xbox aren't answering right now. the library shows up here when they do."
-                                ban="Steam and Xbox have gone quiet. The conquests stand."
-                            />
-                        </p>
-                    </div>
+                    <p className="min-w-0 text-[1.08rem] leading-snug text-pretty">
+                        <Persona
+                            alen="couldn't load my games from Steam or Xbox."
+                            ban="Steam and Xbox aren't answering."
+                        />
+                    </p>
                 </section>
             )}
         </div>

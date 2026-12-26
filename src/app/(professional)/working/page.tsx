@@ -120,6 +120,7 @@ export default async function Experience() {
                 title="Experience"
                 banTitle="Record"
                 eyebrow="where i've been"
+                banEyebrow="everyone who's paid me"
                 aside={
                     <a
                         href="/Alen_Resume.pdf"
@@ -136,7 +137,7 @@ export default async function Experience() {
                 sticker={<Sticker name="logo" width={150} tilt={4} flipOrder={1} />}
             >
                 {/* Alen's margin note already says it */}
-                <OnlyBan as="div">Everyone who's paid me. They got their money's worth.</OnlyBan>
+                <OnlyBan as="div">They got their money's worth.</OnlyBan>
             </PageHeader>
 
             {/* One job per block: who and when on the first line, what and where on the
