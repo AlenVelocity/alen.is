@@ -299,7 +299,7 @@ function usePersonaTitle(persona: 'alen' | 'ban') {
         const [from, to] = persona === 'ban' ? [/\bAlen\b/g, 'Ban'] : [/\bBan\b/g, 'Alen']
         const fix = () => {
             const path = window.location.pathname.replace(/\/$/, '')
-            if (persona === 'ban' && (path === '/ban' || path === '/drowning')) return
+            if (path === '/ban' || path === '/drowning') return
             const wanted = document.title.replace(from, to)
             if (wanted !== document.title) document.title = wanted
         }

@@ -70,23 +70,15 @@ export default function Ban() {
                         <h1 className="ban-now" tabIndex={-1} data-ban-now>
                             <span>He</span> <span>is</span> <span>now.</span>
                         </h1>
-                        <p className="ban-line">
-                            He asked you not to peel that. You peeled it. The site is mine, and I turned his lights off.
-                        </p>
                         <div className="ban-ways">
                             <Link href="/" className="ban-go">
-                                Look around
+                                My site
                             </Link>
-                            <div className="ban-way-back">
-                                <PutHimBack />
-                                <p className="hand ban-way-back-note">
-                                    <span className="ban-way-back-alen">press this one</span>
-                                    <span>don&apos;t.</span>
-                                </p>
-                            </div>
+                            <PutHimBack />
                         </div>
                         <p className="ban-credit">
-                            Drawn by <ArtistNames artists={ART_CREDITS.alien} />. I only fixed the eyebrows.
+                            Drawn by <ArtistNames artists={ART_CREDITS.alien} />.{' '}
+                            <span>I only fixed the eyebrows.</span>
                         </p>
                     </div>
                 </div>
