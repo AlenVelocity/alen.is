@@ -139,7 +139,7 @@ export default async function GamePage({ params }: Props) {
                     href="/playing"
                     className="label inline-flex items-center min-h-10 hover:text-foreground transition-colors"
                 >
-                    <Persona alen="← back to playing" ban="← back to wins" />
+                    <Persona alen="back to playing" ban="back to wins" />
                 </Link>
             </div>
 

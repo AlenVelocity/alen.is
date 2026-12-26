@@ -8,8 +8,6 @@ import { lastPointer, trackPointer } from '@/lib/pointer'
 
 /** How far the sticker turns to face the pointer, in degrees */
 const MOST = 11
-/** Nobody has moved for this long: he looks at something else for a moment, then back */
-const BORED_MS = 4200
 
 /**
  * Ban's sticker, bigger than there is room for. The picture is left alone:
@@ -25,7 +23,6 @@ export function BanPoster() {
         const at = { x: 0, y: 0 }
         const to = { x: 0, y: 0 }
         let raf = 0
-        let idle: ReturnType<typeof setTimeout>
 
         const step = () => {
             at.x += (to.x - at.x) * 0.12
@@ -34,12 +31,7 @@ export function BanPoster() {
             el.style.transform = `rotateX(${(-at.y * MOST * 0.7).toFixed(2)}deg) rotateY(${(at.x * MOST).toFixed(2)}deg)`
             raf = done ? 0 : requestAnimationFrame(step)
         }
-        const face = (x: number, y: number) => {
-            to.x = x
-            to.y = y
-            if (!raf) raf = requestAnimationFrame(step)
-        }
-        const follow = () => {
+        const stop = trackPointer(() => {
             const p = lastPointer()
             const box = el.parentElement!.getBoundingClientRect()
             // Not on the page right now (the other one is in)
@@ -47,35 +39,20 @@ export function BanPoster() {
             const dx = (p.x - (box.left + box.width / 2)) / (box.width * 0.7)
             const dy = (p.y - (box.top + box.height / 2)) / (box.height * 0.7)
             const far = Math.max(1, Math.hypot(dx, dy))
-            face(dx / far, dy / far)
-        }
-        const wander = () => {
-            clearTimeout(idle)
-            idle = setTimeout(() => {
-                face(Math.random() < 0.5 ? -1 : 1, 0.2)
-                idle = setTimeout(() => {
-                    follow()
-                    wander()
-                }, 900)
-            }, BORED_MS)
-        }
-        const stop = trackPointer(() => {
-            follow()
-            wander()
+            to.x = dx / far
+            to.y = dy / far
+            if (!raf) raf = requestAnimationFrame(step)
         })
         // The takeover puts it down flat. It starts from there
         const land = () => {
             cancelAnimationFrame(raf)
             raf = at.x = at.y = to.x = to.y = 0
             el.style.transform = ''
-            wander()
         }
         window.addEventListener(PERSONA_EVENT, land)
-        wander()
         return () => {
             stop()
             window.removeEventListener(PERSONA_EVENT, land)
-            clearTimeout(idle)
             cancelAnimationFrame(raf)
         }
     }, [])

@@ -134,7 +134,7 @@
         grid-column: 2;
     }
 
-    .ban-credit {
+    .ban-keep > .ban-credit {
         align-self: start;
         margin-top: 2.5rem;
     }
@@ -164,12 +164,12 @@ html[data-persona='ban'][data-persona]:has(.ban-lair) .nav-mark {
 }
 
 .ban-lair {
-    /* As big as the window allows once his words have their room */
-    --mug: min(95vw, calc(100svh - var(--navbar-height) - 19.5rem));
+    /* Leave room for the words and the same tilt allowance as .ban-says */
+    --mug: clamp(10rem, calc((100svh - var(--navbar-height) - 18rem) / 1.07), 95vw);
     position: relative;
     width: 100%;
     min-height: 100%;
-    align-self: stretch;
+    align-self: flex-start;
     overflow: clip;
     display: flex;
     flex-direction: column;
@@ -209,6 +209,7 @@ html[data-persona='ban'][data-persona]:has(.ban-lair) .nav-mark {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
+    justify-content: center;
     flex: 1;
     padding-top: calc(var(--mug) * 1.07 + 0.6rem);
 }
@@ -236,14 +237,6 @@ html[data-persona='ban'][data-persona]:has(.ban-lair) .nav-mark {
     display: inline-block;
 }
 
-.ban-line {
-    margin-top: 0.6rem;
-    text-wrap: balance;
-    max-width: 23rem;
-    font-size: 1.08rem;
-    line-height: 1.4;
-}
-
 /* The two ways on: his, and the one he'd rather you didn't use */
 .ban-ways {
     display: flex;
@@ -251,7 +244,8 @@ html[data-persona='ban'][data-persona]:has(.ban-lair) .nav-mark {
     justify-content: space-between;
     gap: 0.75rem;
     width: 100%;
-    margin-top: auto;
+    max-width: 27rem;
+    margin-top: clamp(1rem, 4svh, 2.5rem);
 }
 
 .ban-go {
@@ -276,24 +270,22 @@ html[data-persona='ban'][data-persona]:has(.ban-lair) .nav-mark {
     display: flex;
     align-items: center;
     gap: 0.5rem;
+    min-height: 44px;
+    text-align: left;
 }
 
 .ban-ride {
     display: block;
     width: 6rem;
+    height: auto;
     flex-shrink: 0;
     rotate: -5deg;
     transition: translate 260ms var(--ease-slap);
-}
-
-.ban-ride img {
-    width: 100%;
-    height: auto;
     filter: drop-shadow(0 2px 1px rgb(60 0 4 / 0.5)) drop-shadow(0 8px 10px rgb(60 0 4 / 0.35));
 }
 
 @media (hover: hover) {
-    .ban-ride:hover {
+    .ban-way-back:hover .ban-ride {
         translate: 0 -8px;
     }
 }
@@ -325,14 +317,18 @@ html[data-persona='ban'][data-persona]:has(.ban-lair) .nav-mark {
 }
 
 .ban-says > .ban-credit {
-    padding-block: 0.4rem 1rem;
-    font-size: 0.8rem;
+    padding-block: 1.25rem 1rem;
+}
+
+.ban-credit span {
+    display: block;
 }
 
 /* Beside him, stacked like Alen's words were */
 @media (min-width: 900px) {
     .ban-lair {
-        --mug: min(62vw, calc((100svh - var(--navbar-height)) * 1.12));
+        /* The text stops spreading out once the sheet reaches its max width */
+        --mug: min(62vw, calc(50vw + 7rem), calc((100svh - var(--navbar-height)) * 1.12));
     }
 
     .ban-mug {
@@ -342,7 +338,6 @@ html[data-persona='ban'][data-persona]:has(.ban-lair) .nav-mark {
     }
 
     .ban-says {
-        justify-content: center;
         padding-block: 1rem;
     }
 
@@ -357,18 +352,12 @@ html[data-persona='ban'][data-persona]:has(.ban-lair) .nav-mark {
         width: fit-content;
     }
 
-    .ban-line {
-        margin-top: 1.5rem;
-        max-width: 19rem;
-        font-size: 1.15rem;
-    }
-
     .ban-ways {
         flex-direction: column;
         align-items: flex-start;
         gap: 0.75rem;
         width: auto;
-        margin-top: 0.75rem;
+        margin-top: 1.5rem;
     }
 
     .ban-ride {
@@ -380,10 +369,7 @@ html[data-persona='ban'][data-persona]:has(.ban-lair) .nav-mark {
     }
 
     .ban-says > .ban-credit {
-        max-width: 17rem;
-        margin-top: 0;
-        padding-block: 1.25rem 0;
-        font-size: 0.875rem;
+        padding-block: 2rem 0;
     }
 }
 
@@ -435,7 +421,7 @@ html[data-persona='ban'][data-persona]:has(.ban-lair) .nav-mark {
         margin-top: 0.25rem;
     }
 
-    .ban-credit {
+    .ban-keep > .ban-credit {
         align-self: start;
         margin-top: 1rem;
     }
@@ -451,7 +437,6 @@ html[data-persona='ban'][data-persona]:has(.ban-lair) .nav-mark {
     }
 
     .ban-says {
-        justify-content: center;
         padding-block: 0.25rem;
     }
 
@@ -465,32 +450,24 @@ html[data-persona='ban'][data-persona]:has(.ban-lair) .nav-mark {
         display: inline-block;
     }
 
-    .ban-line {
-        margin-top: 0.4rem;
-        max-width: 19rem;
-        font-size: 1rem;
-    }
-
     .ban-ways {
         flex-direction: row;
         align-items: center;
-        gap: 1.25rem;
+        gap: 0.75rem;
         width: auto;
-        margin-top: 0.35rem;
+        margin-top: 0.75rem;
     }
 
     .ban-ride {
-        width: 5.5rem;
+        width: clamp(4.5rem, 12vw, 6rem);
     }
 
     .ban-way-back-note {
-        font-size: 1rem;
+        font-size: clamp(0.85rem, 2.25vw, 1rem);
     }
 
     .ban-says > .ban-credit {
-        max-width: 19rem;
-        margin-top: 0;
-        padding-block: 0.4rem 0;
+        padding-block: 0.9rem 0;
         font-size: 0.8rem;
     }
 }
@@ -533,7 +510,7 @@ html.ban-landed .ban-lair {
     animation: banJolt 170ms linear 245ms 3;
 }
 
-html.ban-landed :is(.ban-was, .ban-line, .ban-ways, .ban-says > .ban-credit) {
+html.ban-landed :is(.ban-was, .ban-ways, .ban-says > .ban-credit) {
     animation: inkIn 300ms var(--ease-out) 760ms both;
 }
 

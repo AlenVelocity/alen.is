@@ -1,7 +1,6 @@
 import { Metadata } from 'next'
 
 import { constructMetadata } from '@/lib/metadata'
-import { EmptyState } from '@/components/ui/empty-state'
 import { PageHeader } from '@/components/ui/page-header'
 import { Persona } from '@/components/persona'
 import { Sticker } from '@/components/sticker/sticker'
@@ -16,8 +15,7 @@ export const metadata: Metadata = constructMetadata({
 
 /**
  * Nothing is wired up yet (the fitness router exists, the page does not call
- * it), so this is the header, the one line, and an empty state that says what
- * goes here. The otter is Alen, for scale.
+ * it). The otter is Alen, for scale.
  */
 export default function Lifting() {
     return (
@@ -26,7 +24,6 @@ export default function Lifting() {
                 word="lifting"
                 title="Lifting"
                 banTitle="Training"
-                eyebrow="gym log"
                 sticker={
                     <div className="relative">
                         <Sticker name="rakko" width={170} tilt={-5} flipOrder={1} />
@@ -42,18 +39,13 @@ export default function Lifting() {
                     </div>
                 }
             >
-                <Persona
-                    alen="I swear I'm actually working out. The API just doesn't believe me yet."
-                    ban="I train. The API doesn't believe me. That's the API's problem."
-                />
+                <p className="max-w-[28rem]">
+                    <Persona
+                        alen="I swear I'm actually working out. The API just doesn't believe me yet."
+                        ban="The API wants proof I train. It can take my word for it."
+                    />
+                </p>
             </PageHeader>
-
-            <EmptyState>
-                <Persona
-                    alen="workouts show up here when it does: what i lifted, how much, and how often i skipped legs."
-                    ban="No records. Take my word for it."
-                />
-            </EmptyState>
         </div>
     )
 }

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { posthog } from '@/components/posthog-provider'
 import { STICKERS } from '@/components/sticker/catalog'
 import { getPersona, switchPersona, type Persona as Who, type SwitchFrom } from '@/lib/persona'
@@ -31,15 +31,28 @@ export function LetHimOut() {
 /** Ban's side: the saucer, still in Alen's colours. It takes him away. */
 export function PutHimBack() {
     const art = STICKERS.ufosheens
+    const saucer = useRef<HTMLImageElement>(null)
     return (
         <button
             type="button"
-            className="ban-ride"
-            data-saucer
+            className="ban-way-back"
             aria-label="Put him back"
-            onClick={(e) => letIn('alen', { saucer: e.currentTarget })}
+            onClick={() => letIn('alen', { saucer: saucer.current ?? undefined })}
         >
-            <img src="/stickers/ufosheens.webp" width={art.w} height={art.h} alt="" draggable={false} />
+            <img
+                ref={saucer}
+                className="ban-ride"
+                data-saucer
+                src="/stickers/ufosheens.webp"
+                width={art.w}
+                height={art.h}
+                alt=""
+                draggable={false}
+            />
+            <span className="hand ban-way-back-note">
+                <span className="ban-way-back-alen">put him back</span>
+                <span>don&apos;t.</span>
+            </span>
         </button>
     )
 }
