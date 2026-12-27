@@ -323,11 +323,13 @@ function GearRow({ item }: { item: GearItem }) {
         : null
     const isAnchor = Boolean(item.href?.startsWith('#'))
 
-    // Inactive rows dim their contents, not the row itself. Row opacity would also
-    // dim the hover preview, which should always show the item at full strength
-    const rowClassName = `group relative grid gap-x-6 gap-y-0.5 border-t border-border/70 py-3 sm:grid-cols-[7.5rem_minmax(0,1fr)] ${
-        item.inactive ? '[&>*:not(.gear-preview)]:opacity-45' : ''
-    }`
+    const rowClassName =
+        'group relative grid gap-x-6 gap-y-0.5 border-t border-border/70 py-3 sm:grid-cols-[7.5rem_minmax(0,1fr)]'
+
+    // Inactive rows lose the ink on their name, so the whole row is grey. It is a colour and not
+    // an opacity: the small print is 6:1 as it is, so much dimmer and it can't be read, and row
+    // opacity would also dim the hover preview, which should always show the item at full strength
+    const nameTone = item.inactive ? 'text-muted-foreground' : item.href ? 'group-hover:text-accent' : ''
 
     const content = (
         <>
@@ -338,9 +340,7 @@ function GearRow({ item }: { item: GearItem }) {
             <div className="min-w-0">
                 <p className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
                     {/* Only a row that goes somewhere answers the pointer */}
-                    <span
-                        className={`font-semibold transition-colors duration-150 ${item.href && !item.inactive ? 'group-hover:text-accent' : ''}`}
-                    >
+                    <span className={`font-semibold transition-colors duration-150 ${nameTone}`}>
                         {item.name}
                         {item.href &&
                             (isAnchor ? (
@@ -364,7 +364,7 @@ function GearRow({ item }: { item: GearItem }) {
             {/* Product photo, on hover or keyboard focus, stuck on like a sticker. It fades and does not move */}
             {item.image && (
                 <div
-                    className="gear-preview pointer-events-none absolute right-0 bottom-full z-30 mb-1 hidden opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 md:block"
+                    className="pointer-events-none absolute right-0 bottom-full z-30 mb-1 hidden opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 md:block"
                     aria-hidden="true"
                 >
                     <div className="relative h-32 w-32 rotate-3 overflow-hidden rounded-[14px] bg-[hsl(var(--vinyl))] ring-[3px] ring-[hsl(var(--vinyl))] [filter:var(--sticker-shadow)] ban:rounded-[3px]">
