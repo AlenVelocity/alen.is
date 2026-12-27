@@ -175,12 +175,11 @@ export default async function TrackPage({ params }: Props) {
             {/* The cover is this page's sticker. Beside the name from sm, above it on a phone */}
             <header className="mt-6 flex flex-col sm:flex-row sm:items-center gap-8 sm:gap-12">
                 <Cover
-                    src={track.image}
+                    sources={[track.image]}
                     alt={cover}
                     frequency={frequency}
                     gradient={borderGradient}
                     className="w-48 sm:w-64"
-                    sizes="256px"
                     priority
                 />
                 <div className="min-w-0">

@@ -179,6 +179,14 @@ A cover's die-cut edge starts spinning once a track has played three times in
 a row. It is drawn in the palette (one sweep of the accent, then mint and vinyl
 stripes from twenty plays), so it is green for Alen and red for Ban. No glow.
 
+### RemoteImage (`src/components/ui/remote-image.tsx`)
+
+Every picture from Last.fm, Deezer, Steam or Xbox. It takes a list of URLs and
+tries them in order. When there is no picture, or none of them loads, the box
+stays (with its vinyl edge, if it is a sticker) and holds a small grey icon:
+headphones for music, a gamepad for games. Never the browser's broken image,
+and never a name squeezed into a tile.
+
 ### Note
 
 ```tsx

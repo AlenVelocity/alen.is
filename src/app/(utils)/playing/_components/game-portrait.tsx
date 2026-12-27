@@ -2,38 +2,28 @@
 
 import { useState } from 'react'
 import Image from 'next/image'
+import { GiGamepad } from 'react-icons/gi'
 
 interface GamePortraitProps {
-    /** Steam's vertical library capsule (600x900) */
+    /** Steam's vertical library capsule (300x450) */
     portraitSrc: string
     /** The landscape store header, used to build a tile when there is no capsule */
     headerSrc: string
     name: string
-    sizes: string
 }
 
 /**
- * A Steam library tile. Most games have a vertical capsule at a guessable
- * URL; newer ones file their art under a content hash and only the header is
- * reachable (via the store API). Steam's own library handles that case by
- * sitting the header on a dark tile with the name under it, so this does the
- * same, and falls back to a name-only tile when even the header is missing.
+ * A Steam library tile. When the vertical capsule doesn't load, it does what
+ * Steam's own library does for a game without one: the landscape header on a
+ * dark tile with the name under it. When the header fails too, a gamepad: the
+ * name is already written next to every tile, and it doesn't fit inside one.
  * Must be rendered inside a positioned 2:3 container.
  */
-export function GamePortrait({ portraitSrc, headerSrc, name, sizes }: GamePortraitProps) {
-    const [stage, setStage] = useState<'portrait' | 'header' | 'name'>('portrait')
+export function GamePortrait({ portraitSrc, headerSrc, name }: GamePortraitProps) {
+    const [stage, setStage] = useState<'portrait' | 'header' | 'none'>('portrait')
 
     if (stage === 'portrait') {
-        return (
-            <Image
-                src={portraitSrc}
-                alt={name}
-                fill
-                sizes={sizes}
-                className="object-cover"
-                onError={() => setStage('header')}
-            />
-        )
+        return <Image src={portraitSrc} alt={name} fill className="object-cover" onError={() => setStage('header')} />
     }
 
     if (stage === 'header') {
@@ -45,7 +35,6 @@ export function GamePortrait({ portraitSrc, headerSrc, name, sizes }: GamePortra
                     alt=""
                     aria-hidden="true"
                     fill
-                    sizes={sizes}
                     className="object-cover scale-125 blur-md opacity-40"
                 />
                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-2">
@@ -54,9 +43,8 @@ export function GamePortrait({ portraitSrc, headerSrc, name, sizes }: GamePortra
                             src={headerSrc}
                             alt={name}
                             fill
-                            sizes={sizes}
                             className="object-cover"
-                            onError={() => setStage('name')}
+                            onError={() => setStage('none')}
                         />
                     </div>
                     <p className="display text-[0.7rem] leading-tight text-center text-foreground/90 line-clamp-3">
@@ -68,10 +56,8 @@ export function GamePortrait({ portraitSrc, headerSrc, name, sizes }: GamePortra
     }
 
     return (
-        <div role="img" aria-label={name} className="absolute inset-0 flex items-center justify-center p-2 bg-muted/40">
-            <p className="display text-[0.7rem] sm:text-sm leading-tight text-center text-muted-foreground line-clamp-4 [overflow-wrap:anywhere]">
-                {name}
-            </p>
+        <div role="img" aria-label={name} className="absolute inset-0">
+            <GiGamepad className="absolute inset-0 m-auto w-1/4 h-1/4 text-muted-foreground" />
         </div>
     )
 }

@@ -12,7 +12,10 @@ interface Track {
     name: string
     artist: string
     album?: string
+    /** 174px, for thumbnails */
     image?: string
+    /** 300px, for the cover at full size */
+    imageLarge?: string
     url: string
     date?: string
     nowPlaying?: boolean
@@ -133,7 +136,8 @@ export const lastFmRouter = createTRPCRouter({
                         name: track.name,
                         artist: track.artist['#text'],
                         album: track.album['#text'],
-                        image: realCover(track.image[2]['#text']), // Medium size image
+                        image: realCover(track.image[2]?.['#text']),
+                        imageLarge: realCover(track.image[3]?.['#text']),
                         url: track.url,
                         nowPlaying: track['@attr'] && track['@attr'].nowplaying === 'true',
                         date: track.date ? track.date['#text'] : null

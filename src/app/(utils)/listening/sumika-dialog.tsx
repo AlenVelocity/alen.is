@@ -31,11 +31,10 @@ export function SumikaDialog({ children }: { children: ReactNode }) {
                         <Persona alen="sumika, wrapped" ban="The receipt" />
                     </DialogTitle>
                     <Image
-                        src="/images/sumika-wrapped.png"
+                        src="/images/sumika-wrapped.webp"
                         alt="Spotify Wrapped card. My top artist: sumika. 76,178 minutes listened, top 0.001% of listeners worldwide."
-                        width={1080}
-                        height={2161}
-                        sizes="252px"
+                        width={756}
+                        height={1513}
                         className="w-full h-auto rotate-1 rounded-[14px] ban:rounded-[3px] outline outline-[4px] outline-[hsl(var(--vinyl))] [filter:var(--sticker-shadow)]"
                     />
                 </DialogContent>

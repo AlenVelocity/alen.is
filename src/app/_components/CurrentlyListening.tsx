@@ -1,9 +1,9 @@
 import { api } from '@/trpc/server'
 import { FiHeadphones } from 'react-icons/fi'
 import Link from 'next/link'
-import Image from 'next/image'
 import { calculateFrequency, getStreakInfo, RING_FROM } from '@/lib/streak'
 import { SkeletonBar, SkeletonTile } from '@/components/ui/signal-skeleton'
+import { RemoteImage } from '@/components/ui/remote-image'
 import { StreamFade } from '@/components/ui/stream-fade'
 import { Persona } from '@/components/persona'
 
@@ -75,17 +75,13 @@ export async function CurrentlyListening() {
                 <Link href="/listening" className="group flex items-center gap-4">
                     {/* The cover is the one picture here, so it is the one with an edge */}
                     <span className="relative w-14 h-14 shrink-0 rounded-md ban:rounded-none overflow-hidden bg-muted outline outline-[3px] outline-[hsl(var(--vinyl))] [filter:var(--sticker-shadow)] -rotate-2 group-hover:rotate-0 transition-transform duration-200">
-                        {currentTrack.image ? (
-                            <Image
-                                src={currentTrack.image}
-                                alt={`${currentTrack.name} cover`}
-                                fill
-                                sizes="56px"
-                                className="object-cover"
-                            />
-                        ) : (
-                            <FiHeadphones className="absolute inset-0 m-auto w-5 h-5 text-muted-foreground" />
-                        )}
+                        <RemoteImage
+                            sources={[currentTrack.image, currentTrack.imageLarge]}
+                            alt={`${currentTrack.name} cover`}
+                            fallback={
+                                <FiHeadphones className="absolute inset-0 m-auto w-5 h-5 text-muted-foreground" />
+                            }
+                        />
                     </span>
                     <span className="flex-1 min-w-0">
                         <span className="block font-semibold truncate group-hover:text-[hsl(var(--accent))] transition-colors">
