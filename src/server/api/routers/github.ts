@@ -49,6 +49,10 @@ query($username: String!) {
 export const githubRouter = createTRPCRouter({
     getStats: publicProcedure.query(async () => {
         try {
+            if (!GITHUB_TOKEN) {
+                throw new Error('GITHUB_TOKEN is not set')
+            }
+
             const response = await fetch('https://api.github.com/graphql', {
                 method: 'POST',
                 headers: {
@@ -63,7 +67,8 @@ export const githubRouter = createTRPCRouter({
             })
 
             if (!response.ok) {
-                throw new Error('Failed to fetch GitHub data')
+                // A 401 is the token: expired, or revoked on GitHub
+                throw new Error(`GitHub answered ${response.status}`)
             }
 
             const data = await response.json()
@@ -146,7 +151,8 @@ export const githubRouter = createTRPCRouter({
             }
         } catch (error) {
             console.error('Error fetching GitHub data:', error)
-            throw new Error('Failed to fetch GitHub data')
+            // The reason goes out with it, so a dead token can be told apart from GitHub being down
+            throw new Error(`Failed to fetch GitHub data: ${error instanceof Error ? error.message : 'unknown error'}`)
         }
     })
 })
