@@ -2,12 +2,20 @@ import { Metadata } from 'next'
 import JsonLd from '@/components/JsonLd'
 import { runGetProjects } from '@/lib/cms-db'
 import { asBanProjects } from '@/lib/ban-content'
+import { stressed } from '@/lib/rich-text'
 import { projectDetails } from '@/lib/project-details'
-import { FeaturedProject, ProjectRow, type Project } from './_components/ProjectCard'
+import { FeaturedProject, MoreLink, ProjectRow, SmallProject, type Project } from './_components/ProjectCard'
+import { ProjectSticker } from './_components/project-sticker'
+import { MeowscriptToy } from './_components/toys/meowscript'
+import { FlingToy } from './_components/toys/fling'
+import { LoopToy } from './_components/toys/loop'
+import { AloudToy } from './_components/toys/aloud'
 
 import { constructMetadata } from '@/lib/metadata'
 import { PageHeader } from '@/components/ui/page-header'
 import { Persona } from '@/components/persona'
+import { BORROWED } from '@/data/building-credits'
+import '@/styles/pages/building.css'
 
 export const metadata: Metadata = constructMetadata({
     title: 'building',
@@ -35,13 +43,18 @@ function byYear(projects: Project[]) {
 /** Every year heading tilts its own way, like they were written in at different times */
 const YEAR_TILTS = [-4, 3, -2, 4, -3, 2]
 
+/** The ones with a picture of their own on the page. Everything else that's featured is a small sticker. */
+const BIG = ['meowscript-2023', 'fling-2026', 'loop-2026', 'aloud-2026', 'wand-2026', 'everycube-2026']
+
 export default async function Building() {
     const allProjects = await runGetProjects()
     const featuredProjects = allProjects.filter((project) => project.featured)
     const otherProjects = allProjects.filter((project) => !project.featured)
     const dead = allProjects.filter((project) => projectDetails(project.id).offline).length
     // What Ban says each project is. The rest of a project is fact and stays shared
-    const banDescriptions = new Map(asBanProjects(allProjects).map((project) => [project.id, project.description]))
+    const banDescriptions = new Map(
+        asBanProjects(allProjects).map((project) => [project.id, stressed(project.description)])
+    )
 
     // Structured data stays Alen's, like the metadata: crawlers never meet Ban
     const projectsSchema = {
@@ -58,6 +71,14 @@ export default async function Building() {
         }))
     }
 
+    const [meowscript, fling, loop, aloud, wand, cube] = BIG.map((id) => featuredProjects.find((p) => p.id === id))
+    const smallProjects = featuredProjects.filter((project) => !BIG.includes(project.id))
+    const entry = (project: Project) => ({
+        project,
+        banDescription: banDescriptions.get(project.id),
+        details: projectDetails(project.id)
+    })
+
     let row = 0
 
     return (
@@ -71,26 +92,74 @@ export default async function Building() {
                 banEyebrow={`${allProjects.length}. the ${dead} that died had it coming`}
             />
 
-            {/* ── Featured: a sheet of screenshot stickers, stuck on unevenly ── */}
+            {/* ── Featured: the big ones are toys, the rest small stickers ── */}
             {featuredProjects.length > 0 && (
                 <section>
-                    <div className="mb-10 flex flex-wrap items-baseline gap-x-4 gap-y-1">
+                    <div className="mb-6 flex flex-wrap items-baseline gap-x-4 gap-y-1">
                         <SectionTitle alen="the ones i'd show you" ban="big schemes" />
-                        <p className="hand hidden -rotate-2 text-[1.05rem] [@media(hover:hover)_and_(pointer:fine)]:block">
-                            <Persona alen="(they peel off. try one)" ban="(hands off)" />
+                        <p className="hand -rotate-2 text-[1.05rem]">
+                            <Persona alen="(press things)" ban="(hands off)" />
                         </p>
                     </div>
-                    <div className="grid gap-x-14 gap-y-16 md:grid-cols-2 md:pb-24 md:[&>*:nth-child(even)]:translate-y-24">
-                        {featuredProjects.map((project, index) => (
+
+                    <div className="toybox">
+                        {meowscript && (
+                            <FeaturedProject {...entry(meowscript)} beside>
+                                <MeowscriptToy />
+                            </FeaturedProject>
+                        )}
+                        {fling && (
+                            // Beside its words if there is nobody to share the row with
+                            <FeaturedProject {...entry(fling)} beside={!loop} className="at-left">
+                                <FlingToy />
+                            </FeaturedProject>
+                        )}
+                        {loop && (
                             <FeaturedProject
-                                key={project.id}
-                                project={project}
-                                banDescription={banDescriptions.get(project.id)}
-                                details={projectDetails(project.id)}
-                                index={index}
-                            />
-                        ))}
+                                {...entry(loop)}
+                                beside={!fling}
+                                className="at-right"
+                                more={<MoreLink href="https://loop.alen.is/sketches">sketchbook</MoreLink>}
+                            >
+                                <LoopToy />
+                            </FeaturedProject>
+                        )}
+                        {aloud && (
+                            <FeaturedProject {...entry(aloud)} className="is-wide">
+                                <AloudToy />
+                            </FeaturedProject>
+                        )}
+                        {wand && (
+                            <FeaturedProject {...entry(wand)} beside={!cube} className="at-left">
+                                <ProjectSticker
+                                    art="wand"
+                                    tilt={-3}
+                                    href={wand.link}
+                                    flipOrder={2}
+                                    className="still-wand"
+                                />
+                            </FeaturedProject>
+                        )}
+                        {cube && (
+                            <FeaturedProject {...entry(cube)} beside={!wand} className="at-right">
+                                <ProjectSticker
+                                    art="cube"
+                                    tilt={4}
+                                    href={cube.link}
+                                    flipOrder={3}
+                                    className="still-cube"
+                                />
+                            </FeaturedProject>
+                        )}
                     </div>
+
+                    {smallProjects.length > 0 && (
+                        <div className="mt-20 grid gap-x-12 gap-y-12 md:grid-cols-2">
+                            {smallProjects.map((project, index) => (
+                                <SmallProject key={project.id} {...entry(project)} index={index} />
+                            ))}
+                        </div>
+                    )}
                 </section>
             )}
 
@@ -117,13 +186,7 @@ export default async function Building() {
                                 </h3>
                                 <div className="divide-y divide-border/60">
                                     {projects.map((project) => (
-                                        <ProjectRow
-                                            key={project.id}
-                                            project={project}
-                                            banDescription={banDescriptions.get(project.id)}
-                                            details={projectDetails(project.id)}
-                                            index={row++}
-                                        />
+                                        <ProjectRow key={project.id} {...entry(project)} index={row++} />
                                     ))}
                                 </div>
                             </div>
@@ -131,6 +194,26 @@ export default async function Building() {
                     </div>
                 </section>
             )}
+
+            {/* Pictures on this page that somebody else made */}
+            <p className="mt-16 max-w-[40rem] text-sm leading-[1.7] text-muted-foreground">
+                {BORROWED.map(({ what, by, licence }, i) => (
+                    <span key={what}>
+                        {i > 0 && ' '}
+                        {what} by{' '}
+                        {by.map((person, j) => (
+                            <span key={person.name}>
+                                {j > 0 && (j === by.length - 1 ? ' and ' : ', ')}
+                                <a href={person.url} target="_blank" rel="noopener noreferrer" className="ink-link">
+                                    {person.name}
+                                </a>
+                            </span>
+                        ))}{' '}
+                        ({licence}).
+                    </span>
+                ))}{' '}
+                Cut out and printed as stickers here.
+            </p>
         </div>
     )
 }
