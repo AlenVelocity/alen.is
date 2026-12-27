@@ -1,18 +1,18 @@
-import Image from 'next/image'
 import { FiHeadphones } from 'react-icons/fi'
+import { RemoteImage } from '@/components/ui/remote-image'
 import { RepeatRing } from '@/components/ui/repeat-ring'
 import { RING_FROM } from '@/lib/streak'
 import { cn } from '@/lib/utils'
 
 interface CoverProps {
-    src: string | null
+    /** The cover's URLs, best first */
+    sources: (string | null | undefined)[]
     alt: string
     /** Plays in a row. From RING_FROM the die-cut edge becomes the spinning ring */
     frequency: number
     gradient: string
     /** Width classes for the cover, e.g. "w-28 sm:w-40" */
     className?: string
-    sizes: string
     priority?: boolean
 }
 
@@ -24,13 +24,21 @@ interface CoverProps {
  * Once a track is on repeat, the die-cut edge is swapped for the spinning
  * ring, so the streak shows on the cover itself and not in a frame around it.
  */
-export function Cover({ src, alt, frequency, gradient, className, sizes, priority }: CoverProps) {
+export function Cover({ sources, alt, frequency, gradient, className, priority }: CoverProps) {
     const onRepeat = frequency >= RING_FROM
-    const art = src ? (
-        <Image src={src} alt={alt} fill sizes={sizes} priority={priority} className="object-cover" />
-    ) : (
-        // No art from Last.fm: the edge stays, with headphones where the picture would be
-        <FiHeadphones className="absolute inset-0 m-auto w-1/4 h-1/4 text-muted-foreground" aria-hidden="true" />
+    const art = (
+        <RemoteImage
+            sources={sources}
+            alt={alt}
+            priority={priority}
+            // No art from Last.fm, or it didn't load: the edge stays, with headphones where the picture would be
+            fallback={
+                <FiHeadphones
+                    className="absolute inset-0 m-auto w-1/4 h-1/4 text-muted-foreground"
+                    aria-hidden="true"
+                />
+            }
+        />
     )
 
     return (

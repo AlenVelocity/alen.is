@@ -2,13 +2,13 @@ import { Metadata } from 'next'
 import { api } from '@/trpc/server'
 import { GiGamepad } from 'react-icons/gi'
 import { FaXbox } from 'react-icons/fa'
-import Image from 'next/image'
 import Link from 'next/link'
-import { slugify, fetchXboxGames, fetchGameDetails, formatHours } from '@/lib/steam'
+import { slugify, fetchXboxGames, fetchSteamArt, formatHours, xboxArt } from '@/lib/steam'
 import { GamePortrait } from './_components/game-portrait'
 
 import { constructMetadata } from '@/lib/metadata'
 import { PageHeader } from '@/components/ui/page-header'
+import { RemoteImage } from '@/components/ui/remote-image'
 import { Persona } from '@/components/persona'
 
 export const metadata: Metadata = constructMetadata({
@@ -17,10 +17,6 @@ export const metadata: Metadata = constructMetadata({
     slug: 'playing',
     ogTitle: 'Alen is Playing'
 })
-
-const steamHeader = (appid: number) => `https://cdn.cloudflare.steamstatic.com/steam/apps/${appid}/header.jpg`
-const steamPortrait = (appid: number) =>
-    `https://cdn.cloudflare.steamstatic.com/steam/apps/${appid}/library_600x900.jpg`
 
 /**
  * How bad the unplayed share of the library is. Alen reads it as a status,
@@ -61,15 +57,6 @@ export default async function Playing() {
     const ownedGames = ownedData.steam
     const hasData = recentGames || ownedGames || xboxGames.length > 0
 
-    // The store API knows the real (hashed) header path for newer apps. Only the
-    // handful of recently played games get this lookup; the archive falls back
-    // to a name tile client-side instead of making 60+ store requests.
-    const recentCovers = recentGames
-        ? await Promise.all(
-              recentGames.map((g) => fetchGameDetails(g.appid).then((d) => d?.headerImage ?? steamHeader(g.appid)))
-          )
-        : []
-
     // Total Steam playtime, and the same number in days
     const totalHours = ownedGames
         ? Math.round(ownedGames.games.reduce((sum, g) => sum + g.playtime_forever_hours, 0))
@@ -99,6 +86,8 @@ export default async function Playing() {
     const libraryGames = ownedGames
         ? ownedGames.games.filter((game) => game.playtime_forever > 0 && !recentAppIds.has(game.appid))
         : []
+
+    const artFor = await fetchSteamArt([...(recentGames ?? []), ...libraryGames].map((g) => g.appid))
 
     // Backlog meter
     const unplayed = ownedGames ? ownedGames.games.filter((g) => g.playtime_forever === 0).length : 0
@@ -139,10 +128,9 @@ export default async function Playing() {
                         <Link href={`/playing/${slugify(featured.name)}`} className="group shrink-0">
                             <span className="relative block w-28 sm:w-40 aspect-[2/3] rounded-[10px] ban:rounded-[2px] overflow-hidden bg-muted outline outline-[4px] outline-[hsl(var(--vinyl))] [filter:var(--sticker-shadow)] -rotate-3 group-hover:-rotate-1 transition-transform duration-300">
                                 <GamePortrait
-                                    portraitSrc={steamPortrait(featured.appid)}
-                                    headerSrc={recentCovers[0] ?? steamHeader(featured.appid)}
+                                    portraitSrc={artFor(featured.appid).portrait}
+                                    headerSrc={artFor(featured.appid).header}
                                     name={featured.name}
-                                    sizes="160px"
                                 />
                             </span>
                         </Link>
@@ -165,18 +153,23 @@ export default async function Playing() {
 
                             {alsoRecent.length > 0 && (
                                 <ul className="mt-5 max-w-[26rem]">
-                                    {alsoRecent.map((game, i) => (
+                                    {alsoRecent.map((game) => (
                                         <li key={game.appid} className="border-t border-border/60">
                                             <Link
                                                 href={`/playing/${slugify(game.name)}`}
                                                 className="group flex items-center gap-3 py-2"
                                             >
                                                 <span className="relative w-8 aspect-[2/3] shrink-0 rounded-[4px] ban:rounded-none overflow-hidden bg-muted">
-                                                    <GamePortrait
-                                                        portraitSrc={steamPortrait(game.appid)}
-                                                        headerSrc={recentCovers[i + 1] ?? steamHeader(game.appid)}
-                                                        name={game.name}
-                                                        sizes="32px"
+                                                    {/* Too narrow for GamePortrait's header tile */}
+                                                    <RemoteImage
+                                                        sources={[
+                                                            artFor(game.appid).portrait,
+                                                            artFor(game.appid).header
+                                                        ]}
+                                                        alt=""
+                                                        fallback={
+                                                            <GiGamepad className="absolute inset-0 m-auto w-3.5 h-3.5 text-muted-foreground" />
+                                                        }
                                                     />
                                                 </span>
                                                 <span className="flex-1 min-w-0 font-medium truncate group-hover:text-[hsl(var(--accent))] transition-colors">
@@ -210,11 +203,13 @@ export default async function Playing() {
                                 className="flex items-start gap-4 py-3 border-b border-border/60 last:border-b-0"
                             >
                                 <span className="relative w-24 aspect-[460/215] shrink-0 rounded-[4px] ban:rounded-none overflow-hidden bg-muted">
-                                    {review.image ? (
-                                        <Image src={review.image} alt="" fill sizes="96px" className="object-cover" />
-                                    ) : (
-                                        <GiGamepad className="absolute inset-0 m-auto w-5 h-5 text-muted-foreground" />
-                                    )}
+                                    <RemoteImage
+                                        sources={[review.image]}
+                                        alt=""
+                                        fallback={
+                                            <GiGamepad className="absolute inset-0 m-auto w-5 h-5 text-muted-foreground" />
+                                        }
+                                    />
                                 </span>
                                 <span className="flex-1 min-w-0">
                                     <span className="flex items-baseline gap-2">
@@ -245,10 +240,9 @@ export default async function Playing() {
                                 <Link href={`/playing/${slugify(game.name)}`} className="group block">
                                     <span className="relative block aspect-[2/3] rounded-[6px] ban:rounded-none overflow-hidden bg-muted transition-transform duration-200 group-hover:-translate-y-0.5">
                                         <GamePortrait
-                                            portraitSrc={steamPortrait(game.appid)}
-                                            headerSrc={steamHeader(game.appid)}
+                                            portraitSrc={artFor(game.appid).portrait}
+                                            headerSrc={artFor(game.appid).header}
                                             name={game.name}
-                                            sizes="(min-width: 1024px) 120px, (min-width: 640px) 20vw, 25vw"
                                         />
                                     </span>
                                     <span className="block mt-1.5 text-xs sm:text-[0.85rem] font-medium leading-tight truncate group-hover:text-[hsl(var(--accent))] transition-colors">
@@ -312,11 +306,13 @@ export default async function Playing() {
                                 >
                                     {/* Small and repeated, so a plain thumbnail */}
                                     <span className="relative w-10 h-10 shrink-0 rounded-[6px] ban:rounded-none overflow-hidden bg-muted">
-                                        {game.image ? (
-                                            <Image src={game.image} alt="" fill sizes="40px" className="object-cover" />
-                                        ) : (
-                                            <FaXbox className="absolute inset-0 m-auto w-3.5 h-3.5 text-muted-foreground" />
-                                        )}
+                                        <RemoteImage
+                                            sources={[game.image && xboxArt(game.image, 120)]}
+                                            alt=""
+                                            fallback={
+                                                <FaXbox className="absolute inset-0 m-auto w-3.5 h-3.5 text-muted-foreground" />
+                                            }
+                                        />
                                     </span>
                                     <span className="flex-1 min-w-0 font-medium truncate group-hover:text-[hsl(var(--accent))] transition-colors">
                                         {game.name}

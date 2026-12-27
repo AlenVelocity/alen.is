@@ -18,22 +18,13 @@ const nextConfig = {
     ignoreBuildErrors: true,
   },
   images: {
-    formats: ['image/avif', 'image/webp'],
-    // Default is [75]. 90 is opt-in per <Image quality={90}> — used for photos
-    // where the default re-encode shows banding (see /using's setup shot).
-    qualities: [75, 90],
-    remotePatterns: [
-      {
-        protocol: 'https',
-        hostname: '**',
-      },
-      {
-        protocol: 'http',
-        hostname: '**',
-      },
-    ],
-    // For static export, you might need to configure this
-    // unoptimized: true,
+    // Vercel's image optimizer has a monthly quota, and this site ran through
+    // it: covers change with every song, and each one was cut to a dozen sizes.
+    // Past the quota, any size that isn't cached yet comes back as a 402. So
+    // nothing goes through it. Remote art is asked for at the right size from
+    // wherever it lives, and local pictures are saved at the size they're shown
+    // (scripts/size-images.mjs).
+    unoptimized: true,
   },
   experimental: {
     webpackBuildWorker: true,

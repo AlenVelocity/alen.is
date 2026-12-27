@@ -42,7 +42,7 @@ const gearSections: GearSection[] = [
                 specs: '24GB, 1TB',
                 type: 'Laptop',
                 href: 'https://www.apple.com/macbook-pro/',
-                image: '/gear/macbook-pro-m4.png'
+                image: '/gear/macbook-pro-m4.webp'
             },
             {
                 name: 'Custom PC',
@@ -73,7 +73,7 @@ const gearSections: GearSection[] = [
                 specs: 'True wireless, adaptive ANC',
                 type: 'Earbuds',
                 href: 'https://shenzhenaudio.com/products/hatsune-miku-x-moondrop-mirage-true-wireless-headphone-tws',
-                image: '/gear/moondrop-mirage-miku.png'
+                image: '/gear/moondrop-mirage-miku.webp'
             },
             {
                 name: 'Moondrop Dawn Pro 2',
@@ -98,7 +98,7 @@ const gearSections: GearSection[] = [
                 specs: '6.5" folded, 8" open, Snapdragon 8 Elite',
                 type: 'Foldable',
                 href: 'https://www.samsung.com/us/smartphones/galaxy-z-fold7/',
-                image: '/gear/galaxy-z-fold7.png',
+                image: '/gear/galaxy-z-fold7.webp',
                 badge: 'Daily Driver'
             },
             {
@@ -136,7 +136,7 @@ const gearSections: GearSection[] = [
                 specs: 'TMR sticks, Hall triggers, Bluetooth or 2.4G',
                 type: 'Controller',
                 href: 'https://gamesir.com/products/gamesir-cyclone2-black',
-                image: '/gear/gamesir-cyclone2.png'
+                image: '/gear/gamesir-cyclone2.webp'
             }
         ]
     },
@@ -155,7 +155,7 @@ const gearSections: GearSection[] = [
                 specs: '27" 1500R VA, 1440p at 180Hz',
                 type: 'Monitor',
                 href: 'https://www.lenovo.com/us/en/p/accessories-and-software/monitors/gaming/67c6gac2us',
-                image: '/gear/lenovo-r27qc.png'
+                image: '/gear/lenovo-r27qc.webp'
             }
         ]
     },
@@ -241,7 +241,7 @@ const gearSections: GearSection[] = [
                 specs: 'Dynamic, planar and PZT drivers, USB-C DSP',
                 type: 'Wired IEM',
                 href: 'https://www.headphonezone.in/products/simgot-ew300',
-                image: '/gear/simgot-ew300-dsp.png',
+                image: '/gear/simgot-ew300-dsp.webp',
                 badge: 'Broken',
                 inactive: true
             },
@@ -250,7 +250,7 @@ const gearSections: GearSection[] = [
                 specs: '10mm dynamic, USB-C DSP',
                 type: 'Wired IEM',
                 href: 'https://www.headphonezone.in/products/moondrop-chu-ii',
-                image: '/gear/moondrop-chu-2-dsp.png',
+                image: '/gear/moondrop-chu-2-dsp.webp',
                 badge: 'Broken',
                 inactive: true
             },
@@ -259,7 +259,7 @@ const gearSections: GearSection[] = [
                 specs: '10mm LCP',
                 type: 'Wired IEM',
                 href: 'https://www.headphonezone.in/products/headphone-zone-x-tangzu-waner-s-g-2',
-                image: '/gear/headphone-zone-x-tangzu-waner-s-g-2.png',
+                image: '/gear/headphone-zone-x-tangzu-waner-s-g-2.webp',
                 badge: 'Broken',
                 inactive: true
             },
@@ -268,7 +268,7 @@ const gearSections: GearSection[] = [
                 specs: '10mm dynamic',
                 type: 'Wired IEM',
                 href: 'https://www.linsoul.com/products/7hz-salnotes-zero',
-                image: '/gear/7hz-salnotes-zero.png',
+                image: '/gear/7hz-salnotes-zero.webp',
                 badge: 'Broken',
                 inactive: true
             },
@@ -277,7 +277,7 @@ const gearSections: GearSection[] = [
                 specs: 'Wireless, 40mm drivers, 43dB ANC',
                 type: 'Headphones',
                 href: 'https://buy.realme.com/in/goods/729',
-                image: '/gear/realme-studio-h1.png',
+                image: '/gear/realme-studio-h1.webp',
                 inactive: true
             },
             {
@@ -285,7 +285,7 @@ const gearSections: GearSection[] = [
                 specs: 'True wireless, Bluetooth 5.3, ENC',
                 type: 'Earbuds',
                 href: 'https://www.boat-lifestyle.com/products/airdopes-161',
-                image: '/gear/boat-airdopes-161.png',
+                image: '/gear/boat-airdopes-161.webp',
                 inactive: true
             },
             {
@@ -323,11 +323,13 @@ function GearRow({ item }: { item: GearItem }) {
         : null
     const isAnchor = Boolean(item.href?.startsWith('#'))
 
-    // Inactive rows dim their contents, not the row itself. Row opacity would also
-    // dim the hover preview, which should always show the item at full strength
-    const rowClassName = `group relative grid gap-x-6 gap-y-0.5 border-t border-border/70 py-3 sm:grid-cols-[7.5rem_minmax(0,1fr)] ${
-        item.inactive ? '[&>*:not(.gear-preview)]:opacity-45' : ''
-    }`
+    const rowClassName =
+        'group relative grid gap-x-6 gap-y-0.5 border-t border-border/70 py-3 sm:grid-cols-[7.5rem_minmax(0,1fr)]'
+
+    // Inactive rows lose the ink on their name, so the whole row is grey. It is a colour and not
+    // an opacity: the small print is 6:1 as it is, so much dimmer and it can't be read, and row
+    // opacity would also dim the hover preview, which should always show the item at full strength
+    const nameTone = item.inactive ? 'text-muted-foreground' : item.href ? 'group-hover:text-accent' : ''
 
     const content = (
         <>
@@ -338,9 +340,7 @@ function GearRow({ item }: { item: GearItem }) {
             <div className="min-w-0">
                 <p className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
                     {/* Only a row that goes somewhere answers the pointer */}
-                    <span
-                        className={`font-semibold transition-colors duration-150 ${item.href && !item.inactive ? 'group-hover:text-accent' : ''}`}
-                    >
+                    <span className={`font-semibold transition-colors duration-150 ${nameTone}`}>
                         {item.name}
                         {item.href &&
                             (isAnchor ? (
@@ -364,7 +364,7 @@ function GearRow({ item }: { item: GearItem }) {
             {/* Product photo, on hover or keyboard focus, stuck on like a sticker. It fades and does not move */}
             {item.image && (
                 <div
-                    className="gear-preview pointer-events-none absolute right-0 bottom-full z-30 mb-1 hidden opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 md:block"
+                    className="pointer-events-none absolute right-0 bottom-full z-30 mb-1 hidden opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 md:block"
                     aria-hidden="true"
                 >
                     <div className="relative h-32 w-32 rotate-3 overflow-hidden rounded-[14px] bg-[hsl(var(--vinyl))] ring-[3px] ring-[hsl(var(--vinyl))] [filter:var(--sticker-shadow)] ban:rounded-[3px]">

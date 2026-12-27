@@ -1,6 +1,5 @@
 import { Suspense, cache } from 'react'
 import { Metadata } from 'next'
-import Image from 'next/image'
 import Link from 'next/link'
 import { FiHeadphones } from 'react-icons/fi'
 import { formatDistanceToNowStrict, parse } from 'date-fns'
@@ -12,6 +11,7 @@ import { Persona } from '@/components/persona'
 import { PageHeader } from '@/components/ui/page-header'
 import { StreamFade } from '@/components/ui/stream-fade'
 import { InkLink } from '@/components/ui/link-button'
+import { RemoteImage } from '@/components/ui/remote-image'
 import { SkeletonBar, SkeletonTile } from '@/components/ui/signal-skeleton'
 import { SumikaDialog } from './sumika-dialog'
 import { TopSignals } from './_components/top-signals'
@@ -279,12 +279,11 @@ async function NowPlayingSection() {
             <section>
                 <Link href={trackHref(track)} className="group flex items-center gap-6 sm:gap-10">
                     <Cover
-                        src={track.image ?? null}
+                        sources={[track.imageLarge, track.image]}
                         alt={track.album ? `Cover of ${track.album}` : `Cover art for ${track.name}`}
                         frequency={frequency}
                         gradient={borderGradient}
                         className={COVER_SIZE}
-                        sizes="160px"
                         priority
                     />
                     <span className="flex-1 min-w-0">
@@ -389,11 +388,13 @@ async function RecentScrobblesSection() {
                             <Link href={trackHref(track)} className="group flex items-center gap-3 py-2.5">
                                 {/* Small and repeated, so a plain thumbnail, and decorative: the name is beside it */}
                                 <span className="relative w-10 h-10 rounded-[6px] ban:rounded-[2px] overflow-hidden shrink-0 bg-muted">
-                                    {track.image ? (
-                                        <Image src={track.image} alt="" fill sizes="40px" className="object-cover" />
-                                    ) : (
-                                        <FiHeadphones className="absolute inset-0 m-auto w-3.5 h-3.5 text-muted-foreground" />
-                                    )}
+                                    <RemoteImage
+                                        sources={[track.image, track.imageLarge]}
+                                        alt=""
+                                        fallback={
+                                            <FiHeadphones className="absolute inset-0 m-auto w-3.5 h-3.5 text-muted-foreground" />
+                                        }
+                                    />
                                 </span>
                                 <span className="flex-1 min-w-0">
                                     <span className="flex items-baseline gap-2">

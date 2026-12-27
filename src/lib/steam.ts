@@ -83,7 +83,81 @@ export async function fetchOwnedGames(): Promise<SteamOwnedGame[]> {
     }
 }
 
+// ─── Steam art ──────────────────────────────────────────────────────────────
+
+export interface SteamArt {
+    /** Vertical library capsule, 300x450 */
+    portrait: string
+    /** Landscape store header, 460x215 */
+    header: string
+}
+
+/** Where older games keep their art. Newer ones file it under a hash, so for those these are 404s */
+const guessedArt = (appid: number): SteamArt => ({
+    portrait: `https://cdn.cloudflare.steamstatic.com/steam/apps/${appid}/library_600x900.jpg`,
+    header: `https://cdn.cloudflare.steamstatic.com/steam/apps/${appid}/header.jpg`
+})
+
+/** The ids go in the URL, and Steam answers 414 somewhere past 100 of them */
+const ART_BATCH = 100
+
+/**
+ * The real art URLs for a list of games, from the call Steam's own store pages
+ * make (public, no key). Returns a lookup and not a map, so a game Steam says
+ * nothing about, or all of them when it doesn't answer, still gets a guess.
+ */
+export async function fetchSteamArt(appids: number[]): Promise<(appid: number) => SteamArt> {
+    // In a fixed order, so the cached response is reused when only the ranking has changed
+    const ids = [...new Set(appids)].sort((a, b) => a - b)
+    const batches = Array.from({ length: Math.ceil(ids.length / ART_BATCH) }, (_, i) =>
+        ids.slice(i * ART_BATCH, (i + 1) * ART_BATCH)
+    )
+
+    const found = new Map<number, SteamArt>()
+    await Promise.all(
+        batches.map(async (batch) => {
+            try {
+                const query = {
+                    ids: batch.map((appid) => ({ appid })),
+                    context: { language: 'english', country_code: 'US' },
+                    data_request: { include_assets: true }
+                }
+                const response = await fetch(
+                    `https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json=${encodeURIComponent(JSON.stringify(query))}`,
+                    { next: { revalidate: 86400 } }
+                )
+                if (!response.ok) return
+
+                const data = await response.json()
+                for (const item of data.response?.store_items ?? []) {
+                    const { asset_url_format: format, library_capsule, header } = item.assets ?? {}
+                    if (!format) continue
+                    const url = (file: string) =>
+                        `https://shared.cloudflare.steamstatic.com/store_item_assets/${format.replace('${FILENAME}', file)}`
+                    const guess = guessedArt(item.appid)
+                    found.set(item.appid, {
+                        portrait: library_capsule ? url(library_capsule) : guess.portrait,
+                        header: header ? url(header) : guess.header
+                    })
+                }
+            } catch {
+                // The guesses are right for most games
+            }
+        })
+    )
+
+    return (appid) => found.get(appid) ?? guessedArt(appid)
+}
+
 // ─── Xbox API ───────────────────────────────────────────────────────────────
+
+/**
+ * An Xbox picture scaled to `height` px. Without a size Microsoft sends the
+ * upload as it is: 1.5 MB for some covers, 3.7 MB for one achievement icon.
+ */
+export function xboxArt(url: string, height: number): string {
+    return `${url}${url.includes('?') ? '&' : '?'}h=${height}&format=jpg`
+}
 
 const OXBL_API_KEY = process.env.OXBL_API_KEY
 const XBOX_XUID = process.env.XBOX_XUID
@@ -127,7 +201,8 @@ export async function fetchXboxGames(): Promise<XboxGame[]> {
             currentAchievements: game.achievement?.currentAchievements || 0,
             totalAchievements: game.achievement?.totalAchievements || 0,
             lastPlayed: game.titleHistory?.lastTimePlayed || undefined,
-            image: game.displayImage || undefined
+            // OpenXBL hands these out as http links, and the site is on https
+            image: game.displayImage?.replace(/^http:/, 'https:') || undefined
         }))
     } catch {
         return []
@@ -172,7 +247,8 @@ export async function fetchXboxGameAchievements(titleId: string): Promise<XboxAc
             gamerscore: a.rewards?.find((r: any) => r.type === 'Gamerscore')?.value
                 ? Number(a.rewards.find((r: any) => r.type === 'Gamerscore')?.value)
                 : 0,
-            icon: a.mediaAssets?.[0]?.url || undefined
+            // Shown at 40px
+            icon: a.mediaAssets?.[0]?.url ? xboxArt(a.mediaAssets[0].url, 120) : undefined
         }))
     } catch {
         return []
@@ -190,7 +266,7 @@ export async function fetchAllGames(): Promise<GameEntry[]> {
         slug: slugify(g.name),
         platform: 'steam' as const,
         playtime_forever_hours: g.playtime_forever_hours,
-        image: `https://cdn.cloudflare.steamstatic.com/steam/apps/${g.appid}/header.jpg`
+        image: guessedArt(g.appid).header
     }))
 
     const xbox: GameEntry[] = xboxGames.map((g) => ({
@@ -302,7 +378,13 @@ export async function fetchGameDetails(appid: number): Promise<SteamGameDetails 
 
 export async function resolveSlug(slug: string): Promise<GameEntry | null> {
     const games = await fetchAllGames()
-    return games.find((g) => g.slug === slug) || null
+    const game = games.find((g) => g.slug === slug)
+    if (!game) return null
+    if (game.platform !== 'steam') return game
+
+    const appid = Number(game.id)
+    const artFor = await fetchSteamArt([appid])
+    return { ...game, image: artFor(appid).header }
 }
 
 // Keep backwards compat

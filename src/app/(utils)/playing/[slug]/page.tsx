@@ -2,11 +2,12 @@ import { ExternalMark } from '@/components/ui/external-mark'
 import { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { api } from '@/trpc/server'
-import { resolveSlug, formatHours } from '@/lib/steam'
+import { resolveSlug, formatHours, xboxArt } from '@/lib/steam'
 import { AchievementList } from '../_components/achievement-list'
 import Link from 'next/link'
-import Image from 'next/image'
+import { GiGamepad } from 'react-icons/gi'
 import { InkLink } from '@/components/ui/link-button'
+import { RemoteImage } from '@/components/ui/remote-image'
 import { Persona } from '@/components/persona'
 
 // ─── Metadata ────────────────────────────────────────────────────────────────
@@ -148,7 +149,14 @@ export default async function GamePage({ params }: Props) {
             <header className="mt-6 flex flex-col md:flex-row md:items-center gap-8 md:gap-12">
                 {game.image && (
                     <span className="relative block w-[calc(100%-1rem)] max-w-[22rem] md:w-[22rem] shrink-0 aspect-[460/215] rounded-[10px] ban:rounded-[2px] overflow-hidden bg-muted outline outline-[4px] outline-[hsl(var(--vinyl))] [filter:var(--sticker-shadow)] -rotate-2">
-                        <Image src={game.image} alt="" fill sizes="352px" className="object-cover" priority />
+                        <RemoteImage
+                            sources={[isSteam ? game.image : xboxArt(game.image, 704)]}
+                            alt=""
+                            priority
+                            fallback={
+                                <GiGamepad className="absolute inset-0 m-auto w-1/4 h-1/4 text-muted-foreground" />
+                            }
+                        />
                     </span>
                 )}
                 <div className="min-w-0">

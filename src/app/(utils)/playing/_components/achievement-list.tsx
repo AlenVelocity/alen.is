@@ -1,6 +1,6 @@
-import Image from 'next/image'
 import { FiCheck } from 'react-icons/fi'
 import { Persona } from '@/components/persona'
+import { RemoteImage } from '@/components/ui/remote-image'
 
 export interface AchievementItem {
     id: string
@@ -68,18 +68,13 @@ export function AchievementList({ unlocked, total, pct, status, items }: Achieve
                         >
                             {/* The name is right beside it, so the icon says nothing of its own */}
                             <span className="relative w-10 h-10 shrink-0 rounded-[6px] ban:rounded-none overflow-hidden bg-muted">
-                                {achievement.icon ? (
-                                    <Image
-                                        src={achievement.icon}
-                                        alt=""
-                                        fill
-                                        sizes="40px"
-                                        unoptimized
-                                        className="object-cover"
-                                    />
-                                ) : (
-                                    <FiCheck className="absolute inset-0 m-auto w-4 h-4 text-muted-foreground" />
-                                )}
+                                <RemoteImage
+                                    sources={[achievement.icon]}
+                                    alt=""
+                                    fallback={
+                                        <FiCheck className="absolute inset-0 m-auto w-4 h-4 text-muted-foreground" />
+                                    }
+                                />
                             </span>
                             <span className="flex-1 min-w-0">
                                 <span className="block font-medium truncate">{achievement.name}</span>
