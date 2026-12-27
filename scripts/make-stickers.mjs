@@ -5,6 +5,7 @@
 // can lift when a sticker is picked up.
 import { createRequire } from 'module'
 import { mkdirSync } from 'fs'
+import { dirname } from 'path'
 const require = createRequire(import.meta.url)
 let sharp
 try {
@@ -26,7 +27,10 @@ try {
  * banSrc: Ban's own version of the picture, when there is one. It still goes
  *         through his print, so it matches his other stickers.
  * banSize: Ban's size, when he is shown bigger than Alen is
+ * printed: banSrc is already in his inks, so it skips his print
  * enlarge: the sticker is bigger than its picture, so scale it up with care
+ * thin: things narrower than this many px (whiskers) stay in the picture, but
+ *       the cut doesn't follow them out
  *
  * Pass names to bake only those: `node scripts/make-stickers.mjs alienme`
  */
@@ -71,7 +75,82 @@ const STICKERS = [
         enlarge: true,
         border: 42,
         shape: 'round'
-    }
+    },
+    // The projects on /building, cut out of the projects themselves. Where each
+    // piece came from is in art/projects/README.md
+    {
+        name: 'projects/meow-cloud',
+        // The letters made paper, or they would print as black as the shadows between the clouds
+        banSrc: 'art/projects/meow-cloud-ban.webp',
+        src: 'art/projects/meow-cloud.webp',
+        size: 1280,
+        border: 13,
+        shape: 'cut',
+        quality: 80
+    },
+    {
+        name: 'projects/meow-cat',
+        src: 'art/projects/meow-cat.webp',
+        size: 430,
+        border: 12,
+        shape: 'cut',
+        quality: 80,
+        thin: 4
+    },
+    {
+        name: 'projects/meow-tv',
+        src: 'art/projects/meow-tv.webp',
+        banPaper: [0.74, 0.95],
+        size: 792,
+        border: 12,
+        shape: 'cut',
+        quality: 80
+    },
+    {
+        name: 'projects/meow-box',
+        src: 'art/projects/meow-box.webp',
+        size: 640,
+        border: 12,
+        shape: 'cut',
+        quality: 80,
+        thin: 4
+    },
+    {
+        name: 'projects/fling-pocket',
+        src: 'art/projects/fling-pocket.svg',
+        size: 1100,
+        border: 12,
+        shape: 'cut',
+        quality: 80
+    },
+    ...['csv', 'pdf', 'wave', 'vinyl', 'film'].map((print) => ({
+        name: `projects/fling-${print}`,
+        src: `art/projects/fling-${print}.webp`,
+        size: 418,
+        border: 10,
+        shape: 'cut',
+        quality: 80
+    })),
+    {
+        name: 'projects/loop',
+        banSrc: 'art/projects/loop-ban.svg',
+        printed: true,
+        src: 'art/projects/loop.svg',
+        size: 760,
+        border: 28,
+        shape: 'cut',
+        quality: 80
+    },
+    { name: 'projects/wand', src: 'art/projects/wand.webp', size: 940, border: 12, shape: 'cut', quality: 80 },
+    { name: 'projects/cube', src: 'art/projects/cube.svg', size: 560, border: 13, shape: 'cut', quality: 80 },
+    ...['valdle', 'infinity', 'wa-sticker-formatter', 'kalidokit', 'whatsapp-botto', 't2chat'].map((shot) => ({
+        name: `projects/${shot}`,
+        src: `public/projects/${shot}.jpg`,
+        size: 440,
+        border: 11,
+        shape: 'round',
+        quality: 80
+    }))
 ]
 
 /**
@@ -252,11 +331,16 @@ async function banPrint(png, { paper: paperFrom = [0.66, 0.86], keepRed = false,
 }
 
 /** The artwork's alpha grown by `by` px, softened and cut back to a clean edge */
-async function grow(png, by) {
+async function grow(png, by, thin = 0) {
+    let shape = await sharp(png).extractChannel('alpha').threshold(24).png().toBuffer()
+    // Shrunk and grown back: whatever was narrower than that is gone from the shape
+    if (thin)
+        shape = await sharp(await sharp(shape).dilate(thin).png().toBuffer())
+            .erode(thin)
+            .png()
+            .toBuffer()
     return (
-        sharp(png)
-            .extractChannel('alpha')
-            .threshold(24)
+        sharp(shape)
             // sharp's morphology grows the dark side, so growing the light shape
             // is an erode
             .erode(by)
@@ -282,15 +366,25 @@ async function fill(png, mask, colour) {
  * adds a thin second edge outside it (Ban's red line round his black vinyl,
  * so the cut still shows on a black page).
  */
-async function withBorder(art, border, colour, keyline = 0, keylineColour = '#e5242b') {
+async function withBorder(art, border, colour, keyline = 0, thin = 0, keylineColour = '#e5242b') {
     const pad = border + keyline + 4
     const padded = await sharp(art)
         .extend({ top: pad, bottom: pad, left: pad, right: pad, background: { r: 0, g: 0, b: 0, alpha: 0 } })
         .png()
         .toBuffer()
     if (border === 0) return padded
-    const layers = [{ input: await fill(padded, await grow(padded, border), colour) }, { input: padded }]
-    if (keyline) layers.unshift({ input: await fill(padded, await grow(padded, border + keyline), keylineColour) })
+    const edge = await grow(padded, border, thin)
+    const vinyl = await fill(padded, edge, colour)
+    // A whisker that reaches past the vinyl is cut off with it
+    const picture = thin
+        ? await sharp(padded)
+              .composite([{ input: vinyl, blend: 'dest-in' }])
+              .png()
+              .toBuffer()
+        : padded
+    const layers = [{ input: vinyl }, { input: picture }]
+    if (keyline)
+        layers.unshift({ input: await fill(padded, await grow(padded, border + keyline, thin), keylineColour) })
     const meta = await sharp(padded).metadata()
     return sharp({
         create: { width: meta.width, height: meta.height, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } }
@@ -300,30 +394,58 @@ async function withBorder(art, border, colour, keyline = 0, keylineColour = '#e5
         .toBuffer()
 }
 
-async function write(buffer, file) {
-    await sharp(buffer).trim({ threshold: 0 }).webp({ quality: 88, alphaQuality: 100 }).toFile(file)
+async function write(buffer, file, quality = 88) {
+    await sharp(buffer).trim({ threshold: 0 }).webp({ quality, alphaQuality: 100 }).toFile(file)
     const m = await sharp(file).metadata()
     console.log(`${file}: ${m.width}x${m.height}`)
 }
 
-async function bake({ name, src, banSrc, banPaper, size, banSize = size, enlarge: small, border, shape }) {
+async function bake({
+    name,
+    src,
+    banSrc,
+    banPaper,
+    size,
+    banSize = size,
+    enlarge: small,
+    border,
+    shape,
+    thin,
+    quality,
+    printed
+}) {
     const cut = async (from, to) => cutOut(small ? await enlarge(from, to) : from, to, shape)
     const art = await cut(src, size)
     const banArt = banSrc || banSize !== size ? await cut(banSrc ?? src, banSize) : art
     const bigger = banSize / size
-    mkdirSync('public/stickers/ban', { recursive: true })
-    await write(await withBorder(art, border, '#ffffff'), `public/stickers/${name}.webp`)
+    mkdirSync(dirname(`public/stickers/ban/${name}`), { recursive: true })
+    mkdirSync(dirname(`public/stickers/${name}`), { recursive: true })
+    await write(await withBorder(art, border, '#ffffff', 0, thin), `public/stickers/${name}.webp`, quality)
     // Ban's are black vinyl, so they get a border even where Alen's has none
     await write(
         await withBorder(
-            await banPrint(banArt, { paper: banPaper, keepRed: !!banSrc, crisp: small }),
+            printed
+                ? banArt
+                : await banPrint(banArt, {
+                      paper: banPaper,
+                      keepRed: !!banSrc && !name.startsWith('projects/'),
+                      crisp: small
+                  }),
             Math.round(Math.max(border, 12) * bigger),
             '#0b0a0a',
-            Math.round(3 * bigger)
+            Math.round(3 * bigger),
+            thin
         ),
-        `public/stickers/ban/${name}.webp`
+        `public/stickers/ban/${name}.webp`,
+        quality
     )
 }
 
 const only = process.argv.slice(2)
-for (const s of STICKERS) if (!only.length || only.includes(s.name)) await bake(s)
+// Several at once. A folder name bakes everything in it: `node scripts/make-stickers.mjs projects`
+const wanted = STICKERS.filter(({ name }) => !only.length || only.some((o) => o === name || name.startsWith(`${o}/`)))
+await Promise.all(
+    [0, 1, 2, 3].map(async (lane) => {
+        for (let i = lane; i < wanted.length; i += 4) await bake(wanted[i])
+    })
+)
