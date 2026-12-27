@@ -82,5 +82,11 @@
     },
     "press-2024": {
         "description": "Bare metal support for Press, the software behind Frappe Cloud. I like servers I can touch."
+    },
+    "loop-2026": {
+        "description": "Your group chat *was* quiet."
+    },
+    "aloud-2026": {
+        "description": "Puts the words on the whole screen. Now everyone knows what he listens to."
     }
 }

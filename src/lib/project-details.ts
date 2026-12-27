@@ -9,7 +9,7 @@ import details from '@/data/project-details.json'
  * schema change. A project with no entry here simply has none.
  *
  * The numbers in `facts` are hand-copied from GitHub and npm and were last
- * read on 14 November 2026. They are rounded on purpose, so they stay true
+ * read on 27 December 2026. They are rounded on purpose, so they stay true
  * for a while, but they do go stale: refresh them when you touch this file.
  */
 export interface ProjectDetails {

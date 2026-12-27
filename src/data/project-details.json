@@ -1,15 +1,15 @@
 {
     "everycube-2026": {
         "repo": "https://github.com/AlenVelocity/everycube",
-        "facts": ["43 stars"]
+        "facts": ["44 stars"]
     },
     "wa-sticker-formatter-2021": {
         "repo": "https://github.com/AlenVelocity/wa-sticker-formatter",
-        "facts": ["39k downloads a week", "116 stars"]
+        "facts": ["39k downloads a week", "121 stars"]
     },
     "meowscript-2023": {
         "repo": "https://github.com/AlenVelocity/MeowScript",
-        "facts": ["50 stars"]
+        "facts": ["53 stars"]
     },
     "wake-to-xbox-2026": {
         "writeup": "/writing/about/console-mode-controller-wake"
@@ -19,7 +19,7 @@
     },
     "whatsapp-botto-2021": {
         "repo": "https://github.com/Synthesized-Infinity/Whatsapp-Botto-Void",
-        "facts": ["239 stars across the two"]
+        "facts": ["238 stars across the two"]
     },
     "langchain-llama-2023": {
         "facts": ["39 stars"]
@@ -52,5 +52,11 @@
     },
     "regexus-2023": {
         "repo": "https://github.com/AlenVelocity/Regexus"
+    },
+    "loop-2026": {
+        "facts": ["14 games"]
+    },
+    "aloud-2026": {
+        "repo": "https://github.com/AlenVelocity/aloud"
     }
 }
