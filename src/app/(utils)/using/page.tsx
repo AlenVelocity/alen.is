@@ -410,7 +410,7 @@ function GearList({ section }: { section: GearSection }) {
                 <GearRow key={item.name} item={item} />
             ))}
             {section.photo && (
-                <div className="mt-7 flex justify-center sm:justify-start">
+                <div className="mt-7 flex">
                     <Sticker name={section.photo} width={340} tilt={-2} flipOrder={2} className="max-w-[76vw]" />
                 </div>
             )}
