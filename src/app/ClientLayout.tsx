@@ -20,10 +20,10 @@ import { isMinimalMotion } from '@/lib/motion-pref'
 import { GO_EVENT } from '@/lib/go'
 import { ART_CREDITS } from '@/data/art-credits'
 import { ArtistNames } from '@/components/artist-names'
+import { MarkerLine } from '@/components/marker-line'
 import { isGuessPath } from '@/lib/slug'
 import { useCrumbWord } from '@/lib/crumb-word'
 
-// The three pages a stranger came for. Everything else is in the command bar.
 /** The adjective pages, whose layout is a fixed stage under the nav */
 const STAGE_ROUTES = [
     '/cool',
@@ -41,29 +41,15 @@ const STAGE_ROUTES = [
     '/straight'
 ]
 
-/** `wide` drops out on the narrowest phones (below 360px, or 450px for Ban, whose words run long); `crowded` drops out below 400px while Ban's extra button is in the nav; `last` goes too below 360px for Ban (his type runs wider) */
-const NAV_ITEMS: { href: string; label: string; ban: string; wide?: boolean; crowded?: boolean; last?: boolean }[] = [
-    { href: '/working', label: 'working', ban: 'record', last: true },
-    { href: '/building', label: 'building', ban: 'schemes', crowded: true },
-    { href: '/writing', label: 'writing', ban: 'statements', wide: true }
+/** The three pages a stranger came for. Everything else is in the command bar, and on a phone so are these. */
+const NAV_ITEMS = [
+    { href: '/working', label: 'working', ban: 'record' },
+    { href: '/building', label: 'building', ban: 'schemes' },
+    { href: '/writing', label: 'writing', ban: 'statements' }
 ]
 
-/** A marker stroke under the page you're on, drawn once when you arrive */
-function Underline() {
-    return (
-        <svg
-            className="nav-underline absolute left-0 right-0 -bottom-1 w-full h-[7px] overflow-visible"
-            viewBox="0 0 100 8"
-            preserveAspectRatio="none"
-            aria-hidden="true"
-        >
-            <path d="M2 5 C 22 2, 48 7, 70 4 S 92 3, 98 5" pathLength={1} />
-        </svg>
-    )
-}
-
-/** Path words that only join the sentence up ("listening to ...") */
-const SKIP_SEGMENTS = new Set(['to'])
+/** Path words that only join the sentence up ("listening to ...", "writing about ...") */
+const SKIP_SEGMENTS = new Set(['to', 'about'])
 
 function readable(part: string) {
     try {
@@ -91,10 +77,39 @@ function useCrumbsReady(path: string) {
 }
 
 /**
- * Off the three main pages the nav reads like the address: "alen.is / cool",
- * "alen.is / playing / hades-ii". Each step but the last goes back up.
+ * The end of the address on a phone: a word on a marker line, or on the front
+ * page just the line, since nothing is filled in yet. It's the same blank the
+ * command bar has, so pressing it opens that. It is the only menu a phone gets.
  */
-function Crumbs({ path }: { path: string }) {
+function Blank({ word }: { word?: string }) {
+    return (
+        <button
+            type="button"
+            onClick={() => openCommandBar({ browse: true })}
+            aria-haspopup="dialog"
+            aria-current={word ? 'page' : undefined}
+            aria-label={word ? `${word}, pick another page` : 'Finish the sentence: alen is …'}
+            className={cn(
+                'grid h-11 grid-cols-[minmax(0,1fr)] content-center justify-items-start text-foreground transition-transform duration-150 active:scale-95 sm:hidden',
+                // A blog post's address is longer than the row: it gets cut short, never to nothing
+                word && word.length > 12 ? 'min-w-[5.5rem]' : 'min-w-11 shrink-0'
+            )}
+        >
+            <span className={cn('relative max-w-full', !word && 'h-[1.5em] w-20')}>
+                <span className="block truncate">{word}</span>
+                {/* The key draws it again for each new word */}
+                <MarkerLine key={word} />
+            </span>
+        </button>
+    )
+}
+
+/**
+ * The nav reads like the address: "alen.is / cool", "alen.is / playing /
+ * hades-ii". Each step but the last goes back up. A phone has this on every
+ * page; from 640px the front page and the main three have the links instead.
+ */
+function Crumbs({ path, className }: { path: string; className?: string }) {
     const ref = useRef<HTMLDivElement>(null)
     const ready = useCrumbsReady(path)
     // An address that isn't a page is never printed as typed (it might be an
@@ -107,33 +122,60 @@ function Crumbs({ path }: { path: string }) {
             href: '/' + parts.slice(0, i + 1).join('/'),
             label: guess ? (guessWord ?? '…?') : readable(part)
         }))
-        .filter((crumb, i) => !SKIP_SEGMENTS.has(parts[i].toLowerCase()))
+        .filter((crumb, i) => i === 0 || !SKIP_SEGMENTS.has(parts[i].toLowerCase()))
 
-    // A long address scrolls sideways; keep the page you're on in view
+    // A long address scrolls sideways; keep the page you're on in view, and
+    // fade the start out instead of cutting a letter in half
+    const markCut = () => ref.current?.toggleAttribute('data-cut', ref.current.scrollLeft > 2)
     useEffect(() => {
         const el = ref.current
-        if (el) el.scrollLeft = el.scrollWidth
+        if (!el) return
+        // Measured again when the font arrives or Ban's button takes some of the row
+        const sizes = new ResizeObserver(() => {
+            el.scrollLeft = el.scrollWidth
+            markCut()
+        })
+        sizes.observe(el)
+        if (el.lastElementChild) sizes.observe(el.lastElementChild)
+        return () => sizes.disconnect()
     }, [path, ready])
 
-    if (!ready) return <div className="mr-auto" />
+    if (!ready) return <div className={cn('mr-auto', className)} />
+
+    const slash = (
+        <span className="text-accent/70" aria-hidden="true">
+            /
+        </span>
+    )
 
     return (
         <div
             ref={ref}
             data-crumbs
-            className="no-scrollbar mr-auto flex min-w-0 items-center gap-1.5 overflow-x-auto whitespace-nowrap pl-1 text-[0.95rem] font-semibold"
+            onScroll={markCut}
+            className={cn(
+                'no-scrollbar mr-auto flex min-w-0 items-center gap-1.5 overflow-x-auto whitespace-nowrap pl-1 text-[0.95rem] font-semibold data-[cut]:[mask-image:linear-gradient(to_right,transparent,black_1.5rem)]',
+                className
+            )}
         >
+            {crumbs.length === 0 && (
+                <>
+                    {slash}
+                    <Blank />
+                </>
+            )}
             {crumbs.map((crumb, i) => {
                 const last = i === crumbs.length - 1
                 return (
                     <React.Fragment key={crumb.href}>
-                        <span className="text-accent/70" aria-hidden="true">
-                            /
-                        </span>
+                        {slash}
                         {last ? (
-                            <span aria-current="page" className="text-foreground">
-                                {crumb.label}
-                            </span>
+                            <>
+                                <span aria-current="page" className="text-foreground max-sm:hidden">
+                                    {crumb.label}
+                                </span>
+                                <Blank word={crumb.label} />
+                            </>
                         ) : (
                             <Link
                                 href={crumb.href}
@@ -186,7 +228,7 @@ function Navigation() {
     }
 
     const dark = mounted && resolvedTheme === 'dark'
-    // Home and the three main pages get the links; everywhere else, the address
+    // Home and the three main pages get the links; everywhere else, and on a phone, the address
     const onMainPage =
         current === '/' || NAV_ITEMS.some((item) => current === item.href || current.startsWith(item.href + '/'))
 
@@ -197,13 +239,13 @@ function Navigation() {
                     href="/"
                     className={cn(
                         'nav-mark flex shrink-0 items-center -ml-1 px-1 py-1 text-[1.35rem] sm:text-[1.5rem] transition-transform duration-200 ease-[var(--ease-slap)] hover:-rotate-2 hover:scale-[1.04] active:scale-95',
-                        onMainPage && 'mr-auto'
+                        onMainPage && 'sm:mr-auto'
                     )}
                     aria-label="alen.is, home"
                 >
                     <Lettering alen="alen.is" ban="ban.is" />
                 </Link>
-                {!onMainPage && <Crumbs path={current} />}
+                <Crumbs path={current} className={onMainPage ? 'sm:hidden' : undefined} />
 
                 {onMainPage &&
                     NAV_ITEMS.map((item) => {
@@ -214,16 +256,13 @@ function Navigation() {
                                 href={item.href}
                                 aria-current={active ? 'page' : undefined}
                                 className={cn(
-                                    'relative px-1 min-[400px]:px-2 sm:px-2.5 py-2 text-[0.95rem] font-semibold transition-colors duration-150',
-                                    item.wide && 'max-[360px]:hidden ban:max-[450px]:hidden',
-                                    item.crowded && 'ban:max-[400px]:hidden',
-                                    item.last && 'ban:max-[360px]:hidden',
+                                    'relative px-2.5 py-2 text-[0.95rem] font-semibold transition-colors duration-150 max-sm:hidden',
                                     active ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'
                                 )}
                             >
                                 <span className="relative">
                                     <Persona alen={item.label} ban={item.ban} />
-                                    {active && <Underline />}
+                                    {active && <MarkerLine />}
                                 </span>
                             </Link>
                         )
@@ -232,7 +271,7 @@ function Navigation() {
                 <button
                     onClick={toggleTheme}
                     className={cn(
-                        'hand shrink-0 min-[400px]:ml-1 sm:ml-2 px-1.5 min-[400px]:px-2 py-2 text-[1rem] !text-muted-foreground hover:!text-foreground transition-[color,opacity] duration-150 whitespace-nowrap',
+                        'hand shrink-0 max-sm:grid max-sm:h-11 max-sm:w-11 max-sm:place-items-center max-sm:-mr-3 ban:max-sm:mr-0 sm:ml-2 sm:px-2 sm:py-2 text-[1rem] !text-muted-foreground hover:!text-foreground transition-[color,opacity] duration-150 whitespace-nowrap',
                         !mounted && 'opacity-0'
                     )}
                     aria-label={dark ? 'Turn the lights on (light theme)' : 'Turn the lights off (dark theme)'}
@@ -267,7 +306,7 @@ function Navigation() {
                             switchPersona('alen')
                             posthog.capture('persona_switch', { to: 'alen', from: 'nav' })
                         }}
-                        className="px-2 py-2 text-[0.8rem] font-bold uppercase tracking-wider text-accent hover:text-foreground transition-colors"
+                        className="max-sm:-mr-2 max-sm:py-3 px-2 py-2 text-[0.8rem] font-bold uppercase tracking-wider text-accent hover:text-foreground transition-colors"
                         title="let alen back in"
                     >
                         alen
@@ -275,8 +314,8 @@ function Navigation() {
                 </OnlyBan>
 
                 <button
-                    onClick={openCommandBar}
-                    className="group ml-0.5 p-1.5 transition-transform duration-150 active:scale-90"
+                    onClick={() => openCommandBar()}
+                    className="group ml-0.5 p-1.5 transition-transform duration-150 active:scale-90 max-sm:hidden"
                     aria-label="Finish the sentence: alen is …"
                     aria-keyshortcuts="/"
                     title="alen is …"

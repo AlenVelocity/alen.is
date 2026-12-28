@@ -384,17 +384,30 @@ html[data-persona='ban'] .note svg path {
     -webkit-text-stroke-width: 0.2em;
 }
 
-.nav-underline path {
+.marker-line path {
     fill: none;
     stroke: hsl(var(--mint));
     stroke-width: 2.6;
     stroke-linecap: round;
     vector-effect: non-scaling-stroke;
-    stroke-dasharray: 1;
-    stroke-dashoffset: 1;
-    animation: drawLine 420ms var(--ease-out) 80ms forwards;
 }
 
+/* Uncovered from the left. Not with a dash: a stroke that keeps its width
+   measures its dashes on screen, so a long line came out with a gap in it */
+.marker-line {
+    animation: markerIn 420ms var(--ease-out) 80ms both;
+}
+
+@keyframes markerIn {
+    from {
+        clip-path: inset(-4px 100% -4px -4px);
+    }
+    to {
+        clip-path: inset(-4px);
+    }
+}
+
+/* Finishes a stroke that starts out as one hidden dash */
 @keyframes drawLine {
     to {
         stroke-dashoffset: 0;

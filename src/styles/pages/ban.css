@@ -163,6 +163,11 @@ html[data-persona='ban'][data-persona]:has(.ban-lair) .nav-mark {
     --ban-ink: 26 44% 94%;
 }
 
+/* The line under where you are has the same problem, so it's drawn in the page's black */
+html[data-persona='ban'][data-persona]:has(.ban-lair) .marker-line {
+    --mint: var(--foreground);
+}
+
 .ban-lair {
     /* Leave room for the words and the same tilt allowance as .ban-says */
     --mug: clamp(10rem, calc((100svh - var(--navbar-height) - 18rem) / 1.07), 95vw);
