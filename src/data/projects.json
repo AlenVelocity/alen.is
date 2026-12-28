@@ -1,41 +1,52 @@
 [
     {
-        "id": "infinity-2020",
-        "title": "Infinity",
-        "period": "July 2020",
-        "description": "A WhatsApp bot that ran in group chats from 2020 to 2022. Its archive is still up.",
-        "link": "https://infinity.alen.is",
+        "id": "meowscript-2023",
+        "title": "MeowScript",
+        "period": "August 2023",
+        "description": "A programming language with cat puns for keywords. Written in Rust, runs in the browser.",
+        "link": "https://meow.alen.is",
         "type": "Website",
-        "technologies": ["typescript", "node", "mongodb"],
+        "image": "/projects/meowscript.jpg",
+        "technologies": ["rust", "next", "wasm", "tailwind"],
         "featured": true,
         "order": 0,
-        "published": true,
-        "image": "/projects/infinity.jpg"
+        "published": true
     },
     {
-        "id": "valdle-2024",
-        "title": "Valdle",
-        "period": "October 2024",
-        "description": "An arcade game the official Valorant Discord asked us to make.",
-        "link": "https://valdle.com",
-        "type": "Website",
-        "image": "/projects/valdle.jpg",
-        "technologies": ["typescript", "next", "prisma", "postgres", "valorant", "discord", "tailwind", "shadcn"],
+        "id": "fling-2026",
+        "title": "Fling",
+        "period": "November 2026",
+        "description": "Point your phone at your computer and flick to send it whatever you're sharing.",
+        "link": "https://fling.alen.is",
+        "type": "App",
+        "image": "/projects/fling.jpg",
+        "technologies": ["Kotlin", "rust", "Tauri", "typescript"],
         "featured": true,
         "order": 1,
         "published": true
     },
     {
-        "id": "everycube-2026",
-        "title": "Every Cube",
-        "period": "August 2026",
-        "description": "All 43 quintillion Rubik's Cube positions on one scrollable page. No database.",
-        "link": "https://everycube.alen.is",
-        "type": "Website",
-        "image": "/projects/everycube.jpg",
-        "technologies": ["typescript", "next", "react", "tailwind"],
+        "id": "loop-2026",
+        "title": "Loop",
+        "period": "November 2026",
+        "description": "Little games for your WhatsApp group.",
+        "link": "https://loop.alen.is",
+        "type": "Bot",
+        "technologies": ["typescript", "next"],
         "featured": true,
         "order": 2,
+        "published": true
+    },
+    {
+        "id": "aloud-2026",
+        "title": "Aloud",
+        "period": "December 2026",
+        "description": "Lyrics for Apple Music, as big as the window gets.",
+        "link": "https://aloud.alen.is",
+        "type": "App",
+        "technologies": ["Electron", "rust", "Swift"],
+        "featured": true,
+        "order": 3,
         "published": true
     },
     {
@@ -48,8 +59,47 @@
         "image": "/projects/wand.jpg",
         "technologies": ["rust", "Tauri", "typescript", "WebGL"],
         "featured": true,
-        "order": 3,
+        "order": 4,
         "published": true
+    },
+    {
+        "id": "everycube-2026",
+        "title": "Every Cube",
+        "period": "August 2026",
+        "description": "All 43 quintillion Rubik's Cube positions on one scrollable page. No database.",
+        "link": "https://everycube.alen.is",
+        "type": "Website",
+        "image": "/projects/everycube.jpg",
+        "technologies": ["typescript", "next", "react", "tailwind"],
+        "featured": true,
+        "order": 5,
+        "published": true
+    },
+    {
+        "id": "valdle-2024",
+        "title": "Valdle",
+        "period": "October 2024",
+        "description": "An arcade game the official Valorant Discord asked us to make.",
+        "link": "https://valdle.com",
+        "type": "Website",
+        "image": "/projects/valdle.jpg",
+        "technologies": ["typescript", "next", "prisma", "postgres", "valorant", "discord", "tailwind", "shadcn"],
+        "featured": true,
+        "order": 6,
+        "published": true
+    },
+    {
+        "id": "infinity-2020",
+        "title": "Infinity",
+        "period": "July 2020",
+        "description": "A WhatsApp bot that ran in group chats from 2020 to 2022. Its archive is still up.",
+        "link": "https://infinity.alen.is",
+        "type": "Website",
+        "technologies": ["typescript", "node", "mongodb"],
+        "featured": true,
+        "order": 7,
+        "published": true,
+        "image": "/projects/infinity.jpg"
     },
     {
         "id": "wa-sticker-formatter-2021",
@@ -61,7 +111,7 @@
         "image": "/projects/wa-sticker-formatter.jpg",
         "technologies": ["typescript", "node", "npm"],
         "featured": true,
-        "order": 4,
+        "order": 8,
         "published": true
     },
     {
@@ -75,33 +125,7 @@
         "icon": "unicorn",
         "technologies": ["typescript", "mediapipe", "tensorflow"],
         "featured": true,
-        "order": 5,
-        "published": true
-    },
-    {
-        "id": "meowscript-2023",
-        "title": "MeowScript",
-        "period": "August 2023",
-        "description": "A programming language with cat puns for keywords. Written in Rust, runs in the browser.",
-        "link": "https://meow.alen.is",
-        "type": "Website",
-        "image": "/projects/meowscript.jpg",
-        "technologies": ["rust", "next", "wasm", "tailwind"],
-        "featured": true,
-        "order": 6,
-        "published": true
-    },
-    {
-        "id": "fling-2026",
-        "title": "Fling",
-        "period": "November 2026",
-        "description": "Point your phone at your computer and flick to send it whatever you're sharing.",
-        "link": "https://fling.alen.is",
-        "type": "App",
-        "image": "/projects/fling.jpg",
-        "technologies": ["Kotlin", "rust", "Tauri", "typescript"],
-        "featured": true,
-        "order": 7,
+        "order": 9,
         "published": true
     },
     {
@@ -114,7 +138,7 @@
         "image": "/projects/whatsapp-botto.jpg",
         "technologies": ["typescript", "node", "tensorflow"],
         "featured": true,
-        "order": 8,
+        "order": 10,
         "published": true
     },
     {
@@ -127,7 +151,7 @@
         "image": "/projects/t2chat.jpg",
         "technologies": ["typescript", "next", "convex", "tailwind", "shadcn", "ai"],
         "featured": true,
-        "order": 9,
+        "order": 11,
         "published": true
     },
     {

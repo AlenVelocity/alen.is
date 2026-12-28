@@ -30,3 +30,10 @@ export function richText(text: string): ReactNode[] {
     if (at < text.length) parts.push(text.slice(at))
     return parts
 }
+
+/** One word leaned on, the way you'd say it: `*was*`. Used by Ban's lines on /building. */
+export function stressed(text: string): ReactNode {
+    const parts = text.split(/\*([^*]+)\*/)
+    if (parts.length === 1) return text
+    return parts.map((part, i) => (i % 2 ? <em key={i}>{part}</em> : part))
+}

@@ -124,7 +124,8 @@ black, red and paper, so a dark photo and a pale drawing both come out
 readable. His die-cut is black, so it gets a thin red keyline to show on a
 black page. A sticker shown bigger than its source needs `enlarge: true`, which
 smooths the pixel steps and tightens the lines without adding anything; plain
-scaling goes soft.
+scaling goes soft. `thin` keeps whiskers in the picture without the cut
+following them out, and `printed: true` means `banSrc` is already in his inks.
 
 - `movable` lets a mouse pick it up and put it down. On touch it only wobbles
   when tapped, so it never fights the scroll.
@@ -139,15 +140,38 @@ Current stickers: `aliensheen` (watermelon alien), `ufosheens` (saucer),
 Aneth, Diana and Aarin for his birthday; Ban's side is his own edit, with the red antenna
 and the eyebrows, passed as `banSrc`).
 
-### ScreenshotSticker (`/building` only)
+### The toys (`/building` only)
 
-The featured projects are their screenshots cut out as stickers, in two
-staggered columns, each at its own tilt with a small lettered label ("site",
-"app", "package") stuck on a corner. With a mouse they can be picked up and
-moved; a click without a drag opens the project. On touch they sit under the
-entry's link, so a tap opens it. The rest of the projects are "the drawer",
-grouped under lettered years. This page is the one exception to the
-two-sticker rule: Alen asked for it to be more fun than a list (2026-12-09).
+`/building` is the one page that is a pile of stickers. Alen asked for it to be
+more fun than a list, and later for the projects with the most character to
+show it. So the big ones are a sticker of the thing itself that does what the
+thing does, when you press it. None of them is a drawing of an app's window.
+
+| Project    | The sticker                       | Press it                                                                   |
+| ---------- | --------------------------------- | -------------------------------------------------------------------------- |
+| MeowScript | the cat above its cloud           | it lets go, and lands in the box next to the TV                            |
+| Fling      | a pocket with five prints in it   | the wave is flung out. With a mouse any print can be pulled out and thrown |
+| Loop       | the wordmark                      | pick an o. The pen goes round one of them. Ban always picks the other      |
+| Aloud      | "ALEN IS BUILDING", edge to edge  | a word is turned up. Under a mouse, letters stretch towards the pointer    |
+| Wand, Cube | a cut-out, no toy                 | opens the project. They can be moved like any sticker                      |
+| the rest   | a small sticker of its screenshot | the same                                                                   |
+
+- They live in `building/_components/toys/`, the CSS in
+  `styles/pages/building.css`. `Print` (`_components/art.tsx`) is one picture
+  with both sides, `ProjectSticker` a still one you can move.
+- What pressing does is written on the picture, in lettering, and that word is
+  the button (or its label). The project's name is the link. Never both.
+- A toy says something once and goes quiet: nothing loops, nothing starts by
+  itself, and every press can be undone by the next one, half-way too.
+- Slots go by project id. A project missing from the CMS leaves no hole: its
+  neighbour takes the row. A featured project with no baked art falls back to
+  its CMS screenshot.
+- Four toys is the limit. A new one replaces one.
+- The art comes from `art/projects/` (sources, and who made what) through
+  `node scripts/make-stickers.mjs projects`. Borrowed pieces are credited at the
+  foot of the page (`src/data/building-credits.ts`).
+
+The rest of the projects are "the drawer", grouped under lettered years.
 
 ### Lettering
 
@@ -317,7 +341,8 @@ import { Persona, OnlyAlen, OnlyBan } from '@/components/persona'
 - `ban:` and `alen:` are Tailwind variants for one element styled per person.
 - CMS content: `asBanExperiences`, `asBanProjects`, `asBanPersonalInfo` in
   `src/lib/ban-content.ts` lay Ban's overlay (`src/data/ban/*.json`) over
-  Alen's rows. Ban only changes the telling, never the facts.
+  Alen's rows. Ban only changes the telling, never the facts. In his project
+  lines `*was*` leans on that word (`stressed` in `src/lib/rich-text.tsx`).
 - Metadata and JSON-LD stay Alen's. Crawlers and link previews never meet Ban.
 
 ### What Ban looks like
@@ -404,7 +429,8 @@ After editing the JSON, apply it with a targeted upsert, not
 
 - Don't put a border, a card or a shadow around text.
 - Don't use more than two stickers on a page (the home page has four, on
-  purpose, and the adjective toys may have one big one).
+  purpose, the adjective toys may have one big one, and `/building` is made of
+  them).
 - Don't use emoji where a sticker would go.
 - Don't animate anything the visitor didn't touch, except arrival and notes
   writing themselves.

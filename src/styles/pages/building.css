@@ -1,0 +1,535 @@
+/* ─── /building ─────────────────────────────────────────────────────────────
+   The big projects are stickers you can press. Every one is a stage (.toy)
+   with prints placed on it in %, so it is the same picture at any width.
+   Nothing here moves until it is touched. See _components/toys/. */
+
+.toybox {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3.5rem 2.5rem;
+}
+
+.featured {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+    align-content: start;
+    min-width: 0;
+}
+
+@media (min-width: 768px) {
+    .toybox {
+        grid-template-columns: repeat(12, minmax(0, 1fr));
+        gap: 5.5rem 0;
+    }
+
+    .featured {
+        grid-column: 1 / -1;
+    }
+
+    .featured.is-beside {
+        grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
+        gap: 2.5rem;
+        align-items: center;
+    }
+
+    /* Two to a row, the second one stuck on lower than the first */
+    .featured.at-left:not(.is-beside) {
+        grid-column: 1 / span 7;
+        padding-right: 1.5rem;
+    }
+
+    .featured.at-right:not(.is-beside) {
+        grid-column: 8 / -1;
+        padding-left: 1rem;
+        margin-top: 4.5rem;
+    }
+
+    .featured.is-wide .featured-words {
+        max-width: 34rem;
+    }
+}
+
+/* A held or thrown sticker goes over its neighbours, not under them */
+.featured:has([data-dragging='true'], [data-front='true']) {
+    position: relative;
+    z-index: 20;
+}
+
+/* ─── The stage ───────────────────────────────────────────────────────── */
+.toy {
+    position: relative;
+    isolation: isolate;
+    container-type: inline-size;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.toy-press {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.toy-press:focus-visible {
+    outline: none;
+}
+
+.print {
+    display: block;
+}
+
+.print .sticker-face {
+    display: block;
+}
+
+/* The word on the picture: what pressing it does */
+.toy-verb {
+    position: absolute;
+    z-index: 8;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    font-size: clamp(1.2rem, 4.6cqw, 1.7rem);
+    white-space: nowrap;
+    rotate: var(--lean, 6deg);
+    transition:
+        rotate 260ms var(--ease-slap),
+        scale 260ms var(--ease-slap);
+}
+
+.toy-verb-button {
+    padding: 0 0.5rem;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.toy-press:focus-visible .toy-verb,
+.toy-verb-button:focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+    border-radius: 6px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .toy-press:hover .toy-verb,
+    .toy-verb-button:hover {
+        rotate: calc(var(--lean, 6deg) * -0.4);
+        scale: 1.08;
+    }
+}
+
+.toy-press:active .toy-verb,
+.toy-verb-button:active {
+    scale: 0.94;
+}
+
+/* ─── MeowScript ──────────────────────────────────────────────────────────
+   Closed: the cat above the clouds. Open: the TV, and the cat in its box.
+   Each state carries the timing of getting to it, so a press half-way turns
+   round from where things are. */
+.meow {
+    aspect-ratio: 1.66;
+}
+
+.meow .print {
+    position: absolute;
+    transform-origin: 50% 60%;
+}
+
+.meow-cloud {
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    z-index: 3;
+    transition:
+        translate 520ms cubic-bezier(0.3, 1.25, 0.5, 1) 120ms,
+        scale 520ms var(--ease-out) 120ms,
+        opacity 160ms linear 100ms;
+}
+
+.meow-cat {
+    left: 30%;
+    top: 0;
+    width: 34%;
+    z-index: 2;
+    rotate: -9deg;
+    transition:
+        translate 560ms cubic-bezier(0.25, 1.35, 0.45, 1) 260ms,
+        rotate 560ms var(--ease-out) 260ms,
+        opacity 0s linear 200ms;
+}
+
+.meow-tv {
+    left: 1%;
+    bottom: 3%;
+    width: 58%;
+    z-index: 1;
+    rotate: -2deg;
+    opacity: 0;
+    visibility: hidden;
+    translate: 0 14%;
+    scale: 0.94;
+    transition:
+        translate 240ms ease-in,
+        scale 240ms ease-in,
+        opacity 160ms linear 80ms,
+        visibility 0s linear 240ms;
+}
+
+.meow-box {
+    right: 0;
+    bottom: 1%;
+    width: 44%;
+    z-index: 2;
+    rotate: 14deg;
+    opacity: 0;
+    visibility: hidden;
+    translate: 0 -46%;
+    transition:
+        translate 260ms cubic-bezier(0.5, 0, 0.9, 0.5),
+        rotate 260ms ease-in,
+        opacity 140ms linear 100ms,
+        visibility 0s linear 260ms;
+}
+
+.meow .toy-verb {
+    --lean: 9deg;
+    right: 8%;
+    top: 13%;
+}
+
+.meow[data-open='true'] .meow-cat {
+    translate: 6% 128%;
+    rotate: 38deg;
+    opacity: 0;
+    transition:
+        translate 420ms cubic-bezier(0.5, 0, 0.9, 0.55),
+        rotate 420ms ease-in,
+        opacity 0s linear 420ms;
+}
+
+.meow[data-open='true'] .meow-cloud {
+    translate: 0 -34%;
+    scale: 1.06;
+    opacity: 0;
+    transition:
+        translate 340ms cubic-bezier(0.5, 0, 0.9, 0.6) 300ms,
+        scale 340ms ease-in 300ms,
+        opacity 180ms linear 440ms;
+}
+
+.meow[data-open='true'] .meow-tv {
+    opacity: 1;
+    visibility: visible;
+    translate: 0 0;
+    scale: 1;
+    transition:
+        translate 420ms var(--ease-slap) 500ms,
+        scale 420ms var(--ease-slap) 500ms,
+        opacity 120ms linear 500ms,
+        visibility 0s linear 500ms;
+}
+
+.meow[data-open='true'] .meow-box {
+    opacity: 1;
+    visibility: visible;
+    translate: 0 0;
+    rotate: 5deg;
+    transition:
+        translate 460ms cubic-bezier(0.45, 1.5, 0.6, 1) 640ms,
+        rotate 460ms cubic-bezier(0.45, 1.5, 0.6, 1) 640ms,
+        opacity 100ms linear 640ms,
+        visibility 0s linear 640ms;
+}
+
+/* It knows you are about to */
+@media (hover: hover) and (pointer: fine) {
+    .meow[data-open='false'] .toy-press:hover .meow-cat {
+        translate: 0 -5%;
+        rotate: -5deg;
+        transition-delay: 0s;
+        transition-duration: 280ms;
+    }
+}
+
+/* ─── Fling ───────────────────────────────────────────────────────────── */
+.fling {
+    aspect-ratio: 1.62;
+}
+
+.fling-print {
+    position: absolute;
+    width: 28%;
+    z-index: 1;
+}
+
+.fling-print[data-front='true'] {
+    z-index: 5;
+}
+
+.fling-print[data-dragging='true'][data-front='false'] {
+    z-index: 2;
+}
+
+.fling-print[data-dragging='true'][data-front='true'] {
+    z-index: 6;
+}
+
+.fling-print[data-drag='off'] {
+    cursor: pointer;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .fling-print[data-front='false']:hover .print .sticker-face {
+        translate: 0 -6%;
+    }
+}
+
+.fling .fling-pocket {
+    position: absolute;
+    left: 2%;
+    bottom: 0;
+    width: 96%;
+    z-index: 3;
+    pointer-events: none;
+}
+
+.fling .toy-verb {
+    --lean: -5deg;
+    right: 5%;
+    bottom: 5%;
+}
+
+/* ─── Loop ────────────────────────────────────────────────────────────── */
+.loop-word {
+    position: relative;
+    rotate: -3deg;
+    margin-top: 0.5rem;
+}
+
+.loop-word .print {
+    width: 100%;
+}
+
+.loop-pen {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+}
+
+.loop-pen path {
+    fill: none;
+    /* The red of the pen in Loop's own drawings */
+    stroke: #ef5c4a;
+    stroke-width: 13;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: drawLine 900ms cubic-bezier(0.5, 0.1, 0.4, 1) forwards;
+}
+
+html[data-persona='ban'] .loop-pen path {
+    stroke: hsl(var(--accent));
+}
+
+.loop-o {
+    position: absolute;
+    top: 50%;
+    width: 26%;
+    aspect-ratio: 1.08;
+    translate: -50% -50%;
+    border-radius: 50%;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color 150ms var(--ease-out);
+}
+
+.loop-o:focus-visible {
+    outline: 3px solid hsl(var(--ring));
+    outline-offset: 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .loop-o:hover {
+        background-color: hsl(var(--mint) / 0.22);
+    }
+}
+
+.loop-note {
+    margin-top: 0.9rem;
+    min-height: 1.5em;
+    font-size: 1.15rem;
+    rotate: -2deg;
+    text-align: center;
+}
+
+/* ─── Aloud ───────────────────────────────────────────────────────────── */
+.aloud-sheet {
+    rotate: -0.8deg;
+    overflow: hidden;
+    aspect-ratio: 1.45;
+    border: 6px solid hsl(var(--vinyl));
+    border-radius: 16px;
+    background: hsl(var(--vinyl));
+    /* The shadow of a sticker, as a box: this one is a rectangle that redraws
+       itself, and a filter would be worked out again on every frame */
+    box-shadow:
+        0 1px 1px rgb(10 14 30 / 0.2),
+        0 8px 16px rgb(10 14 30 / 0.16);
+}
+
+html[data-persona='ban'] .aloud-sheet {
+    border-radius: 4px;
+    outline: 1.5px solid hsl(var(--ban-ink));
+}
+
+.loud-words {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+/* Aloud's own colours */
+.loud-plum {
+    fill: #731044;
+}
+
+.loud-red {
+    fill: #c32c17;
+}
+
+.loud-words path {
+    fill: #fff9e8;
+    pointer-events: none;
+}
+
+html[data-persona='ban'] .loud-plum {
+    fill: #120a0b;
+}
+
+html[data-persona='ban'] .loud-red {
+    fill: hsl(var(--ban-ink));
+}
+
+html[data-persona='ban'] .loud-words path {
+    fill: #f6eee8;
+}
+
+.aloud .toy-verb {
+    --lean: 5deg;
+    right: 3%;
+    top: -1.8rem;
+}
+
+@media (min-width: 768px) {
+    .aloud-sheet {
+        aspect-ratio: 2.7;
+    }
+
+    .aloud .toy-verb {
+        right: 4%;
+        top: -1.9rem;
+    }
+}
+
+/* ─── The still ones, and the small ones ──────────────────────────────── */
+.project-sticker {
+    justify-self: center;
+}
+
+.still-wand {
+    width: 86%;
+    margin: 1rem 0 0.75rem;
+}
+
+.still-cube {
+    width: 58%;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .group:hover .project-sticker .sticker-face {
+        translate: 0 -3px;
+        filter: var(--sticker-lift);
+    }
+}
+
+.project-shot {
+    width: 100%;
+    aspect-ratio: 20 / 11;
+    object-fit: cover;
+    border: 5px solid hsl(var(--vinyl));
+    border-radius: 14px;
+    filter: var(--sticker-shadow);
+    pointer-events: none;
+}
+
+html[data-persona='ban'] .project-shot {
+    border-radius: 4px;
+}
+
+.project-badge {
+    position: absolute;
+    top: -0.7rem;
+    font-size: 1rem;
+    pointer-events: none;
+    rotate: var(--tilt, 0deg);
+    transition: rotate 260ms var(--ease-slap);
+}
+
+.project-badge[data-side='right'] {
+    right: -0.5rem;
+}
+
+.project-badge[data-side='left'] {
+    left: -0.5rem;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .group:hover .project-badge {
+        rotate: 0deg;
+    }
+}
+
+.small-project {
+    display: grid;
+    grid-template-columns: minmax(0, 7.5rem) minmax(0, 1fr);
+    gap: 1.25rem;
+    align-items: start;
+}
+
+.small-project .project-sticker {
+    margin-top: 0.6rem;
+}
+
+@media (min-width: 640px) {
+    .small-project {
+        grid-template-columns: minmax(0, 11rem) minmax(0, 1fr);
+        gap: 1.5rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .meow .print,
+    .toy-verb,
+    .project-badge {
+        transition: none !important;
+    }
+
+    .loop-pen path {
+        animation: none;
+        stroke-dashoffset: 0;
+    }
+}
