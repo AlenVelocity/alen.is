@@ -1,0 +1,286 @@
+/* ─── /listening ────────────────────────────────────────────────────────────
+   See listening/_components: Pads (Alen), BanBlank (Ban), Wall (both). */
+
+/* ─── Pads: one sticker for every play this week ──────────────────────── */
+.pads {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2.25rem 1.6rem;
+}
+
+/* The pads in a row stand on one line, however many lines their names take under it */
+.pads > li {
+    display: grid;
+    grid-row: span 2;
+    grid-template-rows: subgrid;
+    row-gap: 0;
+    align-items: end;
+}
+
+.pads > li > p {
+    align-self: start;
+}
+
+@media (min-width: 640px) {
+    .pads {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 2.75rem 2.25rem;
+    }
+}
+
+@media (min-width: 1024px) {
+    .pads {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 1.75rem;
+    }
+}
+
+.pad {
+    position: relative;
+    display: block;
+    width: 100%;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.pad:focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 5px;
+    border-radius: 14px;
+}
+
+/* As it gets thinner the top sinks (--gone) and the foot of the pad stays where it is */
+.pad-pile {
+    position: relative;
+    display: block;
+    padding-top: var(--gone);
+    padding-bottom: var(--thick);
+}
+
+.pad-sheet {
+    position: relative;
+    z-index: 2;
+    display: block;
+    aspect-ratio: 1;
+    border: 5px solid hsl(var(--vinyl));
+    border-radius: 12px;
+    background: hsl(var(--vinyl));
+}
+
+.pad-edge {
+    position: absolute;
+    z-index: 1;
+    inset: auto 0 0;
+    height: calc(var(--thick) + 26px);
+    border-radius: 0 0 12px 12px;
+    background: repeating-linear-gradient(0deg, hsl(215 14% 72%) 0 1px, hsl(210 20% 97%) 1px 3px);
+    filter: drop-shadow(0 8px 10px rgb(20 26 38 / 0.16));
+}
+
+.dark .pad-edge {
+    background: repeating-linear-gradient(0deg, hsl(226 18% 62%) 0 1px, hsl(220 30% 95%) 1px 3px);
+    filter: drop-shadow(0 8px 12px rgb(2 4 16 / 0.45));
+}
+
+/* What's left when the last one is off: the same outline an empty cover has */
+.pad-outline {
+    position: absolute;
+    inset: auto 0 0;
+    aspect-ratio: 1;
+    border: 2px dashed hsl(var(--muted-foreground) / 0.4);
+    border-radius: 12px;
+    visibility: hidden;
+}
+
+.pad[data-empty='true'] .pad-outline {
+    visibility: visible;
+}
+
+.pad[data-empty='true'] :is(.pad-edge, .pad-sheet:not(.pad-thrown)) {
+    visibility: hidden;
+}
+
+.pad-thrown {
+    position: absolute;
+    left: 0;
+    right: 0;
+    z-index: 6;
+    pointer-events: none;
+    filter: var(--sticker-shadow);
+}
+
+/* A sticker in the air passes over the pads below, not under them */
+.pads > li:has(.pad-thrown) {
+    position: relative;
+    z-index: 5;
+}
+
+/* ─── Wall: the last 200 plays ─────────────────────────────────────────── */
+
+/* The wall is taller than a phone, so the name stays at the top of the screen while any of it is there */
+.wall-name {
+    position: sticky;
+    top: 0;
+    z-index: 4;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    min-height: 4.6rem;
+    margin: -0.6rem -0.75rem 0.5rem;
+    padding: 0.6rem 0.75rem;
+    background: hsl(var(--background));
+}
+
+.wall {
+    display: grid;
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+    gap: 3px;
+    /* Room for a cover at the edge to stand up in, and an end for the ones that fall */
+    margin: -0.75rem;
+    padding: 0.75rem;
+    overflow: clip;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+}
+
+@media (min-width: 640px) {
+    .wall {
+        grid-template-columns: repeat(20, minmax(0, 1fr));
+        gap: 4px;
+    }
+}
+
+.wall-cover {
+    position: relative;
+    display: block;
+    aspect-ratio: 1;
+    border-radius: 4px;
+    overflow: hidden;
+    transition:
+        transform 260ms var(--ease-slap),
+        opacity 200ms;
+}
+
+html[data-persona='ban'] .wall-cover {
+    border-radius: 0;
+}
+
+.wall-cover:focus-visible {
+    z-index: 3;
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+}
+
+.wall[data-picked='true'] .wall-cover {
+    opacity: 0.28;
+    transform: scale(0.86);
+}
+
+.wall[data-picked='true'] .wall-cover[data-up='true'] {
+    z-index: 2;
+    opacity: 1;
+    transform: scale(1.32) rotate(var(--lean));
+    transition-delay: var(--wait);
+    box-shadow:
+        0 0 0 2px hsl(var(--vinyl)),
+        0 6px 12px rgb(20 26 38 / 0.3);
+}
+
+html[data-persona='ban'] .wall[data-picked='true'] .wall-cover:not([data-up='true']) {
+    opacity: 1;
+    transform: translateY(60rem) rotate(var(--spin));
+    transition: transform var(--fall) cubic-bezier(0.5, 0, 0.9, 0.5) var(--wait);
+}
+
+html[data-persona='ban'] .wall[data-picked='true'] .wall-cover[data-up='true'] {
+    box-shadow: 0 0 0 1px hsl(var(--mint));
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .wall .wall-cover.wall-cover {
+        transition: none;
+    }
+}
+
+/* ─── The blank: Ban takes requests ───────────────────────────────────── */
+.ban-blank {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    /* When the line wraps under the label, the crossed-out words go between the two */
+    gap: 0.7em 0.5ch;
+    font-size: clamp(1.5rem, 5vw, 2.4rem);
+}
+
+.ban-blank-line {
+    position: relative;
+    flex: 1 1 15rem;
+    max-width: 26rem;
+}
+
+.ban-blank-line input {
+    display: block;
+    width: 100%;
+    height: 1.5em;
+    background: none;
+    outline: none;
+    font-size: inherit;
+    caret-color: hsl(var(--mint));
+}
+
+.ban-blank[data-answer='no'] input {
+    color: transparent;
+}
+
+.ban-blank-was {
+    position: absolute;
+    left: 0;
+    bottom: 100%;
+    max-width: 100%;
+    overflow: hidden;
+    padding: 0.2em 0.3em 0.2em 0;
+    font-size: 0.45em;
+    line-height: 1;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+/* He writes it on in one go: big, then pressed down */
+.ban-blank-is {
+    position: absolute;
+    left: 0;
+    bottom: 0.12em;
+    color: hsl(var(--mint));
+    rotate: -1.5deg;
+    transform-origin: 0 100%;
+    pointer-events: none;
+    animation: banBlankStamp 220ms var(--ease-slap) 120ms both;
+}
+
+@keyframes banBlankStamp {
+    from {
+        opacity: 0;
+        scale: 1.6;
+    }
+
+    30% {
+        opacity: 1;
+    }
+}
+
+.ban-tally {
+    display: block;
+    width: 100%;
+    height: 24rem;
+    margin-top: 0.75rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ban-blank-is {
+        animation: none;
+    }
+}

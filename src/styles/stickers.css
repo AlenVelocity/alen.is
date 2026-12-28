@@ -641,3 +641,8 @@ html[data-persona='ban'] .note svg path {
         rotate: calc(var(--tilt, 0deg) * -1);
     }
 }
+
+/* Covers from Last.fm and Steam, in Ban's inks while he is in (components/ban-ink.tsx) */
+html[data-persona='ban'] .reprint {
+    filter: url(#ban-ink);
+}
