@@ -4,7 +4,9 @@ import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type 
 import { useTheme } from 'next-themes'
 import { STICKERS } from '@/components/sticker/catalog'
 import { usePersona } from '@/hooks/use-persona'
+import { useRoving } from '@/hooks/use-roving'
 import { wantsStill } from '@/lib/motion-pref'
+import { RowLink, RowMark } from './row-link'
 
 const { w: W, h: H } = STICKERS.setup
 
@@ -152,6 +154,7 @@ export interface DeskThing {
     id: DeskId
     name: string
     specs?: string
+    href?: string
 }
 
 /** A finger can miss by this much, in px on the screen, and still get the nearest thing */
@@ -190,30 +193,29 @@ function box(shape: Point[]): CSSProperties {
 const NOTHING: ReadonlySet<DeskId> = new Set()
 
 /**
- * The desk, and everything on it that can be switched off. Press a thing in
- * the photo and it goes dark, and the room with it; press it again and it is
- * back. When the last one goes the site's own lights go too. Ban only has to
- * touch one.
- *
- * `children` is the list of what's on the desk. It gets `data-off` through CSS
- * (the ids are on the wrapper), so the rows stay server rendered.
+ * The desk, and everything on it that can be switched off. Point at a thing in
+ * the photo and its name is under it. Press it and it goes dark, and the room
+ * with it; press it again and it is back. When the last one goes the site's own
+ * lights go too. Ban only has to touch one.
  */
-export function Desk({ things, alt, children }: { things: DeskThing[]; alt: string; children: React.ReactNode }) {
+export function Desk({ things, alt }: { things: DeskThing[]; alt: string }) {
     const persona = usePersona()
     const { theme, resolvedTheme, setTheme } = useTheme()
     const [off, setOff] = useState(NOTHING)
-    /** The thing whose name is under the photo */
+    /** The last one pressed, or reached from the keyboard. Its name stays, so its link can be got to */
     const [named, setNamed] = useState<DeskThing | null>(null)
     /** Under the mouse, or focused from the keyboard */
     const [hot, setHot] = useState<DeskId | null>(null)
     /** Pressed, and too dark in the photo to show it */
     const [found, setFound] = useState<DeskId | null>(null)
+    const { item, onKeyDown, setActive } = useRoving(things.length)
     const plane = useRef<SVGSVGElement>(null)
     const timers = useRef<number[]>([])
     /** What the lights were set to before the desk turned them off */
     const lights = useRef<string | null>(null)
 
     const allOff = off.size === things.length
+    const shown = things.find(({ id }) => id === hot) ?? named
 
     const stop = () => {
         timers.current.forEach((timer) => window.clearTimeout(timer))
@@ -244,9 +246,13 @@ export function Desk({ things, alt, children }: { things: DeskThing[]; alt: stri
 
     const press = (thing: DeskThing) => {
         stop()
+        setActive(things.indexOf(thing))
         if (persona === 'ban') {
+            if (off.size > 0) {
+                setNamed(thing)
+                return apply(NOTHING)
+            }
             setNamed(null)
-            if (off.size > 0) return apply(NOTHING)
             const everything = new Set(things.map(({ id }) => id))
             if (wantsStill()) return apply(everything)
             // The one he touched goes, comes back, and takes the rest with it
@@ -283,11 +289,12 @@ export function Desk({ things, alt, children }: { things: DeskThing[]; alt: stri
     const face = { width: W, height: H, alt: '', draggable: false, decoding: 'async' as const }
 
     return (
-        <div className="desk" data-off={[...off].join(' ')}>
+        <div className="desk">
             <div
                 className="desk-photo sticker"
                 role="group"
                 aria-label={alt}
+                onKeyDown={onKeyDown}
                 onClick={(event) => {
                     const thing = under(event)
                     if (thing) press(thing)
@@ -344,15 +351,20 @@ export function Desk({ things, alt, children }: { things: DeskThing[]; alt: stri
                         />
                     ))}
                 </svg>
-                {things.map((thing) => (
+                {things.map((thing, index) => (
                     <button
                         key={thing.id}
+                        {...item(index)}
                         type="button"
                         className="desk-key"
                         style={box(THINGS[thing.id].shape)}
                         aria-pressed={!off.has(thing.id)}
-                        aria-label={thing.name}
-                        onFocus={(event) => event.target.matches(':focus-visible') && setHot(thing.id)}
+                        aria-label={[thing.name, thing.specs].filter(Boolean).join(', ')}
+                        onFocus={(event) => {
+                            if (!event.target.matches(':focus-visible')) return
+                            setHot(thing.id)
+                            setNamed(thing)
+                        }}
                         onBlur={() => setHot(null)}
                         onClick={(event) => {
                             // From the keyboard. A pointer goes to the photo, which finds the nearest thing
@@ -362,21 +374,22 @@ export function Desk({ things, alt, children }: { things: DeskThing[]; alt: stri
                     />
                 ))}
             </div>
-            <div className="desk-name" role="status">
-                {allOff ? (
-                    <p className="hand text-[1.25rem]">
-                        {persona === 'ban' ? 'I only touched one.' : 'it was 2:28 anyway.'}
-                    </p>
-                ) : (
-                    named && (
-                        <>
-                            <p className="display text-[1.3rem]">{named.name}</p>
-                            {named.specs && <p className="data text-[0.95rem] text-muted-foreground">{named.specs}</p>}
-                        </>
-                    )
+            <div className="desk-name">
+                <p className="hand text-[1.25rem]" role="status">
+                    {allOff && (persona === 'ban' ? 'I only touched one.' : 'it was 2:28 anyway.')}
+                </p>
+                {!allOff && shown && (
+                    <RowLink href={shown.href} className="group inline-block">
+                        <p className="display text-[1.3rem]">
+                            <span className={shown.href && 'transition-colors duration-150 group-hover:text-accent'}>
+                                {shown.name}
+                            </span>
+                            {shown.href && <RowMark href={shown.href} />}
+                        </p>
+                        {shown.specs && <p className="data text-[0.95rem] text-muted-foreground">{shown.specs}</p>}
+                    </RowLink>
                 )}
             </div>
-            {children}
         </div>
     )
 }

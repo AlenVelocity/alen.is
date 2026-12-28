@@ -68,26 +68,8 @@ html[data-persona='ban'] .desk-cut {
 }
 
 .desk-name {
-    min-height: 4.1rem;
+    min-height: 4.5rem;
     margin-top: 0.9rem;
-}
-
-/* The row of a thing that is off goes grey with it */
-.desk-row b {
-    font-weight: 600;
-    transition: color 200ms;
-}
-
-.desk[data-off~='alienware'] [data-thing='alienware'] b,
-.desk[data-off~='legion'] [data-thing='legion'] b,
-.desk[data-off~='macbook'] [data-thing='macbook'] b,
-.desk[data-off~='pc'] [data-thing='pc'] b,
-.desk[data-off~='keyboard'] [data-thing='keyboard'] b,
-.desk[data-off~='cyclone'] [data-thing='cyclone'] b,
-.desk[data-off~='dualsense'] [data-thing='dualsense'] b,
-.desk[data-off~='switch'] [data-thing='switch'] b,
-.desk[data-off~='mouse'] [data-thing='mouse'] b {
-    color: hsl(var(--muted-foreground));
 }
 
 /* Taking over: the dark sheets don't turn with the photo, so they get out of the way */

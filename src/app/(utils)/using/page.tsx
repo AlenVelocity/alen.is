@@ -1,14 +1,12 @@
-import { ExternalMark } from '@/components/ui/external-mark'
-import type { ReactNode } from 'react'
 import { Metadata } from 'next'
 import Image from 'next/image'
-import { TbArrowDown } from 'react-icons/tb'
 
 import { constructMetadata } from '@/lib/metadata'
 import { Sticker } from '@/components/sticker/sticker'
 import { PageHeader } from '@/components/ui/page-header'
 import { Persona } from '@/components/persona'
 import { Desk, type DeskId } from './_components/desk'
+import { RowLink, RowMark } from './_components/row-link'
 import '@/styles/pages/using.css'
 
 export const metadata: Metadata = constructMetadata({
@@ -27,7 +25,7 @@ type GearItem = {
     inactive?: boolean
     href?: string
     image?: string
-    /** It's in the photo of the desk, so it is listed under that and can be switched off there */
+    /** It's in the photo of the desk, so it is named and switched off there and isn't in the lists */
     desk?: DeskId
 }
 
@@ -53,7 +51,7 @@ const gearSections: GearSection[] = [
             {
                 name: 'Custom PC',
                 desk: 'pc',
-                specs: 'Ryzen 9 9950X, RTX 5070, 32GB DDR5. Full parts below',
+                specs: 'Ryzen 9 9950X, RTX 5070, 32GB DDR5',
                 type: 'Desktop',
                 href: '#pc-build'
             }
@@ -327,29 +325,6 @@ const BADGES: Record<string, { alen: string; ban: string; tone: string }> = {
     Broken: { alen: 'broken', ban: 'quit on me', tone: 'text-destructive' }
 }
 
-/** Where a row goes, said with a mark: down the page, or off the site */
-function RowMark({ href }: { href: string }) {
-    return href.startsWith('#') ? (
-        <TbArrowDown
-            className="ml-1 inline-block h-[1em] w-[1em] align-[-0.125em] text-[0.85em] text-muted-foreground"
-            aria-hidden="true"
-        />
-    ) : (
-        <ExternalMark className="ml-1 text-[0.85em] text-muted-foreground" />
-    )
-}
-
-/** A row is a link when it has somewhere to go */
-function RowLink({ href, className, children }: { href?: string; className: string; children: ReactNode }) {
-    if (!href) return <div className={className}>{children}</div>
-    const away = !href.startsWith('#') && { target: '_blank', rel: 'noopener noreferrer' }
-    return (
-        <a href={href} className={className} {...away}>
-            {children}
-        </a>
-    )
-}
-
 function GearRow({ item }: { item: GearItem }) {
     const badge = item.badge
         ? (BADGES[item.badge] ?? {
@@ -470,32 +445,11 @@ export default function Using() {
             </PageHeader>
 
             <Desk
-                things={onDesk.map(({ desk, name, specs }) => ({ id: desk, name, specs: specs?.replace(/\. .*/, '') }))}
+                things={onDesk.map(({ desk, name, specs, href }) => ({ id: desk, name, specs, href }))}
                 alt="My desk in the dark: a vertical monitor, a wide one and the MacBook all showing the same wallpaper, a white keyboard in front, and the PC lit blue on the right."
-            >
-                <ul className="grid gap-x-10 sm:grid-cols-2 lg:max-w-[52rem]">
-                    {onDesk.map((item) => (
-                        <li key={item.desk} className="desk-row" data-thing={item.desk}>
-                            <RowLink
-                                href={item.href}
-                                className="group block h-full border-t border-border/70 py-2.5 leading-snug"
-                            >
-                                <b className={item.href ? 'group-hover:text-accent' : undefined}>
-                                    {item.name}
-                                    {item.href && <RowMark href={item.href} />}
-                                </b>
-                                {item.specs && (
-                                    <span className="data mt-0.5 block text-sm text-muted-foreground">
-                                        {item.specs}
-                                    </span>
-                                )}
-                            </RowLink>
-                        </li>
-                    ))}
-                </ul>
-            </Desk>
+            />
 
-            <div className="mt-16 grid gap-x-16 gap-y-12 lg:grid-cols-2">
+            <div className="mt-8 grid gap-x-16 gap-y-12 lg:grid-cols-2">
                 <div className="min-w-0 space-y-12">
                     {/* The IEMs' boxes, under the figures: it goes with the audio list below it */}
                     <div className="flex justify-center lg:justify-start">

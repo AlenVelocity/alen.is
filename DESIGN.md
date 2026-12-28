@@ -183,7 +183,7 @@ next press undoes the last.
 
 | Page         | Who  | The toy                               | Press it                                                    |
 | ------------ | ---- | ------------------------------------- | ----------------------------------------------------------- |
-| `/using`     | Alen | the desk photo                        | a thing on it switches off, and its row goes grey           |
+| `/using`     | Alen | the desk photo                        | a thing on it switches off                                  |
 | `/using`     | Ban  | the same                              | he takes the whole desk down with it                        |
 | `/listening` | Alen | this week's songs as pads of stickers | one peels off for every play. Holding keeps peeling         |
 | `/listening` | Ban  | a blank for a song                    | whatever goes in is crossed out. It's Amber                 |
@@ -197,11 +197,13 @@ next press undoes the last.
   and `reprint` on the box around the picture.
 - When everything on the desk is off, the site's lights go off with it. They
   come back with the first thing switched on.
+- What's in the desk photo isn't in the lists on `/using`. Pointing at a thing
+  shows its name and link under the photo, and a press keeps them there.
 - The desk's outlines are drawn by hand over `setup` (`using/_components/desk.tsx`).
   A new desk photo needs new outlines.
-- A crowd of small covers is one tab stop, and the arrow keys move inside it
-  (`hooks/use-roving.ts`). A press between two covers goes to the nearest, so
-  the small ones don't need 40px each.
+- A crowd of small covers, or the things on the desk, is one tab stop, and the
+  arrow keys move inside it (`hooks/use-roving.ts`). A press between two goes to
+  the nearest, so the small ones don't need 40px each.
 - Every section waits for its own source and nothing else. When a source
   doesn't answer, its section isn't there.
 
