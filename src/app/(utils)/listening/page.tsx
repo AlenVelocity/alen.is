@@ -1,21 +1,24 @@
 import { Suspense, cache } from 'react'
 import { Metadata } from 'next'
 import Link from 'next/link'
-import { FiHeadphones } from 'react-icons/fi'
 import { formatDistanceToNowStrict, parse } from 'date-fns'
 import { api } from '@/trpc/server'
 import { constructMetadata } from '@/lib/metadata'
 import { encodeTrackParam } from '@/lib/lastfm'
 import { calculateFrequency, getStreakInfo, RING_FROM } from '@/lib/streak'
-import { Persona } from '@/components/persona'
+import { BanInk } from '@/components/ban-ink'
+import { OnlyAlen, OnlyBan, Persona } from '@/components/persona'
 import { PageHeader } from '@/components/ui/page-header'
 import { StreamFade } from '@/components/ui/stream-fade'
 import { InkLink } from '@/components/ui/link-button'
-import { RemoteImage } from '@/components/ui/remote-image'
 import { SkeletonBar, SkeletonTile } from '@/components/ui/signal-skeleton'
 import { SumikaDialog } from './sumika-dialog'
-import { TopSignals } from './_components/top-signals'
+import { BanBlank } from './_components/ban-blank'
 import { Cover, EmptyCover } from './_components/cover'
+import { Pads, type PadSong } from './_components/pads'
+import { Playlist } from './_components/playlist'
+import { Wall, type WallSong } from './_components/wall'
+import '@/styles/pages/listening.css'
 
 export const metadata: Metadata = constructMetadata({
     title: 'Listening',
@@ -25,12 +28,15 @@ export const metadata: Metadata = constructMetadata({
     ogTitle: 'Alen is Listening'
 })
 
-/** How far back the page looks. Also the number in the "most played" label */
+/** How far back the wall goes */
 const SCROBBLE_WINDOW = 200
-/** Artists in the "most played" chart */
-const TOP_ARTISTS = 6
-/** Rows in the recent list, after repeats are folded together */
-const RECENT_ROWS = 20
+/** Pads on Alen's desk. A quiet week with fewer songs than MIN_PADS gets none */
+const PADS = 6
+const MIN_PADS = 3
+/** Songs on the wall to look a cover up for, one request each */
+const MISSING_COVERS = 12
+/** Ban's answer to everything */
+const BAN_SONG = { artist: 'sumika', track: 'Amber' }
 
 const TRUTH_URL = 'https://open.spotify.com/track/29OHAngqPMvOrDPfl3s9x7?si=ae88719df17c4c95'
 
@@ -61,10 +67,13 @@ function SectionTitle({ children, aside }: { children: React.ReactNode; aside?: 
     )
 }
 
+/** What Last.fm knows about one song, or null */
+const getSong = (artist: string, track: string) => api.lastfm.getTrackInfo({ artist, track }).catch(() => null)
+
 /**
  * The page reads top down: what is playing (the cover is the sticker), a few
- * lines about what he listens to, then the numbers. From lg the two lists sit
- * side by side, recent on the left where the eye goes first.
+ * lines about what he listens to, then something to do. Alen has this week's
+ * songs as pads to peel, Ban has a blank for requests, and both have the wall.
  */
 export default function Listening() {
     return (
@@ -120,44 +129,34 @@ export default function Listening() {
                 </p>
             </section>
 
-            {/* Both lists drop out when Last.fm has nothing, and the space they would take goes with them */}
-            <div className="mt-16 grid gap-16 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-20 [&:not(:has(section))]:hidden">
-                <div className="lg:order-2">
-                    <Suspense fallback={<MostPlayedSkeleton />}>
-                        <MostPlayedSection />
-                    </Suspense>
-                </div>
-                <div className="lg:order-1 min-w-0">
-                    <Suspense fallback={<RecentScrobblesSkeleton />}>
-                        <RecentScrobblesSection />
-                    </Suspense>
-                </div>
-            </div>
+            <OnlyAlen as="div">
+                <Suspense fallback={<PadsSkeleton />}>
+                    <PadsSection />
+                </Suspense>
+            </OnlyAlen>
+            <OnlyBan as="div">
+                <Suspense fallback={<div className="mt-16 h-[3.6rem]" />}>
+                    <BlankSection />
+                </Suspense>
+            </OnlyBan>
+
+            <BanInk />
+            <Suspense fallback={<WallSkeleton />}>
+                <WallSection />
+            </Suspense>
 
             {/* A playlist, last, at the player's compact height */}
             <section className="column mt-16">
                 <SectionTitle>a playlist</SectionTitle>
-                <div className="rounded-[10px] ban:rounded-[2px] overflow-hidden">
-                    <iframe
-                        allow="autoplay *; encrypted-media *; fullscreen *; clipboard-write"
-                        frameBorder="0"
-                        height="175"
-                        loading="lazy"
-                        style={{ width: '100%', overflow: 'hidden', display: 'block' }}
-                        sandbox="allow-forms allow-popups allow-same-origin allow-scripts allow-storage-access-by-user-activation allow-top-navigation-by-user-activation"
-                        src="https://embed.music.apple.com/in/playlist/writers-room/pl.u-gxblgd1Tb9VXoJA"
-                        title="Apple Music playlist: writers room"
-                    />
-                </div>
+                <Playlist />
             </section>
         </div>
     )
 }
 
 /** Section titles, shared by each section and the skeleton that holds its place */
-const mostPlayedTitle = 'most played'
-const mostPlayedAside = `last ${SCROBBLE_WINDOW} scrobbles`
-const recentTitle = <Persona alen="recent scrobbles" ban="played before" />
+const padsTitle = 'this week'
+const wallTitle = <Persona alen="recent scrobbles" ban="played before" />
 
 /** Percent-encoded on top of the slug, so a "/" or "?" in a name stays inside its path segment */
 function trackHref(track: { artist: string; name: string }) {
@@ -165,21 +164,16 @@ function trackHref(track: { artist: string; name: string }) {
     return `/listening/to/${segment(track.artist)}/${segment(track.name)}`
 }
 
-/** "4 days ago" from Last.fm's "dd MMM yyyy, HH:mm" UTC stamp. Empty while a track is still playing */
-function scrobbledAgo(date: string | null | undefined): string {
-    if (!date) return ''
-    try {
-        const utcDate = parse(date, 'dd MMM yyyy, HH:mm', new Date())
-        const localDate = new Date(utcDate.getTime() - utcDate.getTimezoneOffset() * 60000)
-        return formatDistanceToNowStrict(localDate, { addSuffix: true })
-    } catch {
-        return ''
-    }
+/** Last.fm's "dd MMM yyyy, HH:mm" stamp, which is UTC. Null while a track is still playing */
+function playedAt(date: string | null | undefined): Date | null {
+    if (!date) return null
+    const utc = parse(date, 'dd MMM yyyy, HH:mm', new Date())
+    return Number.isNaN(utc.getTime()) ? null : new Date(utc.getTime() - utc.getTimezoneOffset() * 60000)
 }
 
 /**
  * Skeletons. Each is built from the same boxes as the section that replaces
- * it (same sizes, same number of rows), so nothing below it moves when
+ * it (same sizes, same number of tiles), so nothing below it moves when
  * Last.fm answers.
  */
 
@@ -196,38 +190,34 @@ function NowPlayingSkeleton() {
     )
 }
 
-function MostPlayedSkeleton() {
+function PadsSkeleton() {
     return (
-        <section aria-hidden="true">
-            <SectionTitle aside={mostPlayedAside}>{mostPlayedTitle}</SectionTitle>
-            {[...Array(TOP_ARTISTS)].map((_, i) => (
-                <div key={i} className="grid grid-cols-[auto_1fr_auto] items-center gap-3 py-2">
-                    <SkeletonTile className="w-9 h-9 rounded-full" />
-                    <div className="space-y-2">
-                        <SkeletonBar width={`${35 + ((i * 13) % 30)}%`} height="0.7rem" delay={i * 0.05} />
-                        <div className="h-[3px] rounded-full bg-foreground/[0.07]" />
+        <section className="mt-16" aria-hidden="true">
+            <SectionTitle>{padsTitle}</SectionTitle>
+            <div className="pads">
+                {[...Array(PADS)].map((_, i) => (
+                    <div key={i}>
+                        <SkeletonTile className="aspect-square rounded-[12px]" />
+                        <div className="mt-3 h-[2.7rem] space-y-2">
+                            <SkeletonBar width={`${55 + ((i * 17) % 35)}%`} height="0.8rem" delay={i * 0.05} />
+                            <SkeletonBar width="40%" height="0.6rem" delay={i * 0.05} />
+                        </div>
                     </div>
-                    <SkeletonBar width="1.6rem" height="0.6rem" />
-                </div>
-            ))}
+                ))}
+            </div>
         </section>
     )
 }
 
-function RecentScrobblesSkeleton() {
+function WallSkeleton() {
     return (
-        <section aria-hidden="true">
-            <SectionTitle>{recentTitle}</SectionTitle>
-            {[...Array(RECENT_ROWS)].map((_, i) => (
-                <div key={i} className="flex items-center gap-3 py-2.5 border-b border-border/60 last:border-b-0">
-                    <SkeletonTile className="w-10 h-10 rounded-[6px]" />
-                    <div className="flex-1 min-w-0 space-y-2">
-                        <SkeletonBar width={`${45 + ((i * 17) % 35)}%`} height="0.7rem" delay={(i % 6) * 0.05} />
-                        <SkeletonBar width={`${25 + ((i * 11) % 20)}%`} height="0.55rem" delay={(i % 6) * 0.05} />
-                    </div>
-                    <SkeletonBar width="4rem" height="0.55rem" className="shrink-0" />
-                </div>
-            ))}
+        <section className="mt-16" aria-hidden="true">
+            <SectionTitle aside={`last ${SCROBBLE_WINDOW}`}>{wallTitle}</SectionTitle>
+            <div className="wall-name">
+                <SkeletonBar width="9rem" height="0.7rem" />
+            </div>
+            {/* One block the shape of the whole wall: 200 shimmering tiles is a lot of shimmer */}
+            <SkeletonTile className="aspect-[1/2] sm:aspect-[2/1]" />
         </section>
     )
 }
@@ -272,7 +262,8 @@ async function NowPlayingSection() {
     const frequency = isLive ? calculateFrequency(track, scrobbles.recentlyPlayed) : 1
     const { subtitle, banSubtitle, borderGradient } = getStreakInfo(frequency, isLive)
     const onRepeat = frequency >= RING_FROM
-    const ago = scrobbledAgo(track.date)
+    const at = playedAt(track.date)
+    const ago = at && formatDistanceToNowStrict(at, { addSuffix: true })
 
     return (
         <StreamFade>
@@ -314,108 +305,87 @@ async function NowPlayingSection() {
     )
 }
 
-async function MostPlayedSection() {
-    const scrobbles = await getScrobbles()
-    if (!scrobbles) return null
+/** This week's songs, one sticker for every play. Last.fm sends the list without covers, so each is looked up */
+async function PadsSection() {
+    const top = await api.lastfm.getTopTracks({ limit: PADS }).catch(() => [])
+    if (top.length < MIN_PADS) return null
 
-    // Plays per artist across the whole window
-    const artistCounts = scrobbles.recentlyPlayed.reduce((map, track) => {
-        map.set(track.artist, (map.get(track.artist) ?? 0) + 1)
-        return map
-    }, new Map<string, number>())
-    const topArtists = [...artistCounts.entries()]
-        .sort((a, b) => b[1] - a[1])
-        .slice(0, TOP_ARTISTS)
-        .map(([artist, count]) => ({ artist, count }))
-
-    if (topArtists.length === 0) return null
-
-    let artistImages: { artist: string; image: string | null }[] = []
-    try {
-        artistImages = await api.lastfm.getArtistImages({
-            artists: topArtists.map((s) => s.artist)
-        })
-    } catch {
-        // No pictures is fine: the rows fall back to the headphones tile
-    }
-
-    const imageMap = new Map(artistImages.map((a) => [a.artist, a.image]))
-    const signals = topArtists.map((s) => ({
-        ...s,
-        image: imageMap.get(s.artist) ?? null
-    }))
+    const songs: PadSong[] = await Promise.all(
+        top.map(async (track) => ({
+            ...track,
+            cover: (await getSong(track.artist, track.name))?.image ?? null,
+            href: trackHref(track)
+        }))
+    )
 
     return (
         <StreamFade>
-            <section>
-                <SectionTitle aside={mostPlayedAside}>{mostPlayedTitle}</SectionTitle>
-                <TopSignals signals={signals} />
+            <section className="mt-16">
+                <SectionTitle>{padsTitle}</SectionTitle>
+                <Pads songs={songs} />
             </section>
         </StreamFade>
     )
 }
 
-async function RecentScrobblesSection() {
+/** Without the number there is no working to show, so without the number there is no blank */
+async function BlankSection() {
+    const song = await getSong(BAN_SONG.artist, BAN_SONG.track)
+    if (!song?.userPlaycount) return null
+    return (
+        <StreamFade>
+            <section className="mt-16">
+                <BanBlank song={BAN_SONG.track} plays={song.userPlaycount} />
+            </section>
+        </StreamFade>
+    )
+}
+
+/** Every play in the window as a cover. Songs are sent once, and the plays as positions in that list */
+async function WallSection() {
     const scrobbles = await getScrobbles()
     // The now-playing slot says why there is nothing, once, for the whole page
-    if (!scrobbles) return null
+    const played = scrobbles?.recentlyPlayed ?? []
+    if (played.length === 0) return null
 
-    // Fold consecutive repeats of the same track into one row with a ×N count
-    const groupedTracks = scrobbles.recentlyPlayed.reduce(
-        (acc, track) => {
-            const key = `${track.name}:::${track.artist}`
-            const last = acc[acc.length - 1]
-            if (last && last.key === key) {
-                last.count += 1
-            } else {
-                acc.push({ ...track, key, count: 1 })
-            }
-            return acc
-        },
-        [] as ((typeof scrobbles.recentlyPlayed)[0] & { key: string; count: number })[]
+    const songs = new Map<string, WallSong & { index: number }>()
+    const plays = played.map((track) => {
+        const key = `${track.name}:::${track.artist}`
+        const song = songs.get(key) ?? {
+            index: songs.size,
+            name: track.name,
+            artist: track.artist,
+            cover: null,
+            href: trackHref(track)
+        }
+        song.cover ??= track.image ?? null
+        songs.set(key, song)
+        return song.index
+    })
+
+    // Some plays are scrobbled without art that Last.fm does have on the song's own page
+    await Promise.all(
+        [...songs.values()]
+            .filter((song) => !song.cover)
+            .slice(0, MISSING_COVERS)
+            .map(async (song) => {
+                song.cover = (await getSong(song.artist, song.name))?.image ?? null
+            })
     )
-    const displayTracks = groupedTracks.slice(0, RECENT_ROWS)
 
-    if (displayTracks.length === 0) return null
+    const oldest = playedAt(played[played.length - 1].date)
+    const span = oldest && formatDistanceToNowStrict(oldest)
+    const count = `${songs.size} ${songs.size === 1 ? 'song' : 'songs'}`
 
     return (
         <StreamFade>
-            <section>
-                <SectionTitle>{recentTitle}</SectionTitle>
-                <ol>
-                    {displayTracks.map((track, index) => (
-                        <li key={`${track.key}-${index}`} className="border-b border-border/60 last:border-b-0">
-                            <Link href={trackHref(track)} className="group flex items-center gap-3 py-2.5">
-                                {/* Small and repeated, so a plain thumbnail, and decorative: the name is beside it */}
-                                <span className="relative w-10 h-10 rounded-[6px] ban:rounded-[2px] overflow-hidden shrink-0 bg-muted">
-                                    <RemoteImage
-                                        sources={[track.image, track.imageLarge]}
-                                        alt=""
-                                        fallback={
-                                            <FiHeadphones className="absolute inset-0 m-auto w-3.5 h-3.5 text-muted-foreground" />
-                                        }
-                                    />
-                                </span>
-                                <span className="flex-1 min-w-0">
-                                    <span className="flex items-baseline gap-2">
-                                        <span className="font-medium truncate group-hover:text-[hsl(var(--accent))] transition-colors">
-                                            {track.name}
-                                        </span>
-                                        {track.count > 1 && (
-                                            <span className="data shrink-0 text-sm text-muted-foreground">
-                                                ×{track.count}
-                                            </span>
-                                        )}
-                                    </span>
-                                    <span className="block text-sm text-muted-foreground truncate">{track.artist}</span>
-                                </span>
-                                <span className="data shrink-0 text-sm text-muted-foreground">
-                                    {scrobbledAgo(track.date)}
-                                </span>
-                            </Link>
-                        </li>
-                    ))}
-                </ol>
+            <section className="mt-16">
+                <SectionTitle aside={`last ${played.length}`}>{wallTitle}</SectionTitle>
+                <Wall
+                    songs={[...songs.values()].map(({ index: _, ...song }) => song)}
+                    plays={plays}
+                    rest={span ? `${count} in ${span}` : count}
+                />
             </section>
         </StreamFade>
     )

@@ -55,13 +55,13 @@ export function Cover({ sources, alt, frequency, gradient, className, priority }
                     thickness={4}
                     rounded="rounded-[14px] ban:rounded-[5px]"
                 >
-                    <span className="relative block aspect-square rounded-[10px] ban:rounded-[2px] overflow-hidden bg-muted">
+                    <span className="relative block aspect-square rounded-[10px] ban:rounded-[2px] overflow-hidden bg-muted reprint">
                         {art}
                     </span>
                 </RepeatRing>
             ) : (
                 <span className="relative block aspect-square rounded-[10px] ban:rounded-[2px] overflow-hidden bg-muted outline outline-[4px] outline-[hsl(var(--vinyl))]">
-                    {art}
+                    <span className="reprint absolute inset-0">{art}</span>
                 </span>
             )}
         </span>

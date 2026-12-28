@@ -1,0 +1,94 @@
+/* ─── /using ────────────────────────────────────────────────────────────────
+   The desk photo is one sticker with a dark sheet over it for every thing
+   that can be switched off. See using/_components/desk.tsx. */
+
+/* The name of a thing goes in the gap that's under the photo anyway, so there's
+   nothing to see there until there's a name, and nothing moves for it */
+.desk {
+    position: relative;
+    max-width: 20rem;
+    margin-bottom: 4.25rem;
+}
+
+@media (min-width: 640px) {
+    .desk {
+        max-width: 34rem;
+    }
+}
+
+.desk-photo {
+    display: block;
+    width: 100%;
+    rotate: -0.6deg;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.desk-photo[data-hot='true'] {
+    cursor: pointer;
+}
+
+.desk-photo svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+/* A screen goes off at once. The room takes a moment to notice */
+.desk-room {
+    fill: #02030b;
+    transition: opacity 420ms var(--ease-out);
+}
+
+.desk-dark {
+    fill: #04050d;
+    opacity: 0;
+    transition: opacity 90ms linear;
+}
+
+.desk-dark[data-on='true'] {
+    opacity: 1;
+}
+
+.desk-cut {
+    fill: none;
+    stroke: hsl(var(--vinyl));
+    stroke-width: 9;
+    stroke-linejoin: round;
+    opacity: 0;
+    transition: opacity 140ms;
+}
+
+html[data-persona='ban'] .desk-cut {
+    stroke: hsl(var(--mint));
+    stroke-width: 6;
+}
+
+.desk-cut[data-on='true'] {
+    opacity: 1;
+}
+
+/* For the keyboard: the cut line is its focus ring */
+.desk-key {
+    position: absolute;
+    pointer-events: none;
+}
+
+.desk-key:focus-visible {
+    outline: none;
+}
+
+.desk-name {
+    position: absolute;
+    top: 100%;
+    inset-inline: 0;
+    margin-top: 0.55rem;
+    line-height: 1.25;
+}
+
+/* Taking over: the dark sheets don't turn with the photo, so they get out of the way */
+html.flipping .desk-photo svg {
+    visibility: hidden;
+}

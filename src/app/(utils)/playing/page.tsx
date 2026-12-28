@@ -1,15 +1,19 @@
+import { Suspense, cache } from 'react'
 import { Metadata } from 'next'
 import { api } from '@/trpc/server'
 import { GiGamepad } from 'react-icons/gi'
 import { FaXbox } from 'react-icons/fa'
 import Link from 'next/link'
 import { slugify, fetchXboxGames, fetchSteamArt, formatHours, xboxArt } from '@/lib/steam'
-import { GamePortrait } from './_components/game-portrait'
-
 import { constructMetadata } from '@/lib/metadata'
 import { PageHeader } from '@/components/ui/page-header'
 import { RemoteImage } from '@/components/ui/remote-image'
+import { SkeletonLine, SkeletonTile } from '@/components/ui/signal-skeleton'
+import { StreamFade } from '@/components/ui/stream-fade'
+import { BanInk } from '@/components/ban-ink'
 import { Persona } from '@/components/persona'
+import { ToScale, type ScaleGame } from './_components/to-scale'
+import '@/styles/pages/playing.css'
 
 export const metadata: Metadata = constructMetadata({
     title: 'Playing',
@@ -20,84 +24,38 @@ export const metadata: Metadata = constructMetadata({
 
 /**
  * How bad the unplayed share of the library is. Alen reads it as a status,
- * Ban as a charge he pleads to. The bar takes the same tone as the label.
+ * Ban as a charge he pleads to.
  */
 function backlogStatus(ratio: number) {
-    const accent = { tone: 'text-[hsl(var(--accent))]', bar: 'bg-[hsl(var(--accent))]' }
-    if (ratio < 0.15) return { alen: 'under control', ban: 'not a crime', ...accent }
-    if (ratio < 0.35) return { alen: 'fine', ban: 'not guilty', ...accent }
+    const tone = 'text-[hsl(var(--accent))]'
+    if (ratio < 0.15) return { alen: 'under control', ban: 'not a crime', tone }
+    if (ratio < 0.35) return { alen: 'fine', ban: 'not guilty', tone }
     // The darker shades in light mode, so the words stay readable on the white sheet
-    if (ratio < 0.55)
-        return {
-            alen: 'getting bad',
-            ban: 'no comment',
-            tone: 'text-amber-700 dark:text-amber-400',
-            bar: 'bg-amber-500'
-        }
-    if (ratio < 0.75)
-        return {
-            alen: 'bad',
-            ban: 'they were on sale',
-            tone: 'text-orange-700 dark:text-orange-400',
-            bar: 'bg-orange-500'
-        }
-    return { alen: 'beyond saving', ban: 'guilty, and happy about it', tone: 'text-destructive', bar: 'bg-destructive' }
+    if (ratio < 0.55) return { alen: 'getting bad', ban: 'no comment', tone: 'text-amber-700 dark:text-amber-400' }
+    if (ratio < 0.75) return { alen: 'bad', ban: 'they were on sale', tone: 'text-orange-700 dark:text-orange-400' }
+    return { alen: 'beyond saving', ban: 'guilty, and happy about it', tone: 'text-destructive' }
 }
 
-export default async function Playing() {
-    const showReviews = process.env.SHOW_REVIEWS === 'true'
-    const [recentData, ownedData, xboxGames, reviewsData] = await Promise.all([
-        api.gaming.getRecentlyPlayed(),
-        api.gaming.getOwnedGames(),
-        fetchXboxGames(),
-        showReviews ? api.reviews.getReviewsByType({ type: 'GAME' }) : Promise.resolve([])
-    ])
+/**
+ * Each source is asked once per request and shared by the sections below, so
+ * the page goes out at once and each part arrives when its own source has
+ * answered. Xbox is the slow one, and nothing else waits for it.
+ */
+const getOwned = cache(async () => (await api.gaming.getOwnedGames()).steam)
+const getRecent = cache(async () => (await api.gaming.getRecentlyPlayed()).steam)
+/** Xbox lists its launchers as games. A real one has a score to earn */
+const getXbox = cache(async () => (await fetchXboxGames()).filter((game) => game.maxGamerscore > 0))
 
-    const recentGames = recentData.steam
-    const ownedGames = ownedData.steam
-    const hasData = recentGames || ownedGames || xboxGames.length > 0
+const getXboxOnly = cache(async () => {
+    const [xbox, owned] = await Promise.all([getXbox(), getOwned()])
+    const onSteam = new Set(owned?.games.map((game) => slugify(game.name)))
+    return xbox.filter((game) => !onSteam.has(slugify(game.name)))
+})
 
-    // Total Steam playtime, and the same number in days
-    const totalHours = ownedGames
-        ? Math.round(ownedGames.games.reduce((sum, g) => sum + g.playtime_forever_hours, 0))
-        : 0
-    const totalDays = Math.round(totalHours / 24)
-    const hours = totalHours.toLocaleString('en-US')
+/** Past this share of the most played game's width, a 32px icon isn't enough */
+const ICON_UP_TO = 0.036
 
-    // "69 games on Steam, 22 on Xbox", or whichever half answered
-    const libraryCounts = [
-        ownedGames ? `${ownedGames.total_games} games on Steam` : null,
-        xboxGames.length > 0 ? `${xboxGames.length}${ownedGames ? '' : ' games'} on Xbox` : null
-    ]
-        .filter((part): part is string => part !== null)
-        .join(', ')
-
-    // Get recently played appids to exclude from Steam library list
-    const recentAppIds = new Set(recentGames?.map((g) => g.appid) || [])
-
-    // Xbox entries, minus anything also owned on Steam, most recently played first
-    const steamSlugs = new Set(ownedGames?.games.map((g) => slugify(g.name)) || [])
-    const playedAt = (iso?: string) => (iso ? Date.parse(iso) || 0 : 0)
-    const xboxOnly = xboxGames
-        .filter((g) => !steamSlugs.has(slugify(g.name)))
-        .sort((a, b) => playedAt(b.lastPlayed) - playedAt(a.lastPlayed))
-
-    // Steam library, ranked by hours
-    const libraryGames = ownedGames
-        ? ownedGames.games.filter((game) => game.playtime_forever > 0 && !recentAppIds.has(game.appid))
-        : []
-
-    const artFor = await fetchSteamArt([...(recentGames ?? []), ...libraryGames].map((g) => g.appid))
-
-    // Backlog meter
-    const unplayed = ownedGames ? ownedGames.games.filter((g) => g.playtime_forever === 0).length : 0
-    const backlogRatio = ownedGames && ownedGames.total_games > 0 ? unplayed / ownedGames.total_games : 0
-    const backlog = backlogStatus(backlogRatio)
-    const backlogPct = Math.round(backlogRatio * 100)
-    const unplayedGames = unplayed === 1 ? 'game' : 'games'
-
-    const [featured, ...alsoRecent] = recentGames ?? []
-
+export default function Playing() {
     return (
         <div className="sheet page-in">
             <PageHeader word="playing" title="Playing" banTitle="Wins">
@@ -107,246 +65,280 @@ export default async function Playing() {
                         ban="Story games and JRPGs. Persona changed his brain chemistry. I took it from there."
                     />
                 </p>
-                {libraryCounts && (
-                    <p className="data mt-2 text-[0.95rem] text-muted-foreground">
-                        {libraryCounts}.
-                        {totalHours > 0 && (
-                            <Persona
-                                alen={` ${hours} hours, which is ${totalDays} days.`}
-                                ban={` ${hours} hours. That's ${totalDays} days and I'd do it again.`}
-                            />
-                        )}
-                    </p>
-                )}
+                <Suspense fallback={<SkeletonLine className="data mt-2 text-[0.95rem]" width="22rem" />}>
+                    <LibraryLine />
+                </Suspense>
             </PageHeader>
 
-            {/* Recently played (Steam). The one on top is this page's sticker; the rest are rows under it */}
-            {featured && (
-                <section>
-                    <SectionTitle aside="steam, past 2 weeks">recently played</SectionTitle>
-                    <div className="flex items-center gap-6 sm:gap-10">
-                        <Link href={`/playing/${slugify(featured.name)}`} className="group shrink-0">
-                            <span className="relative block w-28 sm:w-40 aspect-[2/3] rounded-[10px] ban:rounded-[2px] overflow-hidden bg-muted outline outline-[4px] outline-[hsl(var(--vinyl))] [filter:var(--sticker-shadow)] -rotate-3 group-hover:-rotate-1 transition-transform duration-300">
-                                <GamePortrait
-                                    portraitSrc={artFor(featured.appid).portrait}
-                                    headerSrc={artFor(featured.appid).header}
-                                    name={featured.name}
-                                />
-                            </span>
-                        </Link>
-                        <div className="min-w-0 flex-1">
-                            <Link href={`/playing/${slugify(featured.name)}`} className="group block">
-                                <span className="display block text-[clamp(1.4rem,4.5vw,2.2rem)] text-balance break-words group-hover:text-[hsl(var(--accent))] transition-colors">
-                                    {featured.name}
-                                </span>
-                            </Link>
-                            <p className="data mt-2 text-sm text-muted-foreground">
-                                {featured.playtime_2weeks_hours > 0 && (
-                                    <span className="text-[hsl(var(--signal))] font-semibold">
-                                        {formatHours(featured.playtime_2weeks_hours)} recently
-                                    </span>
-                                )}
-                                {featured.playtime_2weeks_hours > 0 && featured.playtime_forever_hours > 0 && ', '}
-                                {featured.playtime_forever_hours > 0 &&
-                                    `${formatHours(featured.playtime_forever_hours)} total`}
-                            </p>
-
-                            {alsoRecent.length > 0 && (
-                                <ul className="mt-5 max-w-[26rem]">
-                                    {alsoRecent.map((game) => (
-                                        <li key={game.appid} className="border-t border-border/60">
-                                            <Link
-                                                href={`/playing/${slugify(game.name)}`}
-                                                className="group flex items-center gap-3 py-2"
-                                            >
-                                                <span className="relative w-8 aspect-[2/3] shrink-0 rounded-[4px] ban:rounded-none overflow-hidden bg-muted">
-                                                    {/* Too narrow for GamePortrait's header tile */}
-                                                    <RemoteImage
-                                                        sources={[
-                                                            artFor(game.appid).portrait,
-                                                            artFor(game.appid).header
-                                                        ]}
-                                                        alt=""
-                                                        fallback={
-                                                            <GiGamepad className="absolute inset-0 m-auto w-3.5 h-3.5 text-muted-foreground" />
-                                                        }
-                                                    />
-                                                </span>
-                                                <span className="flex-1 min-w-0 font-medium truncate group-hover:text-[hsl(var(--accent))] transition-colors">
-                                                    {game.name}
-                                                </span>
-                                                {game.playtime_2weeks_hours > 0 && (
-                                                    <span className="data shrink-0 text-sm text-muted-foreground">
-                                                        {formatHours(game.playtime_2weeks_hours)}
-                                                    </span>
-                                                )}
-                                            </Link>
-                                        </li>
-                                    ))}
-                                </ul>
-                            )}
-                        </div>
-                    </div>
-                </section>
+            <BanInk />
+            <Suspense fallback={<ScaleSkeleton />}>
+                <ScaleSection />
+            </Suspense>
+            <Suspense fallback={null}>
+                <RecentSection />
+            </Suspense>
+            {process.env.SHOW_REVIEWS === 'true' && (
+                <Suspense fallback={null}>
+                    <ReviewsSection />
+                </Suspense>
             )}
+            <Suspense fallback={null}>
+                <XboxSection />
+            </Suspense>
+        </div>
+    )
+}
 
-            {/* Reviews, when they're switched on */}
-            {showReviews && reviewsData && reviewsData.length > 0 && (
-                <section className="column mt-16">
-                    <SectionTitle>
-                        <Persona alen="my reviews" ban="his reviews" />
-                    </SectionTitle>
-                    <ul>
-                        {reviewsData.map((review) => (
-                            <li
-                                key={review.id}
-                                className="flex items-start gap-4 py-3 border-b border-border/60 last:border-b-0"
+/** The case and its caption, which is most of what the section is before anything in it is known */
+function ScaleSkeleton() {
+    return (
+        <div className="to-scale" aria-hidden="true">
+            <SkeletonTile className="w-[min(70cqw,410px)] aspect-[2/3] rounded-[9px] ban:rounded-[2px]" />
+            <div className="scale-name" />
+        </div>
+    )
+}
+
+/** "69 games on Steam, 21 on Xbox. 3,323 hours, which is 138 days.", or whichever half answered */
+async function LibraryLine() {
+    const [owned, xbox] = await Promise.all([getOwned(), getXboxOnly()])
+    const counts = [
+        owned ? `${owned.games.length} games on Steam` : null,
+        xbox.length > 0 ? `${xbox.length}${owned ? '' : ' games'} on Xbox` : null
+    ].filter((part): part is string => part !== null)
+    if (counts.length === 0) return null
+
+    const total = (owned?.games.reduce((sum, game) => sum + game.playtime_forever, 0) ?? 0) / 60
+    const hours = Math.round(total).toLocaleString('en-US')
+    const days = Math.round(total / 24)
+
+    return (
+        <p className="data mt-2 text-[0.95rem] text-muted-foreground">
+            {counts.join(', ')}.
+            {total > 0 && (
+                <Persona
+                    alen={` ${hours} hours, which is ${days} days.`}
+                    ban={` ${hours} hours. That's ${days} days and I'd do it again.`}
+                />
+            )}
+        </p>
+    )
+}
+
+/** The Steam library, sized by hours, with the unplayed ones inside the most played one */
+async function ScaleSection() {
+    const owned = await getOwned()
+    const played = owned?.games.filter((game) => game.playtime_forever > 0) ?? []
+    if (!owned || played.length === 0) {
+        // Something else is still worth showing if Xbox has it, so this waits to find out
+        return (await getXboxOnly()).length > 0 ? null : <NoGames />
+    }
+
+    const unplayed = owned.games.filter((game) => game.playtime_forever === 0)
+    const artFor = await fetchSteamArt(owned.games.map((game) => game.appid))
+    const most = played[0].playtime_forever
+
+    const toScale = (game: (typeof owned.games)[number], index: number): ScaleGame => {
+        const { portrait, portraitLarge, header } = artFor(game.appid)
+        const k = Number(Math.sqrt(game.playtime_forever / most).toFixed(4))
+        const covers = [portrait, header]
+        return {
+            name: game.name,
+            href: `/playing/${slugify(game.name)}`,
+            label: k > 0 ? formatHours(game.playtime_forever_hours) : 'never opened',
+            k,
+            art:
+                k > 0 && k < ICON_UP_TO
+                    ? [game.img_icon_url, ...covers]
+                    : k > 0 && index === 0
+                      ? [portraitLarge, ...covers]
+                      : covers,
+            big: covers
+        }
+    }
+
+    const total = Math.round(owned.games.reduce((sum, game) => sum + game.playtime_forever, 0) / 60)
+    const share = unplayed.length / owned.games.length
+    const status = backlogStatus(share)
+    const percent = Math.round(share * 100)
+    const games = unplayed.length === 1 ? 'game' : 'games'
+    const hours = `${Math.round(most / 60).toLocaleString('en-US')} of ${total.toLocaleString('en-US')} hours`
+
+    return (
+        <StreamFade>
+            <section>
+                <ToScale
+                    played={played.map(toScale)}
+                    unplayed={unplayed.map(toScale)}
+                    rest={<Persona alen={`${hours}, to scale`} ban={`${hours}. To scale.`} />}
+                    backlog={
+                        <>
+                            <p className="display text-[1.15rem] leading-[1.35]">
+                                <Persona
+                                    alen={`${unplayed.length} unplayed ${games}`}
+                                    ban={`${unplayed.length} ${games} bought, never played`}
+                                />
+                            </p>
+                            <p className="flex flex-wrap items-baseline gap-x-3">
+                                <span className={`hand text-[1.1rem] ${status.tone}`}>
+                                    <Persona alen={`status: ${status.alen}`} ban={`I say: ${status.ban}`} />
+                                </span>
+                                <span className="data text-[0.95rem] text-muted-foreground">
+                                    <Persona
+                                        alen={`${percent}% of the library, never opened.`}
+                                        ban={`${percent}% of the library. He bought them.`}
+                                    />
+                                </span>
+                            </p>
+                        </>
+                    }
+                />
+            </section>
+        </StreamFade>
+    )
+}
+
+async function RecentSection() {
+    const recent = await getRecent()
+    if (!recent?.length) return null
+    const artFor = await fetchSteamArt(recent.map((game) => game.appid))
+
+    return (
+        <StreamFade>
+            <section className="column mt-16">
+                <SectionTitle aside="steam, past 2 weeks">recently played</SectionTitle>
+                <ul>
+                    {recent.map((game) => (
+                        <li key={game.appid} className="border-b border-border/60 last:border-b-0">
+                            <Link
+                                href={`/playing/${slugify(game.name)}`}
+                                className="group flex items-center gap-3 py-2.5"
                             >
-                                <span className="relative w-24 aspect-[460/215] shrink-0 rounded-[4px] ban:rounded-none overflow-hidden bg-muted">
+                                <span className="reprint relative w-8 aspect-[2/3] shrink-0 rounded-[4px] ban:rounded-none overflow-hidden bg-muted">
                                     <RemoteImage
-                                        sources={[review.image]}
+                                        sources={[artFor(game.appid).portrait, artFor(game.appid).header]}
                                         alt=""
                                         fallback={
-                                            <GiGamepad className="absolute inset-0 m-auto w-5 h-5 text-muted-foreground" />
+                                            <GiGamepad className="absolute inset-0 m-auto w-3.5 h-3.5 text-muted-foreground" />
                                         }
                                     />
                                 </span>
-                                <span className="flex-1 min-w-0">
-                                    <span className="flex items-baseline gap-2">
-                                        <span className="font-semibold truncate">{review.name}</span>
-                                        {review.rating && (
-                                            <span className="data shrink-0 text-sm text-muted-foreground">
-                                                {review.rating}/10
-                                            </span>
-                                        )}
-                                    </span>
-                                    <span className="block text-sm text-muted-foreground line-clamp-2 leading-relaxed">
-                                        {review.content}
-                                    </span>
+                                <span className="flex-1 min-w-0 font-medium truncate group-hover:text-[hsl(var(--accent))] transition-colors">
+                                    {game.name}
                                 </span>
-                            </li>
-                        ))}
-                    </ul>
-                </section>
-            )}
+                                {game.playtime_2weeks_hours > 0 && (
+                                    <span className="data shrink-0 text-sm text-muted-foreground">
+                                        {formatHours(game.playtime_2weeks_hours)}
+                                    </span>
+                                )}
+                            </Link>
+                        </li>
+                    ))}
+                </ul>
+            </section>
+        </StreamFade>
+    )
+}
 
-            {/* Steam library, ranked by hours: plain thumbnails, a shelf rather than a wall of stickers */}
-            {libraryGames.length > 0 && (
-                <section className="mt-16">
-                    <SectionTitle aside="ranked by hours">steam library</SectionTitle>
-                    <ol className="grid grid-cols-4 sm:grid-cols-5 lg:grid-cols-8 gap-x-2.5 gap-y-4 sm:gap-x-4 sm:gap-y-5">
-                        {libraryGames.map((game) => (
-                            <li key={game.appid} className="min-w-0">
-                                <Link href={`/playing/${slugify(game.name)}`} className="group block">
-                                    <span className="relative block aspect-[2/3] rounded-[6px] ban:rounded-none overflow-hidden bg-muted transition-transform duration-200 group-hover:-translate-y-0.5">
-                                        <GamePortrait
-                                            portraitSrc={artFor(game.appid).portrait}
-                                            headerSrc={artFor(game.appid).header}
-                                            name={game.name}
-                                        />
-                                    </span>
-                                    <span className="block mt-1.5 text-xs sm:text-[0.85rem] font-medium leading-tight truncate group-hover:text-[hsl(var(--accent))] transition-colors">
-                                        {game.name}
-                                    </span>
-                                    {/* A minute or two rounds to 0.0 hours, so those are given in minutes */}
-                                    <span className="data block text-xs text-muted-foreground">
-                                        {game.playtime_forever_hours > 0
-                                            ? formatHours(game.playtime_forever_hours)
-                                            : `${game.playtime_forever} min`}
-                                    </span>
-                                </Link>
-                            </li>
-                        ))}
-                    </ol>
-
-                    {/* The backlog: a sentence and a bar, no box */}
-                    {unplayed > 0 && ownedGames && (
-                        <div className="column mt-12">
-                            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                                <p className="font-medium">
-                                    <Persona
-                                        alen={`backlog: ${unplayed} unplayed ${unplayedGames}`}
-                                        ban={`${unplayed} ${unplayedGames} bought, never played`}
-                                    />
-                                </p>
-                                <p className={`hand text-[1.1rem] ${backlog.tone}`}>
-                                    <Persona alen={`status: ${backlog.alen}`} ban={`I say: ${backlog.ban}`} />
-                                </p>
-                            </div>
-                            <div
-                                className="mt-2 h-[5px] rounded-full ban:rounded-none bg-foreground/[0.07] overflow-hidden"
-                                aria-hidden="true"
-                            >
-                                <div
-                                    className={`h-full rounded-full ban:rounded-none ${backlog.bar}`}
-                                    style={{ width: `${backlogPct}%` }}
-                                />
-                            </div>
-                            <p className="data mt-2 text-sm text-muted-foreground">
-                                <Persona
-                                    alen={`${backlogPct}% of the library, never opened.`}
-                                    ban={`${backlogPct}% of the library. He bought them.`}
-                                />
-                            </p>
-                        </div>
-                    )}
-                </section>
-            )}
-
-            {/* Xbox library */}
-            {xboxOnly.length > 0 && (
-                <section className="column mt-16">
-                    <SectionTitle aside="by last played">xbox library</SectionTitle>
-                    <ul>
-                        {xboxOnly.map((game) => (
-                            <li key={game.titleId} className="border-b border-border/60 last:border-b-0">
-                                <Link
-                                    href={`/playing/${slugify(game.name)}`}
-                                    className="group flex items-center gap-3 py-2.5"
-                                >
-                                    {/* Small and repeated, so a plain thumbnail */}
-                                    <span className="relative w-10 h-10 shrink-0 rounded-[6px] ban:rounded-none overflow-hidden bg-muted">
-                                        <RemoteImage
-                                            sources={[game.image && xboxArt(game.image, 120)]}
-                                            alt=""
-                                            fallback={
-                                                <FaXbox className="absolute inset-0 m-auto w-3.5 h-3.5 text-muted-foreground" />
-                                            }
-                                        />
-                                    </span>
-                                    <span className="flex-1 min-w-0 font-medium truncate group-hover:text-[hsl(var(--accent))] transition-colors">
-                                        {game.name}
-                                    </span>
-                                    {game.maxGamerscore > 0 && (
-                                        <span className="data shrink-0 text-sm text-muted-foreground">
-                                            {game.currentGamerscore}/{game.maxGamerscore} G
-                                        </span>
-                                    )}
-                                </Link>
-                            </li>
-                        ))}
-                    </ul>
-                </section>
-            )}
-
-            {/* Neither platform answered: the outline where the game would be, and why */}
-            {!hasData && (
-                <section className="flex items-center gap-6 sm:gap-10">
-                    <span
-                        aria-hidden="true"
-                        className="relative block shrink-0 w-28 sm:w-40 aspect-[2/3] -rotate-3 rounded-[10px] ban:rounded-[2px] border-2 border-dashed border-muted-foreground/40"
+async function ReviewsSection() {
+    const reviewsData = await api.reviews.getReviewsByType({ type: 'GAME' })
+    if (reviewsData.length === 0) return null
+    return (
+        <section className="column mt-16">
+            <SectionTitle>
+                <Persona alen="my reviews" ban="his reviews" />
+            </SectionTitle>
+            <ul>
+                {reviewsData.map((review) => (
+                    <li
+                        key={review.id}
+                        className="flex items-start gap-4 py-3 border-b border-border/60 last:border-b-0"
                     >
-                        <GiGamepad className="absolute inset-0 m-auto w-1/4 h-1/4 text-muted-foreground/50" />
-                    </span>
-                    <p className="min-w-0 text-[1.08rem] leading-snug text-pretty">
-                        <Persona
-                            alen="couldn't load my games from Steam or Xbox."
-                            ban="Steam and Xbox aren't answering."
-                        />
-                    </p>
-                </section>
-            )}
-        </div>
+                        <span className="relative w-24 aspect-[460/215] shrink-0 rounded-[4px] ban:rounded-none overflow-hidden bg-muted">
+                            <RemoteImage
+                                sources={[review.image]}
+                                alt=""
+                                fallback={
+                                    <GiGamepad className="absolute inset-0 m-auto w-5 h-5 text-muted-foreground" />
+                                }
+                            />
+                        </span>
+                        <span className="flex-1 min-w-0">
+                            <span className="flex items-baseline gap-2">
+                                <span className="font-semibold truncate">{review.name}</span>
+                                {review.rating && (
+                                    <span className="data shrink-0 text-sm text-muted-foreground">
+                                        {review.rating}/10
+                                    </span>
+                                )}
+                            </span>
+                            <span className="block text-sm text-muted-foreground line-clamp-2 leading-relaxed">
+                                {review.content}
+                            </span>
+                        </span>
+                    </li>
+                ))}
+            </ul>
+        </section>
+    )
+}
+
+/** Xbox gives scores and no hours, so these can't be drawn to scale */
+async function XboxSection() {
+    const playedAt = (iso?: string) => (iso ? Date.parse(iso) || 0 : 0)
+    const games = [...(await getXboxOnly())].sort((a, b) => playedAt(b.lastPlayed) - playedAt(a.lastPlayed))
+    if (games.length === 0) return null
+
+    return (
+        <StreamFade>
+            <section className="column mt-16">
+                <SectionTitle aside="by last played">xbox library</SectionTitle>
+                <ul>
+                    {games.map((game) => (
+                        <li key={game.titleId} className="border-b border-border/60 last:border-b-0">
+                            <Link
+                                href={`/playing/${slugify(game.name)}`}
+                                className="group flex items-center gap-3 py-2.5"
+                            >
+                                {/* Small and repeated, so a plain thumbnail */}
+                                <span className="reprint relative w-10 h-10 shrink-0 rounded-[6px] ban:rounded-none overflow-hidden bg-muted">
+                                    <RemoteImage
+                                        sources={[game.image && xboxArt(game.image, 120)]}
+                                        alt=""
+                                        fallback={
+                                            <FaXbox className="absolute inset-0 m-auto w-3.5 h-3.5 text-muted-foreground" />
+                                        }
+                                    />
+                                </span>
+                                <span className="flex-1 min-w-0 font-medium truncate group-hover:text-[hsl(var(--accent))] transition-colors">
+                                    {game.name}
+                                </span>
+                                <span className="data shrink-0 text-sm text-muted-foreground">
+                                    {game.currentGamerscore}/{game.maxGamerscore} G
+                                </span>
+                            </Link>
+                        </li>
+                    ))}
+                </ul>
+            </section>
+        </StreamFade>
+    )
+}
+
+/** Neither platform answered: the outline where the game would be, and why */
+function NoGames() {
+    return (
+        <section className="flex items-center gap-6 sm:gap-10">
+            <span
+                aria-hidden="true"
+                className="relative block shrink-0 w-28 sm:w-40 aspect-[2/3] -rotate-3 rounded-[10px] ban:rounded-[2px] border-2 border-dashed border-muted-foreground/40"
+            >
+                <GiGamepad className="absolute inset-0 m-auto w-1/4 h-1/4 text-muted-foreground/50" />
+            </span>
+            <p className="min-w-0 text-[1.08rem] leading-snug text-pretty">
+                <Persona alen="couldn't load my games from Steam or Xbox." ban="Steam and Xbox aren't answering." />
+            </p>
+        </section>
     )
 }
 

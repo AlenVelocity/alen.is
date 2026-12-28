@@ -26,3 +26,8 @@ export function setMinimalMotion(minimal: boolean) {
     }
     window.dispatchEvent(new Event(MOTION_PREF_EVENT))
 }
+
+/** The system asks for less motion. For handlers that start an animation: call it when they run, not on render. */
+export function wantsStill(): boolean {
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches
+}

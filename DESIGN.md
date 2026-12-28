@@ -140,7 +140,7 @@ Current stickers: `aliensheen` (watermelon alien), `ufosheens` (saucer),
 Aneth, Diana and Aarin for his birthday; Ban's side is his own edit, with the red antenna
 and the eyebrows, passed as `banSrc`).
 
-### The toys (`/building` only)
+### The toys on `/building`
 
 `/building` is the one page that is a pile of stickers. Alen asked for it to be
 more fun than a list, and later for the projects with the most character to
@@ -174,6 +174,39 @@ thing does, when you press it. None of them is a drawing of an app's window.
   foot of the page (`src/data/building-credits.ts`).
 
 The rest of the projects are "the drawer", grouped under lettered years.
+
+### The toys on `/using`, `/listening` and `/playing`
+
+These three have one toy each per person, made out of what the page already
+had. The rules above hold here too: no hints, nothing moves by itself, and the
+next press undoes the last.
+
+| Page         | Who  | The toy                               | Press it                                                    |
+| ------------ | ---- | ------------------------------------- | ----------------------------------------------------------- |
+| `/using`     | Alen | the desk photo                        | a thing on it switches off                                  |
+| `/using`     | Ban  | the same                              | he takes the whole desk down with it                        |
+| `/listening` | Alen | this week's songs as pads of stickers | one peels off for every play. Holding keeps peeling         |
+| `/listening` | Ban  | a blank for a song                    | whatever goes in is crossed out. It's Amber                 |
+| `/listening` | both | the last 200 plays as covers          | every play of that song stands up. Ban knocks the rest down |
+| `/playing`   | Alen | every Steam game, sized by its hours  | the biggest opens, with the unplayed ones inside            |
+| `/playing`   | Ban  | the same                              | he slams it                                                 |
+
+- They live in each page's `_components/`, the CSS in `styles/pages/<page>.css`.
+- The covers are live, from Last.fm and Steam, so nothing is baked. In Ban's
+  time they get his inks from an SVG filter: put `<BanInk />` on the page once
+  and `reprint` on the box around the picture.
+- When everything on the desk is off, the site's lights go off with it. They
+  come back with the first thing switched on.
+- What's in the desk photo isn't in the lists on `/using`, except the two
+  computers. Pointing at a thing shows its name and link in the gap under the
+  photo, and a press keeps them there.
+- The desk's outlines are drawn by hand over `setup` (`using/_components/desk.tsx`).
+  A new desk photo needs new outlines.
+- A crowd of small covers, or the things on the desk, is one tab stop, and the
+  arrow keys move inside it (`hooks/use-roving.ts`). A press between two goes to
+  the nearest, so the small ones don't need 40px each.
+- Every section waits for its own source and nothing else. When a source
+  doesn't answer, its section isn't there.
 
 ### Lettering
 
@@ -444,8 +477,8 @@ After editing the JSON, apply it with a targeted upsert, not
 
 - Don't put a border, a card or a shadow around text.
 - Don't use more than two stickers on a page (the home page has four, on
-  purpose, the adjective toys may have one big one, and `/building` is made of
-  them).
+  purpose, the adjective toys may have one big one, `/building` is made of
+  them, and the pads on `/listening` are one toy).
 - Don't use emoji where a sticker would go.
 - Don't animate anything the visitor didn't touch, except arrival and notes
   writing themselves.

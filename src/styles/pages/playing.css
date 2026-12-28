@@ -1,0 +1,217 @@
+/* ─── /playing: every game, sized by its hours ──────────────────────────────
+   See playing/_components/to-scale.tsx. The sizes are worked out here from
+   `--k`, so the server sends the picture finished and nothing jumps. */
+
+.to-scale {
+    container-type: inline-size;
+}
+
+.scale-field {
+    /* The most played game's width. Everything else is a share of it */
+    --most: min(70cqw, 410px);
+
+    position: relative;
+    line-height: 0;
+    cursor: pointer;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.scale-field::after {
+    content: '';
+    display: block;
+    clear: both;
+}
+
+.scale-field img {
+    -webkit-user-drag: none;
+}
+
+.scale-game {
+    --w: max(2px, calc(var(--k) * var(--most)));
+
+    position: relative;
+    display: inline-block;
+    vertical-align: bottom;
+    width: var(--w);
+    height: calc(var(--w) * 1.5);
+    margin: 0 4px 4px 0;
+    border-radius: min(4px, calc(var(--w) / 9));
+    overflow: hidden;
+    background: hsl(var(--muted));
+}
+
+html[data-persona='ban'] .scale-game {
+    border-radius: 0;
+}
+
+/* The case */
+.scale-case {
+    position: relative;
+    z-index: 2;
+    float: left;
+    width: var(--most);
+    height: calc(var(--most) * 1.5);
+    margin: 0 10px 8px 0;
+    border-radius: 9px;
+    perspective: 1900px;
+}
+
+.scale-lid {
+    position: absolute;
+    inset: 0;
+    border-radius: 9px;
+}
+
+.scale-inside {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+    grid-auto-rows: minmax(0, 1fr);
+    gap: 4px;
+    padding: 5px;
+    border-radius: 9px;
+    background: hsl(var(--vinyl));
+    pointer-events: none;
+}
+
+.scale-inside a {
+    position: relative;
+    border-radius: 2px;
+    overflow: hidden;
+    background: hsl(var(--muted));
+}
+
+/* The gaps between the covers go through to the lid, which closes it */
+.scale-case[data-open='true'] .scale-inside a {
+    pointer-events: auto;
+}
+
+.scale-door {
+    position: absolute;
+    inset: 0;
+    transform-origin: 0 50%;
+    transform-style: preserve-3d;
+    transition: transform 760ms cubic-bezier(0.3, 0.7, 0.2, 1);
+    pointer-events: none;
+}
+
+.scale-case[data-open='true'] .scale-door {
+    transform: rotateY(-96deg);
+    /* Pressing it goes through to the field, which shuts it */
+    pointer-events: auto;
+}
+
+.scale-door > * {
+    position: absolute;
+    inset: 0;
+    border-radius: 9px;
+    overflow: hidden;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    background: hsl(var(--vinyl));
+}
+
+.scale-front > span,
+.scale-lifted > span {
+    position: absolute;
+    inset: 5px;
+    border-radius: 5px;
+    overflow: hidden;
+    background: hsl(var(--muted));
+}
+
+.scale-back {
+    transform: rotateY(180deg);
+    /* The inside of the door, turned away from the light, so it isn't a white slab at night */
+    background: linear-gradient(90deg, rgb(20 26 38 / 0.34), rgb(20 26 38 / 0.1)), hsl(var(--vinyl));
+    box-shadow: inset 0 0 0 1px hsl(var(--border));
+}
+
+/* Which side of the door is showing. `backface-visibility` says it too, but
+   where 3D is flattened it does nothing and the closed case shows its inside,
+   so the two are also swapped when the door is edge-on, on the way out (a
+   little over half way through) and at once on the way back. */
+.scale-front,
+.scale-back {
+    transition: visibility 0s 20ms;
+}
+
+.scale-back {
+    visibility: hidden;
+}
+
+.scale-case[data-open='true'] :is(.scale-front, .scale-back) {
+    transition-delay: 405ms;
+}
+
+.scale-case[data-open='true'] .scale-front {
+    visibility: hidden;
+}
+
+.scale-case[data-open='true'] .scale-back {
+    visibility: visible;
+}
+
+/* One that has been picked up */
+.scale-lifted {
+    position: absolute;
+    z-index: 3;
+    left: 0;
+    top: 0;
+    aspect-ratio: 2 / 3;
+    border-radius: 10px;
+    background: hsl(var(--vinyl));
+    transform-origin: 0 0;
+    filter: var(--sticker-shadow);
+}
+
+html[data-persona='ban'] :is(.scale-case, .scale-lid, .scale-inside, .scale-door > *, .scale-lifted) {
+    border-radius: 2px;
+}
+
+/* His vinyl is black, and so is his night, so it gets an edge to be seen by */
+html[data-persona='ban'] :is(.scale-inside, .scale-front, .scale-lifted) {
+    box-shadow: 0 0 0 1px hsl(var(--border));
+}
+
+html[data-persona='ban'] :is(.scale-inside a, .scale-front > span, .scale-lifted > span) {
+    border-radius: 0;
+}
+
+:is(.scale-game, .scale-inside a):focus-visible,
+.scale-case:has(.scale-lid:focus-visible) {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+}
+
+/* What was pressed is named under the picture. On a short screen it waits at the bottom until you get there */
+.scale-name {
+    margin-top: 0.5rem;
+    padding: 0.5rem 0;
+    min-height: 6.2rem;
+}
+
+@media (min-width: 640px) {
+    .scale-name {
+        min-height: 4.6rem;
+    }
+}
+
+.scale-name[data-pressed='true'] {
+    position: sticky;
+    bottom: 0;
+    z-index: 4;
+    background: hsl(var(--background));
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .scale-door,
+    .scale-case .scale-front.scale-front,
+    .scale-case .scale-back.scale-back {
+        transition: none;
+    }
+}

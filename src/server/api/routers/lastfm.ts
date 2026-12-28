@@ -6,6 +6,8 @@ import { createTRPCRouter, publicProcedure } from '../trpc'
 const API_KEY = process.env.LASTFM_API_KEY ?? ''
 const USER_NAME = process.env.LASTFM_USERNAME ?? ''
 const TRACK_LIMIT = 50
+/** Last.fm sometimes never answers. Past this a page is better off without it */
+const PATIENCE_MS = 8000
 
 // Track interface for TypeScript
 interface Track {
@@ -43,7 +45,8 @@ export const lastFmRouter = createTRPCRouter({
                 if (USER_NAME) params.set('username', USER_NAME)
 
                 const response = await fetch(`https://ws.audioscrobbler.com/2.0/?${params}`, {
-                    next: { revalidate: 3600 }
+                    next: { revalidate: 3600 },
+                    signal: AbortSignal.timeout(PATIENCE_MS)
                 })
 
                 if (!response.ok) {
@@ -84,27 +87,35 @@ export const lastFmRouter = createTRPCRouter({
             }
         }),
 
-    getArtistImages: publicProcedure
-        .input(z.object({ artists: z.array(z.string().min(1)).max(10) }))
-        .query(async ({ input }) => {
-            const results = await Promise.allSettled(
-                input.artists.map(async (artist) => {
-                    // Use Deezer's free API — no auth required, returns artist photos
-                    const res = await fetch(
-                        `https://api.deezer.com/search/artist?q=${encodeURIComponent(artist)}&limit=1`,
-                        { next: { revalidate: 86400 } } // Cache for 24h
-                    )
-                    if (!res.ok) return { artist, image: null }
-                    const data = await res.json()
-                    const firstResult = data.data?.[0]
-                    return {
-                        artist,
-                        image: firstResult?.picture_medium || firstResult?.picture || null
-                    }
-                })
-            )
-            return results.map((r) => (r.status === 'fulfilled' ? r.value : { artist: '', image: null }))
-        }),
+    /** The songs played most in the last seven days, most played first. Last.fm sends no covers with these */
+    getTopTracks: publicProcedure.input(z.object({ limit: z.number().min(1).max(20) })).query(async ({ input }) => {
+        try {
+            const params = new URLSearchParams({
+                method: 'user.getTopTracks',
+                user: USER_NAME,
+                period: '7day',
+                limit: String(input.limit),
+                api_key: API_KEY,
+                format: 'json'
+            })
+            const response = await fetch(`https://ws.audioscrobbler.com/2.0/?${params}`, {
+                next: { revalidate: 600 },
+                signal: AbortSignal.timeout(PATIENCE_MS)
+            })
+            if (!response.ok) {
+                throw new Error('Failed to fetch top tracks from Last.fm')
+            }
+            const data = await response.json()
+            return ((data.toptracks?.track ?? []) as any[]).map((track) => ({
+                name: track.name as string,
+                artist: track.artist.name as string,
+                plays: Number(track.playcount)
+            }))
+        } catch (error) {
+            console.error('Error fetching top tracks:', error)
+            throw new Error("Last.fm isn't answering right now.")
+        }
+    }),
 
     getRecentTracks: publicProcedure
         .input(
@@ -118,7 +129,8 @@ export const lastFmRouter = createTRPCRouter({
         .query(async ({ input }) => {
             try {
                 const response = await fetch(
-                    `https://ws.audioscrobbler.com/2.0/?method=user.getrecenttracks&user=${input?.username || USER_NAME}&api_key=${API_KEY}&limit=${input?.limit || TRACK_LIMIT}&format=json`
+                    `https://ws.audioscrobbler.com/2.0/?method=user.getrecenttracks&user=${input?.username || USER_NAME}&api_key=${API_KEY}&limit=${input?.limit || TRACK_LIMIT}&format=json`,
+                    { signal: AbortSignal.timeout(PATIENCE_MS) }
                 )
 
                 if (!response.ok) {

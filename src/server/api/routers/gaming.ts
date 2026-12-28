@@ -1,6 +1,6 @@
 import { createTRPCRouter, publicProcedure } from '@/server/api/trpc'
 import { z } from 'zod'
-import { fetchGameDetails, fetchXboxGameAchievements } from '@/lib/steam'
+import { fetchGameDetails, fetchXboxGameAchievements, minutesToHours, steamIcon, STEAM_PATIENCE_MS } from '@/lib/steam'
 
 // Steam API configuration
 const STEAM_API_KEY = process.env.STEAM_API_KEY
@@ -74,7 +74,7 @@ export const gamingRouter = createTRPCRouter({
         if (STEAM_API_KEY && STEAM_ID_64) {
             try {
                 const url = `http://api.steampowered.com/IPlayerService/GetRecentlyPlayedGames/v0001/?key=${STEAM_API_KEY}&steamid=${STEAM_ID_64}&format=json`
-                const response = await fetch(url)
+                const response = await fetch(url, { signal: AbortSignal.timeout(STEAM_PATIENCE_MS) })
                 if (!response.ok) {
                     throw new Error(`Steam API failed with status ${response.status}`)
                 }
@@ -91,16 +91,12 @@ export const gamingRouter = createTRPCRouter({
                 steamData = parsedData.response.games
                     .map((game) => ({
                         ...game,
-                        img_icon_url: game.img_icon_url
-                            ? `http://media.steampowered.com/steamcommunity/public/images/apps/${game.appid}/${game.img_icon_url}.jpg`
-                            : `https://cdn.cloudflare.steamstatic.com/steam/apps/${game.appid}/header.jpg`,
+                        img_icon_url: steamIcon(game.appid, game.img_icon_url),
                         img_logo_url: game.img_logo_url
                             ? `http://media.steampowered.com/steamcommunity/public/images/apps/${game.appid}/${game.img_logo_url}.jpg`
                             : `https://cdn.cloudflare.steamstatic.com/steam/apps/${game.appid}/header.jpg`,
-                        playtime_2weeks_hours: game.playtime_2weeks
-                            ? Math.round((game.playtime_2weeks / 60) * 10) / 10
-                            : 0,
-                        playtime_forever_hours: Math.round((game.playtime_forever / 60) * 10) / 10
+                        playtime_2weeks_hours: minutesToHours(game.playtime_2weeks ?? 0),
+                        playtime_forever_hours: minutesToHours(game.playtime_forever)
                     }))
                     .sort((a, b) => (b.playtime_2weeks || 0) - (a.playtime_2weeks || 0))
             } catch (error) {
@@ -117,7 +113,7 @@ export const gamingRouter = createTRPCRouter({
         if (STEAM_API_KEY && STEAM_ID_64) {
             try {
                 const url = `http://api.steampowered.com/IPlayerService/GetOwnedGames/v0001/?key=${STEAM_API_KEY}&steamid=${STEAM_ID_64}&format=json&include_appinfo=true&include_played_free_games=true`
-                const response = await fetch(url)
+                const response = await fetch(url, { signal: AbortSignal.timeout(STEAM_PATIENCE_MS) })
                 if (!response.ok) {
                     throw new Error(`Steam API failed with status ${response.status}`)
                 }
@@ -136,13 +132,11 @@ export const gamingRouter = createTRPCRouter({
                     games: parsedData.response.games
                         .map((game) => ({
                             ...game,
-                            img_icon_url: game.img_icon_url
-                                ? `http://media.steampowered.com/steamcommunity/public/images/apps/${game.appid}/${game.img_icon_url}.jpg`
-                                : `https://cdn.cloudflare.steamstatic.com/steam/apps/${game.appid}/header.jpg`,
+                            img_icon_url: steamIcon(game.appid, game.img_icon_url),
                             img_logo_url: game.img_logo_url
                                 ? `http://media.steampowered.com/steamcommunity/public/images/apps/${game.appid}/${game.img_logo_url}.jpg`
                                 : `https://cdn.cloudflare.steamstatic.com/steam/apps/${game.appid}/header.jpg`,
-                            playtime_forever_hours: Math.round((game.playtime_forever / 60) * 10) / 10
+                            playtime_forever_hours: minutesToHours(game.playtime_forever)
                         }))
                         .sort((a, b) => b.playtime_forever - a.playtime_forever)
                 }
@@ -354,10 +348,8 @@ export const gamingRouter = createTRPCRouter({
                         img_logo_url: game.img_logo_url
                             ? `http://media.steampowered.com/steamcommunity/public/images/apps/${game.appid}/${game.img_logo_url}.jpg`
                             : `https://cdn.cloudflare.steamstatic.com/steam/apps/${game.appid}/header.jpg`,
-                        playtime_2weeks_hours: game.playtime_2weeks
-                            ? Math.round((game.playtime_2weeks / 60) * 10) / 10
-                            : 0,
-                        playtime_forever_hours: Math.round((game.playtime_forever / 60) * 10) / 10
+                        playtime_2weeks_hours: minutesToHours(game.playtime_2weeks ?? 0),
+                        playtime_forever_hours: minutesToHours(game.playtime_forever)
                     })) || null,
                 totalGames: ownedGames
             },

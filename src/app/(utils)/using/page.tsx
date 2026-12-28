@@ -1,12 +1,14 @@
-import { ExternalMark } from '@/components/ui/external-mark'
 import { Metadata } from 'next'
 import Image from 'next/image'
-import { TbArrowDown } from 'react-icons/tb'
 
 import { constructMetadata } from '@/lib/metadata'
 import { Sticker } from '@/components/sticker/sticker'
+import type { StickerName } from '@/components/sticker/catalog'
 import { PageHeader } from '@/components/ui/page-header'
 import { Persona } from '@/components/persona'
+import { Desk, type DeskId } from './_components/desk'
+import { RowLink, RowMark } from './_components/row-link'
+import '@/styles/pages/using.css'
 
 export const metadata: Metadata = constructMetadata({
     title: 'Using',
@@ -24,6 +26,8 @@ type GearItem = {
     inactive?: boolean
     href?: string
     image?: string
+    /** It's in the photo of the desk, so it is named and switched off there. Only the computers are listed too */
+    desk?: DeskId
 }
 
 type GearSection = {
@@ -31,6 +35,8 @@ type GearSection = {
     id?: string
     aside?: { alen: string; ban: string }
     items: GearItem[]
+    /** A photo of what's in it, after the list */
+    photo?: StickerName
 }
 
 const gearSections: GearSection[] = [
@@ -39,6 +45,7 @@ const gearSections: GearSection[] = [
         items: [
             {
                 name: 'MacBook Pro M6',
+                desk: 'macbook',
                 specs: '24GB, 1TB',
                 type: 'Laptop',
                 href: 'https://www.apple.com/macbook-pro/',
@@ -46,6 +53,7 @@ const gearSections: GearSection[] = [
             },
             {
                 name: 'Custom PC',
+                desk: 'pc',
                 specs: 'Ryzen 9 9950X, RTX 5070, 32GB DDR5. Full parts below',
                 type: 'Desktop',
                 href: '#pc-build'
@@ -54,6 +62,8 @@ const gearSections: GearSection[] = [
     },
     {
         title: 'Audio',
+        // The figures are standing on the IEMs' boxes
+        photo: 'shelf',
         items: [
             {
                 name: 'Edifier MR4',
@@ -114,6 +124,7 @@ const gearSections: GearSection[] = [
         items: [
             {
                 name: 'Nintendo Switch 2',
+                desk: 'switch',
                 specs: '7.9" 1080p at 120Hz, 256GB',
                 type: 'Console',
                 href: 'https://www.nintendo.com/us/gaming-systems/switch-2/'
@@ -126,13 +137,19 @@ const gearSections: GearSection[] = [
                 image: '/gear/meta-quest-3s.webp'
             },
             {
+                name: 'CybeArt Ghost Mousepad XXL',
+                type: 'Mousepad'
+            },
+            {
                 name: 'Sony DualSense 5',
+                desk: 'dualsense',
                 specs: 'Midnight Black, Bluetooth or USB-C',
                 type: 'Controller',
                 href: 'https://www.playstation.com/en-us/accessories/dualsense-wireless-controller/'
             },
             {
                 name: 'GameSir Cyclone 2',
+                desk: 'cyclone',
                 specs: 'TMR sticks, Hall triggers, Bluetooth or 2.4G',
                 type: 'Controller',
                 href: 'https://gamesir.com/products/gamesir-cyclone2-black',
@@ -145,6 +162,7 @@ const gearSections: GearSection[] = [
         items: [
             {
                 name: 'Alienware AW2726DM',
+                desk: 'alienware',
                 specs: '27" QD-OLED, 1440p at 240Hz',
                 type: 'Monitor',
                 href: 'https://www.dell.com/en-us/shop/alienware-27-240hz-qd-oled-gaming-monitor-aw2726dm/apd/210-bvrc/monitors-monitor-accessories',
@@ -152,6 +170,7 @@ const gearSections: GearSection[] = [
             },
             {
                 name: 'Lenovo Legion R27qc-30',
+                desk: 'legion',
                 specs: '27" 1500R VA, 1440p at 180Hz',
                 type: 'Monitor',
                 href: 'https://www.lenovo.com/us/en/p/accessories-and-software/monitors/gaming/67c6gac2us',
@@ -164,17 +183,15 @@ const gearSections: GearSection[] = [
         items: [
             {
                 name: 'Cosmic Byte Phantom TKL',
+                desk: 'keyboard',
                 specs: 'Hot-swap, gasket mount',
                 type: 'Keyboard',
                 href: 'https://www.thecosmicbyte.com/product/cosmic-byte-phantom-tkl-gasket-mechanical-wired-swappable-keyboard-with-prelubed-switches/'
             },
             {
                 name: 'CybeArt Artemis x Batman',
+                desk: 'mouse',
                 type: 'Mouse'
-            },
-            {
-                name: 'CybeArt Ghost Mousepad XXL',
-                type: 'Mousepad'
             }
         ]
     },
@@ -321,36 +338,23 @@ function GearRow({ item }: { item: GearItem }) {
               tone: STATE_PLAIN
           })
         : null
-    const isAnchor = Boolean(item.href?.startsWith('#'))
-
-    const rowClassName =
-        'group relative grid gap-x-6 gap-y-0.5 border-t border-border/70 py-3 sm:grid-cols-[7.5rem_minmax(0,1fr)]'
 
     // Inactive rows lose the ink on their name, so the whole row is grey. It is a colour and not
     // an opacity: the small print is 6:1 as it is, so much dimmer and it can't be read, and row
-    // opacity would also dim the hover preview, which should always show the item at full strength
+    // opacity would also dim the picture, which should always show the item at full strength
     const nameTone = item.inactive ? 'text-muted-foreground' : item.href ? 'group-hover:text-accent' : ''
 
-    const content = (
-        <>
-            {/* What kind of thing it is */}
-            <span className="label sm:pt-[0.2rem]">{item.type}</span>
-
-            {/* The thing, with its numbers underneath */}
-            <div className="min-w-0">
+    return (
+        <RowLink
+            href={item.href}
+            className="group relative flex items-center gap-4 border-t border-border/70 py-2.5 leading-snug"
+        >
+            <div className="min-w-0 flex-1">
                 <p className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
                     {/* Only a row that goes somewhere answers the pointer */}
                     <span className={`font-semibold transition-colors duration-150 ${nameTone}`}>
                         {item.name}
-                        {item.href &&
-                            (isAnchor ? (
-                                <TbArrowDown
-                                    className="ml-1 inline-block h-[1em] w-[1em] align-[-0.125em] text-[0.85em] text-muted-foreground"
-                                    aria-hidden="true"
-                                />
-                            ) : (
-                                <ExternalMark className="ml-1 text-[0.85em] text-muted-foreground" />
-                            ))}
+                        {item.href && <RowMark href={item.href} />}
                     </span>
                     {badge && (
                         <span className={`label shrink-0 ${badge.tone}`}>
@@ -358,101 +362,132 @@ function GearRow({ item }: { item: GearItem }) {
                         </span>
                     )}
                 </p>
-                {item.specs && <p className="data mt-0.5 text-sm text-muted-foreground">{item.specs}</p>}
+                {/* What kind of thing it is, then its numbers */}
+                <p className="mt-0.5 text-sm text-muted-foreground">
+                    <span className="label mr-2">{item.type}</span>
+                    {item.specs && <span className="data">{item.specs}</span>}
+                </p>
             </div>
 
-            {/* Product photo, on hover or keyboard focus, stuck on like a sticker. It fades and does not move */}
             {item.image && (
-                <div
-                    className="pointer-events-none absolute right-0 bottom-full z-30 mb-1 hidden opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 md:block"
-                    aria-hidden="true"
-                >
-                    <div className="relative h-32 w-32 rotate-3 overflow-hidden rounded-[14px] bg-[hsl(var(--vinyl))] ring-[3px] ring-[hsl(var(--vinyl))] [filter:var(--sticker-shadow)] ban:rounded-[3px]">
-                        <Image src={item.image} alt="" fill sizes="128px" className="object-contain p-3" />
-                    </div>
+                <>
+                    {/* A finger can't hover, so it gets the picture in the row */}
+                    <span
+                        className="relative h-11 w-11 shrink-0 overflow-hidden rounded-[8px] bg-[hsl(var(--vinyl))] ban:rounded-[2px] [@media(hover:hover)]:hidden"
+                        aria-hidden="true"
+                    >
+                        <Image src={item.image} alt="" fill sizes="44px" className="object-contain p-1" />
+                    </span>
+                    {/* A mouse, or keyboard focus, gets it bigger, stuck on like a sticker. It fades and does not move */}
+                    <span
+                        className="pointer-events-none absolute right-0 bottom-full z-30 mb-1 hidden opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 [@media(hover:hover)]:block"
+                        aria-hidden="true"
+                    >
+                        <span className="relative block h-32 w-32 rotate-3 overflow-hidden rounded-[14px] bg-[hsl(var(--vinyl))] ring-[3px] ring-[hsl(var(--vinyl))] [filter:var(--sticker-shadow)] ban:rounded-[3px]">
+                            <Image src={item.image} alt="" fill sizes="128px" className="object-contain p-3" />
+                        </span>
+                    </span>
+                </>
+            )}
+        </RowLink>
+    )
+}
+
+function GearList({ section }: { section: GearSection }) {
+    return (
+        <section id={section.id} className={section.id ? 'scroll-mt-24' : undefined}>
+            <div className="mb-3 flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+                <h2 className="display text-[1.3rem]">
+                    <Persona alen={section.title.toLowerCase()} ban={section.title} />
+                </h2>
+                {section.aside && (
+                    <p className="hand -rotate-2 text-[1.05rem]">
+                        <Persona alen={section.aside.alen} ban={section.aside.ban} />
+                    </p>
+                )}
+            </div>
+            {section.items.map((item) => (
+                <GearRow key={item.name} item={item} />
+            ))}
+            {section.photo && (
+                <div className="mt-7 flex">
+                    <Sticker name={section.photo} width={340} tilt={-2} flipOrder={2} className="max-w-[76vw]" />
                 </div>
             )}
-        </>
+        </section>
     )
-
-    if (item.href) {
-        if (isAnchor) {
-            return (
-                <a href={item.href} className={rowClassName}>
-                    {content}
-                </a>
-            )
-        }
-        return (
-            <a href={item.href} target="_blank" rel="noopener noreferrer" className={rowClassName}>
-                {content}
-            </a>
-        )
-    }
-
-    return <div className={rowClassName}>{content}</div>
 }
+
+/** In the order the eye finds them in the photo */
+const DESK_ORDER: DeskId[] = [
+    'alienware',
+    'legion',
+    'macbook',
+    'pc',
+    'keyboard',
+    'cyclone',
+    'dualsense',
+    'switch',
+    'mouse'
+]
+const onDesk = gearSections
+    .flatMap((section) => section.items)
+    .filter((item): item is GearItem & { desk: DeskId } => item.desk !== undefined)
+    .sort((a, b) => DESK_ORDER.indexOf(a.desk) - DESK_ORDER.indexOf(b.desk))
+
+/** The lists: what isn't on the desk, and the two computers, which are in both */
+const sections = gearSections
+    .map((section) => ({
+        ...section,
+        items: section.items.filter(({ desk }) => !desk || desk === 'macbook' || desk === 'pc')
+    }))
+    .filter((section) => section.items.length > 0)
+const [computing, ...rest] = sections
+/** The PC's parts and the drawer are the long ones: side by side with the rest on a wide screen */
+const LONG = ['PC Build', 'The Drawer']
 
 export default function Using() {
     return (
         <div className="sheet page-in">
-            <PageHeader word="using" title="Gear" banTitle="Weapons">
-                <p>
-                    <Persona
-                        alen="The desk and what's on it. Most of it still works."
-                        ban="What I do it with. Some of it quit on me."
+            {/* On a wide screen the desk is to the right of the title and the computers */}
+            <div className="grid gap-x-16 lg:grid-cols-2 lg:grid-rows-[auto_1fr]">
+                <PageHeader word="using" title="Gear" banTitle="Weapons" className="mb-6 lg:mb-10">
+                    <p>
+                        <Persona
+                            alen="The desk and what's on it. Most of it still works."
+                            ban="What I do it with. Some of it quit on me."
+                        />
+                    </p>
+                </PageHeader>
+                <div className="lg:row-span-2 lg:pt-16">
+                    <Desk
+                        things={onDesk.map(({ desk, name, specs, href }) => ({
+                            id: desk,
+                            name,
+                            // Under the photo there's room for the numbers and no more
+                            specs: specs?.split('. ')[0],
+                            href
+                        }))}
+                        alt="My desk in the dark: a vertical monitor, a wide one and the MacBook all showing the same wallpaper, a white keyboard in front, and the PC lit blue on the right."
                     />
-                </p>
-            </PageHeader>
-
-            <div className="grid gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,40rem)_1fr]">
-                {/* Two pictures: the desk, and the shelf beside it with the IEMs'
-                    boxes under the figures. Side by side above the list on a phone;
-                    stacked in the margin (and staying put) on a wide screen */}
-                <div className="flex items-start justify-center lg:order-2 lg:block">
-                    <div className="flex items-start justify-center lg:sticky lg:top-24 lg:flex-col lg:items-center">
-                        <Sticker
-                            name="setup"
-                            width={340}
-                            tilt={2.5}
-                            flipOrder={1}
-                            className="max-w-[48vw] lg:max-w-none"
-                            alt="My desk in the dark: a vertical monitor, a wide one and the MacBook all showing the same wallpaper, a white keyboard in front, and the PC lit blue on the right."
-                        />
-                        <Sticker
-                            name="shelf"
-                            width={300}
-                            tilt={-3}
-                            flipOrder={2}
-                            className="-ml-3 mt-6 max-w-[44vw] lg:ml-6 lg:-mt-4 lg:max-w-none"
-                        />
-                    </div>
                 </div>
+                <GearList section={computing} />
+            </div>
 
+            <div className="mt-12 grid gap-x-16 gap-y-12 lg:mt-0 lg:grid-cols-2">
                 <div className="min-w-0 space-y-12">
-                    {gearSections.map((section) => (
-                        <section
-                            key={section.title}
-                            id={section.id}
-                            className={section.id ? 'scroll-mt-24' : undefined}
-                        >
-                            <div className="mb-3 flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
-                                <h2 className="display text-[1.3rem]">
-                                    <Persona alen={section.title.toLowerCase()} ban={section.title} />
-                                </h2>
-                                {section.aside && (
-                                    <p className="hand -rotate-2 text-[1.05rem]">
-                                        <Persona alen={section.aside.alen} ban={section.aside.ban} />
-                                    </p>
-                                )}
-                            </div>
-                            <div>
-                                {section.items.map((item) => (
-                                    <GearRow key={item.name} item={item} />
-                                ))}
-                            </div>
-                        </section>
-                    ))}
+                    {rest
+                        .filter((section) => !LONG.includes(section.title))
+                        .map((section) => (
+                            <GearList key={section.title} section={section} />
+                        ))}
+                </div>
+                <div className="min-w-0 space-y-12">
+                    {rest
+                        .filter((section) => LONG.includes(section.title))
+                        .map((section) => (
+                            <GearList key={section.title} section={section} />
+                        ))}
                 </div>
             </div>
         </div>

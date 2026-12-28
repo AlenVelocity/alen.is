@@ -27,6 +27,11 @@ export function formatHours(hours: number): string {
     return `${hours} hrs`
 }
 
+/** Steam counts in minutes. A tenth of an hour is six of them, so anything under an hour isn't rounded */
+export function minutesToHours(minutes: number): number {
+    return minutes < 60 ? minutes / 60 : Math.round(minutes / 6) / 10
+}
+
 // ─── Unified game type ──────────────────────────────────────────────────────
 
 export type GamePlatform = 'steam' | 'xbox'
@@ -47,6 +52,10 @@ export interface GameEntry {
 
 // ─── Steam API ──────────────────────────────────────────────────────────────
 
+/** How long a page waits. Steam and OpenXBL both sometimes accept a request and never answer it */
+export const STEAM_PATIENCE_MS = 7000
+const XBOX_PATIENCE_MS = 10000
+
 const STEAM_API_KEY = process.env.STEAM_API_KEY
 const STEAM_ID_64 = process.env.STEAM_ID_64
 
@@ -63,7 +72,10 @@ export async function fetchOwnedGames(): Promise<SteamOwnedGame[]> {
 
     try {
         const url = `http://api.steampowered.com/IPlayerService/GetOwnedGames/v0001/?key=${STEAM_API_KEY}&steamid=${STEAM_ID_64}&format=json&include_appinfo=true&include_played_free_games=true`
-        const response = await fetch(url, { next: { revalidate: 3600 } })
+        const response = await fetch(url, {
+            next: { revalidate: 3600 },
+            signal: AbortSignal.timeout(STEAM_PATIENCE_MS)
+        })
         if (!response.ok) return []
 
         const data = await response.json()
@@ -74,7 +86,7 @@ export async function fetchOwnedGames(): Promise<SteamOwnedGame[]> {
                 appid: game.appid,
                 name: game.name,
                 playtime_forever: game.playtime_forever,
-                playtime_forever_hours: Math.round((game.playtime_forever / 60) * 10) / 10,
+                playtime_forever_hours: minutesToHours(game.playtime_forever),
                 img_icon_url: game.img_icon_url
             }))
             .sort((a: SteamOwnedGame, b: SteamOwnedGame) => b.playtime_forever - a.playtime_forever)
@@ -88,14 +100,28 @@ export async function fetchOwnedGames(): Promise<SteamOwnedGame[]> {
 export interface SteamArt {
     /** Vertical library capsule, 300x450 */
     portrait: string
+    /** The same at 600x900, for one shown big. A few games don't have it */
+    portraitLarge: string
     /** Landscape store header, 460x215 */
     header: string
 }
 
+/**
+ * One of the hosts Steam's store uses for its pictures, all with the same files
+ * at the same paths. The plain `shared.steamstatic.com` took 8 seconds over 24
+ * covers that this one sent in 1.2, and `shared.cloudflare` only redirects.
+ */
+const STEAM_ART = 'https://shared.akamai.steamstatic.com'
+
+/** A game's 32px icon, from the hash Steam lists it under */
+export const steamIcon = (appid: number, hash: string | undefined): string | null =>
+    hash ? `${STEAM_ART}/community_assets/images/apps/${appid}/${hash}.jpg` : null
+
 /** Where older games keep their art. Newer ones file it under a hash, so for those these are 404s */
 const guessedArt = (appid: number): SteamArt => ({
-    portrait: `https://cdn.cloudflare.steamstatic.com/steam/apps/${appid}/library_600x900.jpg`,
-    header: `https://cdn.cloudflare.steamstatic.com/steam/apps/${appid}/header.jpg`
+    portrait: `${STEAM_ART}/store_item_assets/steam/apps/${appid}/library_600x900.jpg`,
+    portraitLarge: `${STEAM_ART}/store_item_assets/steam/apps/${appid}/library_600x900_2x.jpg`,
+    header: `${STEAM_ART}/store_item_assets/steam/apps/${appid}/header.jpg`
 })
 
 /** The ids go in the URL, and Steam answers 414 somewhere past 100 of them */
@@ -124,19 +150,20 @@ export async function fetchSteamArt(appids: number[]): Promise<(appid: number) =
                 }
                 const response = await fetch(
                     `https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json=${encodeURIComponent(JSON.stringify(query))}`,
-                    { next: { revalidate: 86400 } }
+                    { next: { revalidate: 86400 }, signal: AbortSignal.timeout(STEAM_PATIENCE_MS) }
                 )
                 if (!response.ok) return
 
                 const data = await response.json()
                 for (const item of data.response?.store_items ?? []) {
-                    const { asset_url_format: format, library_capsule, header } = item.assets ?? {}
+                    const { asset_url_format: format, library_capsule, library_capsule_2x, header } = item.assets ?? {}
                     if (!format) continue
                     const url = (file: string) =>
-                        `https://shared.cloudflare.steamstatic.com/store_item_assets/${format.replace('${FILENAME}', file)}`
+                        `${STEAM_ART}/store_item_assets/${format.replace('${FILENAME}', file)}`
                     const guess = guessedArt(item.appid)
                     found.set(item.appid, {
                         portrait: library_capsule ? url(library_capsule) : guess.portrait,
+                        portraitLarge: library_capsule_2x ? url(library_capsule_2x) : guess.portraitLarge,
                         header: header ? url(header) : guess.header
                     })
                 }
@@ -185,7 +212,8 @@ export async function fetchXboxGames(): Promise<XboxGame[]> {
 
         const response = await fetch(`https://xbl.io/api/v2/achievements/player/${XBOX_XUID}`, {
             headers,
-            next: { revalidate: 3600 }
+            next: { revalidate: 3600 },
+            signal: AbortSignal.timeout(XBOX_PATIENCE_MS)
         })
         if (!response.ok) return []
 
@@ -231,7 +259,8 @@ export async function fetchXboxGameAchievements(titleId: string): Promise<XboxAc
 
         const response = await fetch(`https://xbl.io/api/v2/achievements/title/${titleId}`, {
             headers,
-            next: { revalidate: 3600 }
+            next: { revalidate: 3600 },
+            signal: AbortSignal.timeout(XBOX_PATIENCE_MS)
         })
         if (!response.ok) return []
 
