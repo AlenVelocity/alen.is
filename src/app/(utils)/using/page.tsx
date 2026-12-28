@@ -3,6 +3,7 @@ import Image from 'next/image'
 
 import { constructMetadata } from '@/lib/metadata'
 import { Sticker } from '@/components/sticker/sticker'
+import type { StickerName } from '@/components/sticker/catalog'
 import { PageHeader } from '@/components/ui/page-header'
 import { Persona } from '@/components/persona'
 import { Desk, type DeskId } from './_components/desk'
@@ -34,6 +35,8 @@ type GearSection = {
     id?: string
     aside?: { alen: string; ban: string }
     items: GearItem[]
+    /** A photo of what's in it, after the list */
+    photo?: StickerName
 }
 
 const gearSections: GearSection[] = [
@@ -59,6 +62,8 @@ const gearSections: GearSection[] = [
     },
     {
         title: 'Audio',
+        // The figures are standing on the IEMs' boxes
+        photo: 'shelf',
         items: [
             {
                 name: 'Edifier MR4',
@@ -404,6 +409,11 @@ function GearList({ section }: { section: GearSection }) {
             {section.items.map((item) => (
                 <GearRow key={item.name} item={item} />
             ))}
+            {section.photo && (
+                <div className="mt-7 flex justify-center lg:justify-start">
+                    <Sticker name={section.photo} width={340} tilt={-2} flipOrder={2} className="max-w-[76vw]" />
+                </div>
+            )}
         </section>
     )
 }
@@ -451,10 +461,6 @@ export default function Using() {
 
             <div className="mt-8 grid gap-x-16 gap-y-12 lg:grid-cols-2">
                 <div className="min-w-0 space-y-12">
-                    {/* The IEMs' boxes, under the figures: it goes with the audio list below it */}
-                    <div className="flex justify-center lg:justify-start">
-                        <Sticker name="shelf" width={340} tilt={-2} flipOrder={2} className="max-w-[76vw]" />
-                    </div>
                     {offDesk
                         .filter((section) => !LONG.includes(section.title))
                         .map((section) => (
