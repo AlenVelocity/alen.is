@@ -277,8 +277,9 @@ function Navigation() {
                 <button
                     onClick={openCommandBar}
                     className="group ml-0.5 p-1.5 transition-transform duration-150 active:scale-90"
-                    aria-label="Finish the sentence: alen is … (press /)"
-                    title="alen is … (press /)"
+                    aria-label="Finish the sentence: alen is …"
+                    aria-keyshortcuts="/"
+                    title="alen is …"
                 >
                     <kbd className="grid place-items-center w-7 h-7 rounded-lg ban:rounded-sm bg-card text-[0.85rem] font-bold text-muted-foreground group-hover:text-foreground shadow-[0_1px_0_1px_hsl(var(--border)),0_2px_4px_hsl(var(--foreground)/0.08)] transition-colors">
                         /
@@ -392,20 +393,15 @@ function Footer() {
     const year = new Date().getFullYear()
     return (
         <footer className="sheet relative z-10 pt-16 pb-10">
-            <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 border-t border-dashed pt-6 text-sm text-muted-foreground">
-                <div className="space-y-1.5">
-                    <p>
-                        <Persona alen={`© ${year} alen yohannan`} ban={`© ${year} ban. all rights seized.`} />
-                    </p>
-                    {/* Same names and links for both of them: Ban only adds what he did */}
-                    <p className="text-pretty max-sm:leading-7">
-                        <ArtistNames artists={ART_CREDITS.alien} /> drew <Persona alen="me" ban="him" /> as an alien.{' '}
-                        <ArtistNames artists={ART_CREDITS.logo} /> drew the logo.
-                        <OnlyBan> i only fixed the eyebrows.</OnlyBan>
-                    </p>
-                </div>
-                <p className="hand text-[0.95rem] max-sm:hidden">
-                    <Persona alen="psst. the stickers come off." ban="don't touch my stickers." />
+            <div className="space-y-1.5 border-t border-dashed pt-6 text-sm text-muted-foreground">
+                <p>
+                    <Persona alen={`© ${year} alen yohannan`} ban={`© ${year} ban. all rights seized.`} />
+                </p>
+                {/* Same names and links for both of them: Ban only adds what he did */}
+                <p className="text-pretty max-sm:leading-7">
+                    <ArtistNames artists={ART_CREDITS.alien} /> drew <Persona alen="me" ban="him" /> as an alien.{' '}
+                    <ArtistNames artists={ART_CREDITS.logo} /> drew the logo.
+                    <OnlyBan> i only fixed the eyebrows.</OnlyBan>
                 </p>
             </div>
         </footer>
