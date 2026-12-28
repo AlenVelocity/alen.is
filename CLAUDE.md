@@ -87,5 +87,6 @@ Last.fm, Spotify, Steam, Xbox (OpenXBL), GitHub, Cal.com, Discord
 
 - `next.config.mjs` ignores ESLint and TypeScript errors during build
 - Next's image optimizer is off (`images.unoptimized`): it has a monthly quota on Vercel and the site ran through it. Remote pictures go through `RemoteImage` with a URL already at the right size. Local ones are saved at the size they're shown (`node scripts/size-images.mjs` for `public/gear`; screenshots in `public/projects` at 1200px wide, under about 150 KB; the stickers on `/building` are baked from `art/projects`)
+- `/building` and `/working` read the database when the site is built. Next keeps those answers in `.next/cache/fetch-cache` for a year and Vercel carries that folder from build to build, so `pnpm build` empties it first. A plain `next build` can print old rows
 - Turbopack + experimental parallel build workers enabled
 - Trailing slashes enabled
