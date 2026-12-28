@@ -241,7 +241,9 @@ behind on hover. `richText()` (`src/lib/rich-text.tsx`) turns the CMS's
 The wordmark is lettering. Three links (working, building, writing), "lights
 off" in handwriting, and `/` for the command bar. The current page gets a
 marker stroke drawn under it. Nothing in the nav moves unless the visitor did
-something. On the toy pages that fill the screen (`/lost`, `/drowning`) and on
+something. Below 640px the three links get a line of their own under the
+wordmark, 44px tall, so the top row is the same on every page and no link is
+ever dropped, for Alen or for Ban. On the toy pages that fill the screen (`/lost`, `/drowning`) and on
 `/management` the nav and footer are hidden.
 
 The footer says who drew what, each name linked to that friend's own page:

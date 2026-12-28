@@ -41,11 +41,10 @@ const STAGE_ROUTES = [
     '/straight'
 ]
 
-/** `wide` drops out on the narrowest phones (below 360px, or 450px for Ban, whose words run long); `crowded` drops out below 400px while Ban's extra button is in the nav; `last` goes too below 360px for Ban (his type runs wider) */
-const NAV_ITEMS: { href: string; label: string; ban: string; wide?: boolean; crowded?: boolean; last?: boolean }[] = [
-    { href: '/working', label: 'working', ban: 'record', last: true },
-    { href: '/building', label: 'building', ban: 'schemes', crowded: true },
-    { href: '/writing', label: 'writing', ban: 'statements', wide: true }
+const NAV_ITEMS = [
+    { href: '/working', label: 'working', ban: 'record' },
+    { href: '/building', label: 'building', ban: 'schemes' },
+    { href: '/writing', label: 'writing', ban: 'statements' }
 ]
 
 /** A marker stroke under the page you're on, drawn once when you arrive */
@@ -192,12 +191,19 @@ function Navigation() {
 
     return (
         <header className="relative z-30">
-            <nav className="sheet flex items-center gap-1 sm:gap-2 h-[var(--navbar-height)]" aria-label="Main">
+            {/* On a phone the three words get a line of their own, under the same row every other page has */}
+            <nav
+                className={cn(
+                    'sheet flex items-center gap-1 sm:gap-2 sm:h-[var(--navbar-height)]',
+                    onMainPage ? 'max-sm:flex-wrap' : 'h-[var(--navbar-height)]'
+                )}
+                aria-label="Main"
+            >
                 <Link
                     href="/"
                     className={cn(
                         'nav-mark flex shrink-0 items-center -ml-1 px-1 py-1 text-[1.35rem] sm:text-[1.5rem] transition-transform duration-200 ease-[var(--ease-slap)] hover:-rotate-2 hover:scale-[1.04] active:scale-95',
-                        onMainPage && 'mr-auto'
+                        onMainPage && 'mr-auto max-sm:h-[var(--navbar-height)]'
                     )}
                     aria-label="alen.is, home"
                 >
@@ -205,29 +211,29 @@ function Navigation() {
                 </Link>
                 {!onMainPage && <Crumbs path={current} />}
 
-                {onMainPage &&
-                    NAV_ITEMS.map((item) => {
-                        const active = current === item.href || current.startsWith(item.href + '/')
-                        return (
-                            <Link
-                                key={item.href}
-                                href={item.href}
-                                aria-current={active ? 'page' : undefined}
-                                className={cn(
-                                    'relative px-1 min-[400px]:px-2 sm:px-2.5 py-2 text-[0.95rem] font-semibold transition-colors duration-150',
-                                    item.wide && 'max-[360px]:hidden ban:max-[450px]:hidden',
-                                    item.crowded && 'ban:max-[400px]:hidden',
-                                    item.last && 'ban:max-[360px]:hidden',
-                                    active ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'
-                                )}
-                            >
-                                <span className="relative">
-                                    <Persona alen={item.label} ban={item.ban} />
-                                    {active && <Underline />}
-                                </span>
-                            </Link>
-                        )
-                    })}
+                {onMainPage && (
+                    <div className="flex items-center max-sm:order-last max-sm:-mt-4 max-sm:w-full max-sm:gap-5 sm:gap-2">
+                        {NAV_ITEMS.map((item) => {
+                            const active = current === item.href || current.startsWith(item.href + '/')
+                            return (
+                                <Link
+                                    key={item.href}
+                                    href={item.href}
+                                    aria-current={active ? 'page' : undefined}
+                                    className={cn(
+                                        'relative flex min-h-11 items-center text-[1.1rem] font-semibold transition-colors duration-150 sm:min-h-0 sm:px-2.5 sm:py-2 sm:text-[0.95rem]',
+                                        active ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'
+                                    )}
+                                >
+                                    <span className="relative">
+                                        <Persona alen={item.label} ban={item.ban} />
+                                        {active && <Underline />}
+                                    </span>
+                                </Link>
+                            )
+                        })}
+                    </div>
+                )}
 
                 <button
                     onClick={toggleTheme}
