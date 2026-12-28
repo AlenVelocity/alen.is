@@ -1,0 +1,96 @@
+/* ─── /using ────────────────────────────────────────────────────────────────
+   The desk photo is one sticker with a dark sheet over it for every thing
+   that can be switched off. See using/_components/desk.tsx. */
+
+.desk-photo {
+    display: block;
+    width: 100%;
+    max-width: 52rem;
+    rotate: -0.6deg;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.desk-photo[data-hot='true'] {
+    cursor: pointer;
+}
+
+.desk-photo svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+/* A screen goes off at once. The room takes a moment to notice */
+.desk-room {
+    fill: #02030b;
+    transition: opacity 420ms var(--ease-out);
+}
+
+.desk-dark {
+    fill: #04050d;
+    opacity: 0;
+    transition: opacity 90ms linear;
+}
+
+.desk-dark[data-on='true'] {
+    opacity: 1;
+}
+
+.desk-cut {
+    fill: none;
+    stroke: hsl(var(--vinyl));
+    stroke-width: 9;
+    stroke-linejoin: round;
+    opacity: 0;
+    transition: opacity 140ms;
+}
+
+html[data-persona='ban'] .desk-cut {
+    stroke: hsl(var(--mint));
+    stroke-width: 6;
+}
+
+.desk-cut[data-on='true'] {
+    opacity: 1;
+}
+
+/* For the keyboard: the cut line is its focus ring */
+.desk-key {
+    position: absolute;
+    pointer-events: none;
+}
+
+.desk-key:focus-visible {
+    outline: none;
+}
+
+.desk-name {
+    min-height: 4.1rem;
+    margin-top: 0.9rem;
+}
+
+/* The row of a thing that is off goes grey with it */
+.desk-row b {
+    font-weight: 600;
+    transition: color 200ms;
+}
+
+.desk[data-off~='alienware'] [data-thing='alienware'] b,
+.desk[data-off~='legion'] [data-thing='legion'] b,
+.desk[data-off~='macbook'] [data-thing='macbook'] b,
+.desk[data-off~='pc'] [data-thing='pc'] b,
+.desk[data-off~='keyboard'] [data-thing='keyboard'] b,
+.desk[data-off~='cyclone'] [data-thing='cyclone'] b,
+.desk[data-off~='dualsense'] [data-thing='dualsense'] b,
+.desk[data-off~='switch'] [data-thing='switch'] b,
+.desk[data-off~='mouse'] [data-thing='mouse'] b {
+    color: hsl(var(--muted-foreground));
+}
+
+/* Taking over: the dark sheets don't turn with the photo, so they get out of the way */
+html.flipping .desk-photo svg {
+    visibility: hidden;
+}
