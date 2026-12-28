@@ -95,11 +95,8 @@ export default async function Building() {
             {/* ── Featured: the big ones are toys, the rest small stickers ── */}
             {featuredProjects.length > 0 && (
                 <section>
-                    <div className="mb-6 flex flex-wrap items-baseline gap-x-4 gap-y-1">
+                    <div className="mb-6">
                         <SectionTitle alen="the ones i'd show you" ban="big schemes" />
-                        <p className="hand -rotate-2 text-[1.05rem]">
-                            <Persona alen="(press things)" ban="(hands off)" />
-                        </p>
                     </div>
 
                     <div className="toybox">

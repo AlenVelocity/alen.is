@@ -159,8 +159,10 @@ thing does, when you press it. None of them is a drawing of an app's window.
 - They live in `building/_components/toys/`, the CSS in
   `styles/pages/building.css`. `Print` (`_components/art.tsx`) is one picture
   with both sides, `ProjectSticker` a still one you can move.
-- What pressing does is written on the picture, in lettering, and that word is
-  the button (or its label). The project's name is the link. Never both.
+- No hints. Nothing on the page says a picture can be pressed or what happens
+  then: people find it out. The picture is the button, it may move a little
+  under a mouse, and the words for it are for screen readers only. A keyboard
+  still reaches every toy and shows a ring on it. The project's name is the link.
 - A toy says something once and goes quiet: nothing loops, nothing starts by
   itself, and every press can be undone by the next one, half-way too.
 - Slots go by project id. A project missing from the CMS leaves no hole: its

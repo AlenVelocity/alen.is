@@ -1,7 +1,6 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { Persona } from '@/components/persona'
 import { getPersona } from '@/lib/persona'
 import { Print } from '../art'
 
@@ -26,7 +25,8 @@ const DRAW_MS = 900
 
 /**
  * The game Loop's site opens with: pick an o, and the pen goes round one of
- * them. It is a fair coin for Alen. Ban moves the loop to the other one.
+ * them. It is a fair coin for Alen. Ban moves the loop to the other one. The
+ * line under it is empty until there is something to say.
  */
 export function LoopToy() {
     const [round, setRound] = useState<{ n: number; on: 0 | 1; hit: boolean } | null>(null)
@@ -54,7 +54,7 @@ export function LoopToy() {
 
     return (
         <div className="toy loop">
-            <div className="loop-word">
+            <div className="loop-word" role="group" aria-label="which o gets the loop?">
                 <Print name="loop" flipOrder={6} />
                 {round && (
                     <svg key={round.n} className="loop-pen" viewBox="0 0 785 365" aria-hidden="true">
@@ -79,13 +79,7 @@ export function LoopToy() {
                 </button>
             </div>
             <p className="loop-note hand" role="status">
-                {!round || !drawn ? (
-                    <Persona alen="which o gets the loop?" ban="pick an o. go on." />
-                ) : round.hit ? (
-                    <Persona alen={`that one. ${tally}`} ban={`that one. ${tally}`} />
-                ) : (
-                    <Persona alen={`the other one. ${tally}`} ban={`the other one. ${tally}`} />
-                )}
+                {round && drawn && `${round.hit ? 'that one' : 'the other one'}. ${tally}`}
             </p>
         </div>
     )

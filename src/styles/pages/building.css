@@ -74,7 +74,9 @@
 }
 
 .toy-press:focus-visible {
-    outline: none;
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 6px;
+    border-radius: 12px;
 }
 
 .print {
@@ -83,50 +85,6 @@
 
 .print .sticker-face {
     display: block;
-}
-
-/* The word on the picture: what pressing it does */
-.toy-verb {
-    position: absolute;
-    z-index: 8;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 2.75rem;
-    min-height: 2.75rem;
-    font-size: clamp(1.2rem, 4.6cqw, 1.7rem);
-    white-space: nowrap;
-    rotate: var(--lean, 6deg);
-    transition:
-        rotate 260ms var(--ease-slap),
-        scale 260ms var(--ease-slap);
-}
-
-.toy-verb-button {
-    padding: 0 0.5rem;
-    cursor: pointer;
-    touch-action: manipulation;
-    -webkit-tap-highlight-color: transparent;
-}
-
-.toy-press:focus-visible .toy-verb,
-.toy-verb-button:focus-visible {
-    outline: 2px solid hsl(var(--ring));
-    outline-offset: 2px;
-    border-radius: 6px;
-}
-
-@media (hover: hover) and (pointer: fine) {
-    .toy-press:hover .toy-verb,
-    .toy-verb-button:hover {
-        rotate: calc(var(--lean, 6deg) * -0.4);
-        scale: 1.08;
-    }
-}
-
-.toy-press:active .toy-verb,
-.toy-verb-button:active {
-    scale: 0.94;
 }
 
 /* ─── MeowScript ──────────────────────────────────────────────────────────
@@ -196,12 +154,6 @@
         rotate 260ms ease-in,
         opacity 140ms linear 100ms,
         visibility 0s linear 260ms;
-}
-
-.meow .toy-verb {
-    --lean: 9deg;
-    right: 8%;
-    top: 13%;
 }
 
 .meow[data-open='true'] .meow-cat {
@@ -300,10 +252,31 @@
     pointer-events: none;
 }
 
-.fling .toy-verb {
-    --lean: -5deg;
-    right: 5%;
-    bottom: 5%;
+/* The pocket is the button. It starts under the dip in the pocket's top edge,
+   so the prints behind it can still be picked up by any part that shows. */
+.fling-press {
+    position: absolute;
+    left: 5%;
+    bottom: 1%;
+    width: 90%;
+    height: 42%;
+    z-index: 3;
+    border-radius: 12px;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.fling-press:focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: -4px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    /* The wave is the one that goes */
+    .fling[data-out='false']:has(.fling-press:hover) .fling-print:nth-child(5) .print .sticker-face {
+        translate: 0 -6%;
+    }
 }
 
 /* ─── Loop ────────────────────────────────────────────────────────────── */
@@ -428,20 +401,15 @@ html[data-persona='ban'] .loud-words path {
     fill: #f6eee8;
 }
 
-.aloud .toy-verb {
-    --lean: 5deg;
-    right: 3%;
-    top: -1.8rem;
+.aloud-key:focus-visible + .aloud-sheet,
+html[data-persona='ban'] .aloud-key:focus-visible + .aloud-sheet {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 4px;
 }
 
 @media (min-width: 768px) {
     .aloud-sheet {
         aspect-ratio: 2.7;
-    }
-
-    .aloud .toy-verb {
-        right: 4%;
-        top: -1.9rem;
     }
 }
 
@@ -523,7 +491,6 @@ html[data-persona='ban'] .project-shot {
 
 @media (prefers-reduced-motion: reduce) {
     .meow .print,
-    .toy-verb,
     .project-badge {
         transition: none !important;
     }

@@ -227,7 +227,8 @@ function LoudWords({ rows, loud, onPick }: { rows: Rows; loud: number | null; on
 /**
  * Aloud's own trick on the name of the page: the words fill the space whatever
  * happens, so a letter near the pointer takes room from the others. Press a
- * word and it is turned up; the button goes through them one at a time.
+ * word and it is turned up. The button is for a keyboard, which can't point at
+ * a word: it goes through them one at a time and is never on show.
  */
 export function AloudToy() {
     const [loud, setLoud] = useState<number | null>(null)
@@ -237,6 +238,9 @@ export function AloudToy() {
 
     return (
         <div className="toy aloud">
+            <button type="button" className="aloud-key sr-only" onClick={next}>
+                {loud === 2 ? <Persona alen="shh" ban="enough" /> : <Persona alen="louder" ban="louder" />}
+            </button>
             <div className="aloud-sheet">
                 <Persona
                     as="div"
@@ -244,11 +248,6 @@ export function AloudToy() {
                     ban={<LoudWords rows={BAN} loud={loud} onPick={pick} />}
                 />
             </div>
-            <button type="button" className="toy-verb toy-verb-button" onClick={next}>
-                <span className="lettering">
-                    {loud === 2 ? <Persona alen="shh" ban="enough" /> : <Persona alen="louder" ban="louder" />}
-                </span>
-            </button>
         </div>
     )
 }
