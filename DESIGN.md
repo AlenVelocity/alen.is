@@ -197,8 +197,9 @@ next press undoes the last.
   and `reprint` on the box around the picture.
 - When everything on the desk is off, the site's lights go off with it. They
   come back with the first thing switched on.
-- What's in the desk photo isn't in the lists on `/using`. Pointing at a thing
-  shows its name and link under the photo, and a press keeps them there.
+- What's in the desk photo isn't in the lists on `/using`, except the two
+  computers. Pointing at a thing shows its name and link in the gap under the
+  photo, and a press keeps them there.
 - The desk's outlines are drawn by hand over `setup` (`using/_components/desk.tsx`).
   A new desk photo needs new outlines.
 - A crowd of small covers, or the things on the desk, is one tab stop, and the

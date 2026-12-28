@@ -26,7 +26,7 @@ type GearItem = {
     inactive?: boolean
     href?: string
     image?: string
-    /** It's in the photo of the desk, so it is named and switched off there and isn't in the lists */
+    /** It's in the photo of the desk, so it is named and switched off there. Only the computers are listed too */
     desk?: DeskId
 }
 
@@ -54,7 +54,7 @@ const gearSections: GearSection[] = [
             {
                 name: 'Custom PC',
                 desk: 'pc',
-                specs: 'Ryzen 9 9950X, RTX 5070, 32GB DDR5',
+                specs: 'Ryzen 9 9950X, RTX 5070, 32GB DDR5. Full parts below',
                 type: 'Desktop',
                 href: '#pc-build'
             }
@@ -137,6 +137,10 @@ const gearSections: GearSection[] = [
                 image: '/gear/meta-quest-3s.webp'
             },
             {
+                name: 'CybeArt Ghost Mousepad XXL',
+                type: 'Mousepad'
+            },
+            {
                 name: 'Sony DualSense 5',
                 desk: 'dualsense',
                 specs: 'Midnight Black, Bluetooth or USB-C',
@@ -188,10 +192,6 @@ const gearSections: GearSection[] = [
                 name: 'CybeArt Artemis x Batman',
                 desk: 'mouse',
                 type: 'Mouse'
-            },
-            {
-                name: 'CybeArt Ghost Mousepad XXL',
-                type: 'Mousepad'
             }
         ]
     },
@@ -410,7 +410,7 @@ function GearList({ section }: { section: GearSection }) {
                 <GearRow key={item.name} item={item} />
             ))}
             {section.photo && (
-                <div className="mt-7 flex justify-center lg:justify-start">
+                <div className="mt-7 flex justify-center sm:justify-start">
                     <Sticker name={section.photo} width={340} tilt={-2} flipOrder={2} className="max-w-[76vw]" />
                 </div>
             )}
@@ -435,40 +435,55 @@ const onDesk = gearSections
     .filter((item): item is GearItem & { desk: DeskId } => item.desk !== undefined)
     .sort((a, b) => DESK_ORDER.indexOf(a.desk) - DESK_ORDER.indexOf(b.desk))
 
-/** Everything else, minus the sections the desk emptied */
-const offDesk = gearSections
-    .map((section) => ({ ...section, items: section.items.filter((item) => !item.desk) }))
+/** The lists: what isn't on the desk, and the two computers, which are in both */
+const sections = gearSections
+    .map((section) => ({
+        ...section,
+        items: section.items.filter(({ desk }) => !desk || desk === 'macbook' || desk === 'pc')
+    }))
     .filter((section) => section.items.length > 0)
+const [computing, ...rest] = sections
 /** The PC's parts and the drawer are the long ones: side by side with the rest on a wide screen */
 const LONG = ['PC Build', 'The Drawer']
 
 export default function Using() {
     return (
         <div className="sheet page-in">
-            <PageHeader word="using" title="Gear" banTitle="Weapons" className="mb-6">
-                <p>
-                    <Persona
-                        alen="The desk and what's on it. Most of it still works."
-                        ban="What I do it with. Some of it quit on me."
+            {/* On a wide screen the desk is to the right of the title and the computers */}
+            <div className="grid gap-x-16 lg:grid-cols-2 lg:grid-rows-[auto_1fr]">
+                <PageHeader word="using" title="Gear" banTitle="Weapons" className="mb-6 lg:mb-10">
+                    <p>
+                        <Persona
+                            alen="The desk and what's on it. Most of it still works."
+                            ban="What I do it with. Some of it quit on me."
+                        />
+                    </p>
+                </PageHeader>
+                <div className="lg:row-span-2 lg:pt-16">
+                    <Desk
+                        things={onDesk.map(({ desk, name, specs, href }) => ({
+                            id: desk,
+                            name,
+                            // Under the photo there's room for the numbers and no more
+                            specs: specs?.split('. ')[0],
+                            href
+                        }))}
+                        alt="My desk in the dark: a vertical monitor, a wide one and the MacBook all showing the same wallpaper, a white keyboard in front, and the PC lit blue on the right."
                     />
-                </p>
-            </PageHeader>
+                </div>
+                <GearList section={computing} />
+            </div>
 
-            <Desk
-                things={onDesk.map(({ desk, name, specs, href }) => ({ id: desk, name, specs, href }))}
-                alt="My desk in the dark: a vertical monitor, a wide one and the MacBook all showing the same wallpaper, a white keyboard in front, and the PC lit blue on the right."
-            />
-
-            <div className="mt-8 grid gap-x-16 gap-y-12 lg:grid-cols-2">
+            <div className="mt-12 grid gap-x-16 gap-y-12 lg:mt-0 lg:grid-cols-2">
                 <div className="min-w-0 space-y-12">
-                    {offDesk
+                    {rest
                         .filter((section) => !LONG.includes(section.title))
                         .map((section) => (
                             <GearList key={section.title} section={section} />
                         ))}
                 </div>
                 <div className="min-w-0 space-y-12">
-                    {offDesk
+                    {rest
                         .filter((section) => LONG.includes(section.title))
                         .map((section) => (
                             <GearList key={section.title} section={section} />

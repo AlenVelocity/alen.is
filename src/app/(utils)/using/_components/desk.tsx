@@ -375,18 +375,18 @@ export function Desk({ things, alt }: { things: DeskThing[]; alt: string }) {
                 ))}
             </div>
             <div className="desk-name">
-                <p className="hand text-[1.25rem]" role="status">
+                <p className="hand text-[1.2rem]" role="status">
                     {allOff && (persona === 'ban' ? 'I only touched one.' : 'it was 2:28 anyway.')}
                 </p>
                 {!allOff && shown && (
                     <RowLink href={shown.href} className="group inline-block">
-                        <p className="display text-[1.3rem]">
+                        <p className="display text-[clamp(1rem,5vw,1.15rem)]">
                             <span className={shown.href && 'transition-colors duration-150 group-hover:text-accent'}>
                                 {shown.name}
                             </span>
                             {shown.href && <RowMark href={shown.href} />}
                         </p>
-                        {shown.specs && <p className="data text-[0.95rem] text-muted-foreground">{shown.specs}</p>}
+                        {shown.specs && <p className="data text-[0.85rem] text-muted-foreground">{shown.specs}</p>}
                     </RowLink>
                 )}
             </div>

@@ -2,10 +2,24 @@
    The desk photo is one sticker with a dark sheet over it for every thing
    that can be switched off. See using/_components/desk.tsx. */
 
+/* The name of a thing goes in the gap that's under the photo anyway, so there's
+   nothing to see there until there's a name, and nothing moves for it */
+.desk {
+    position: relative;
+    max-width: 20rem;
+    margin: 0 auto 4.25rem;
+}
+
+@media (min-width: 640px) {
+    .desk {
+        max-width: 34rem;
+        margin-inline: 0;
+    }
+}
+
 .desk-photo {
     display: block;
     width: 100%;
-    max-width: 52rem;
     rotate: -0.6deg;
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
@@ -68,8 +82,11 @@ html[data-persona='ban'] .desk-cut {
 }
 
 .desk-name {
-    min-height: 4.5rem;
-    margin-top: 0.9rem;
+    position: absolute;
+    top: 100%;
+    inset-inline: 0;
+    margin-top: 0.55rem;
+    line-height: 1.25;
 }
 
 /* Taking over: the dark sheets don't turn with the photo, so they get out of the way */
