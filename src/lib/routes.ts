@@ -18,16 +18,16 @@ export interface SiteRoute {
 }
 
 export const SITE_ROUTES: SiteRoute[] = [
-    // work
+    // the three in the nav. A phone only has this list, so they go first
     { slug: 'working', description: "where I've worked", ban: "everyone who's paid me", group: 'work' },
     { slug: 'building', description: "things I've made", ban: 'things I got away with', group: 'work' },
+    { slug: 'writing', description: 'notes on things I had to figure out', ban: 'statements', group: 'life' },
 
     // life
     { slug: 'listening', description: "what's on loop", ban: 'the same song again', group: 'life' },
     { slug: 'playing', description: 'steam and xbox, with the backlog', ban: "games I've beaten", group: 'life' },
     { slug: 'using', description: "the desk and what's on it", ban: 'what I do it with', group: 'life' },
     { slug: 'cool', description: 'am I cool?', ban: 'not a question', group: 'life' },
-    { slug: 'writing', description: 'notes on things I had to figure out', ban: 'statements', group: 'life' },
 
     // contact
     { slug: 'meeting', description: 'book a call with me', ban: 'you get twenty minutes', group: 'contact' }

@@ -238,11 +238,20 @@ behind on hover. `richText()` (`src/lib/rich-text.tsx`) turns the CMS's
 
 ### Nav and footer (`src/app/ClientLayout.tsx`)
 
-The wordmark is lettering. Three links (working, building, writing), "lights
-off" in handwriting, and `/` for the command bar. The current page gets a
-marker stroke drawn under it. Nothing in the nav moves unless the visitor did
-something. On the toy pages that fill the screen (`/lost`, `/drowning`) and on
-`/management` the nav and footer are hidden.
+The wordmark is lettering, and the nav reads as the address. From 640px the
+front page and the main three have links (working, building, writing) with a
+marker line under the current one, every other page shows its address, and `/`
+opens the command bar.
+
+A phone has the address on every page: "alen.is / building", with the marker
+line under the last word. On the front page the word isn't there yet, only the
+line. Pressing it opens the command bar, which is the same blank, so it is the
+whole menu on a phone and there is no `/` button. A word too long for the row
+ends in "…".
+
+"Lights off" is in handwriting (a moon or a sun on a phone). Nothing in the nav
+moves unless the visitor did something. On the toy pages that fill the screen
+(`/lost`, `/drowning`) and on `/management` the nav and footer are hidden.
 
 The footer says who drew what, each name linked to that friend's own page:
 Aneth, Diana and Aarin drew him as an alien, Bilal drew the logo. The list is
@@ -254,7 +263,11 @@ beside the drawing names its three artists there.
 ### Command bar (`src/components/ui/command-bar.tsx`)
 
 `/` or ⌘K opens a card that reads "alen is \_\_\_". Typing finishes the sentence,
-and the ghost text suggests the rest. Every route is in it.
+and the ghost text suggests the rest. The three main pages come first.
+
+Opened from a phone's nav it is a list to look through: the keyboard stays down
+until the blank is pressed, and the page they're on is marked. Opened any other
+way it is ready to type in.
 
 ## Motion
 

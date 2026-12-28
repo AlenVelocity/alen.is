@@ -94,11 +94,14 @@ export default function NotFound() {
                             </Link>
                         </li>
                         <li>
-                            <button type="button" onClick={openCommandBar} className="inline-block py-2.5">
+                            <button type="button" onClick={() => openCommandBar()} className="inline-block py-2.5">
                                 <span className="ink-link">
                                     <Persona alen="finish it another way" ban="Try another word" />
                                 </span>
-                                <kbd className="data ml-2 text-sm text-muted-foreground" aria-hidden="true">
+                                <kbd
+                                    className="data ml-2 text-sm text-muted-foreground max-sm:hidden"
+                                    aria-hidden="true"
+                                >
                                     /
                                 </kbd>
                             </button>

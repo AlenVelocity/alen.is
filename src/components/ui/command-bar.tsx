@@ -8,6 +8,7 @@ import { posthog } from '@/components/posthog-provider'
 import { go } from '@/lib/go'
 import { Persona } from '@/components/persona'
 import { typedToPath } from '@/lib/slug'
+import { MarkerLine } from '@/components/marker-line'
 
 /**
  * "alen is …": the command bar. Every page on the site finishes that sentence,
@@ -24,8 +25,20 @@ import { typedToPath } from '@/lib/slug'
 /** Custom event other components (e.g. the navbar trigger) dispatch to summon the bar */
 export const OPEN_COMMAND_BAR_EVENT = 'alen:open-command-bar'
 
-export function openCommandBar() {
-    if (typeof window !== 'undefined') window.dispatchEvent(new Event(OPEN_COMMAND_BAR_EVENT))
+/**
+ * `browse` is for whoever came for the list (the nav on a phone): on a
+ * touchscreen the keyboard stays down, where it would cover half the pages,
+ * until they press the blank. Everyone else lands in the blank, ready to type.
+ */
+export function openCommandBar({ browse = false }: { browse?: boolean } = {}) {
+    if (typeof window !== 'undefined')
+        window.dispatchEvent(new CustomEvent(OPEN_COMMAND_BAR_EVENT, { detail: { browse } }))
+}
+
+/** The page someone is on, as a row in the list. -1 when it isn't in it */
+function currentRow() {
+    const slug = window.location.pathname.split('/')[1]
+    return SITE_ROUTES.findIndex((r) => r.slug === slug)
 }
 
 /** True when the keystroke originated inside an editable element, where `/` means typing, not summoning */
@@ -48,6 +61,8 @@ export function CommandBar() {
     const [open, setOpen] = useState(false)
     const [query, setQuery] = useState('')
     const [activeIndex, setActiveIndex] = useState(0)
+    const [browsing, setBrowsing] = useState(false)
+    const panelRef = useRef<HTMLDivElement>(null)
     const inputRef = useRef<HTMLInputElement>(null)
     const restoreFocusRef = useRef<HTMLElement | null>(null)
 
@@ -102,10 +117,13 @@ export function CommandBar() {
 
     // Global summon shortcuts: `/`, Ctrl/⌘+K, and the custom event from the navbar trigger
     useEffect(() => {
-        const summon = () => {
+        const summon = (browse = false) => {
+            const byFinger = browse && window.matchMedia('(pointer: coarse)').matches
             restoreFocusRef.current = document.activeElement as HTMLElement | null
             setQuery('')
-            setActiveIndex(0)
+            setBrowsing(byFinger)
+            // Typing starts on the first match; looking through starts where they are
+            setActiveIndex(byFinger ? currentRow() : 0)
             setOpen(true)
         }
         const onKeyDown = (e: KeyboardEvent) => {
@@ -120,7 +138,7 @@ export function CommandBar() {
                 summon()
             }
         }
-        const onSummonEvent = () => summon()
+        const onSummonEvent = (e: Event) => summon((e as CustomEvent<{ browse: boolean }>).detail.browse)
         window.addEventListener('keydown', onKeyDown)
         window.addEventListener(OPEN_COMMAND_BAR_EVENT, onSummonEvent)
         return () => {
@@ -129,19 +147,24 @@ export function CommandBar() {
         }
     }, [open, close])
 
-    // While open: focus the input and lock body scroll behind the overlay
+    // While open: focus the input (or the card, to keep a phone's keyboard down)
+    // and lock body scroll behind the overlay
     useEffect(() => {
         if (!open) return
-        inputRef.current?.focus()
+        if (browsing) panelRef.current?.focus({ preventScroll: true })
+        else inputRef.current?.focus()
         const original = document.body.style.overflow
         document.body.style.overflow = 'hidden'
         return () => {
             document.body.style.overflow = original
         }
-    }, [open])
+    }, [open, browsing])
 
-    // Reset highlight to the top whenever the query changes
-    useEffect(() => setActiveIndex(0), [query])
+    /** New words in the blank put the highlight back on the best match */
+    const write = (words: string) => {
+        setQuery(words)
+        setActiveIndex(0)
+    }
 
     // Keep the highlighted option visible while arrowing through a long list
     useEffect(() => {
@@ -153,28 +176,24 @@ export function CommandBar() {
         switch (e.key) {
             case 'ArrowDown':
                 e.preventDefault()
-                setActiveIndex((i) => (results.length ? (i + 1) % results.length : 0))
+                setActiveIndex((i) => (i + 1) % results.length)
                 break
             case 'ArrowUp':
                 e.preventDefault()
-                setActiveIndex((i) => (results.length ? (i - 1 + results.length) % results.length : 0))
+                setActiveIndex((i) => (i <= 0 ? results.length : i) - 1)
                 break
             case 'Tab':
             case 'ArrowRight':
                 // Accept the ghost completion only when the caret is at the end
                 if (ghost && inputRef.current?.selectionStart === query.length) {
                     e.preventDefault()
-                    setQuery(query + ghost)
+                    write(query + ghost)
                 }
                 break
             case 'Enter':
                 e.preventDefault()
                 if (active) navigate(active.slug)
                 else if (query.trim()) navigate(query.trim().toLowerCase())
-                break
-            case 'Escape':
-                e.preventDefault()
-                close()
                 break
         }
     }
@@ -183,10 +202,15 @@ export function CommandBar() {
         <AnimatePresence>
             {open && (
                 <motion.div
-                    className="fixed inset-0 z-[90] flex items-start justify-center px-4 pt-[14dvh]"
+                    className="fixed inset-0 z-[90] flex items-start justify-center px-4 pt-[14dvh] max-sm:pt-[var(--navbar-height)]"
                     role="dialog"
                     aria-modal="true"
                     aria-label="Finish the sentence"
+                    onKeyDown={(e) => {
+                        if (e.key !== 'Escape') return
+                        e.preventDefault()
+                        close()
+                    }}
                 >
                     <motion.div
                         className="absolute inset-0 bg-background/75"
@@ -201,11 +225,13 @@ export function CommandBar() {
                     {/* A label stuck on the sheet: pressed on with a small overshoot, and
                         gone at once on Enter so the page change isn't waiting on it */}
                     <motion.div
+                        ref={panelRef}
+                        tabIndex={-1}
                         initial={{ opacity: 0, scale: 1.06, rotate: -1.5 }}
                         animate={{ opacity: 1, scale: 1, rotate: -0.6 }}
                         exit={{ opacity: 0, transition: { duration: 0.08 } }}
                         transition={{ type: 'spring', stiffness: 700, damping: 32 }}
-                        className="relative w-full max-w-lg rounded-2xl ban:rounded-sm bg-card shadow-[0_0_0_1px_hsl(var(--border)),0_24px_48px_-12px_rgb(10_14_30/0.35)] overflow-hidden"
+                        className="relative w-full max-w-lg outline-none focus-visible:outline-none rounded-2xl ban:rounded-sm bg-card shadow-[0_0_0_1px_hsl(var(--border)),0_24px_48px_-12px_rgb(10_14_30/0.35)] overflow-hidden"
                     >
                         <label className="flex items-baseline gap-3 px-5 pt-5 pb-4 cursor-text" htmlFor="cmdbar-input">
                             <span className="display text-[1.6rem] sm:text-[1.9rem] shrink-0 select-none">
@@ -223,9 +249,9 @@ export function CommandBar() {
                                     id="cmdbar-input"
                                     ref={inputRef}
                                     value={query}
-                                    onChange={(e) => setQuery(e.target.value.replace(/\s/g, '-'))}
+                                    onChange={(e) => write(e.target.value.replace(/\s/g, '-'))}
                                     onKeyDown={onInputKeyDown}
-                                    className="relative w-full bg-transparent display text-[1.6rem] sm:text-[1.9rem] text-[hsl(var(--accent))] outline-none focus-visible:outline-none placeholder:text-muted-foreground/40"
+                                    className="relative w-full bg-transparent display text-[1.6rem] sm:text-[1.9rem] text-[hsl(var(--accent))] outline-none focus-visible:outline-none placeholder:text-muted-foreground/40 max-sm:placeholder:text-transparent"
                                     placeholder="…"
                                     role="combobox"
                                     aria-expanded={results.length > 0}
@@ -237,6 +263,8 @@ export function CommandBar() {
                                     autoCapitalize="off"
                                     spellCheck={false}
                                 />
+                                {/* The same blank as the one in a phone's nav */}
+                                <MarkerLine className="sm:hidden" />
                             </span>
                         </label>
 
@@ -244,7 +272,7 @@ export function CommandBar() {
                             id="cmdbar-listbox"
                             role="listbox"
                             aria-label="Pages"
-                            className="max-h-[42dvh] overflow-y-auto border-t border-dashed px-2 py-2"
+                            className="max-h-[42dvh] max-sm:max-h-[60dvh] overflow-y-auto border-t border-dashed px-2 py-2"
                         >
                             {results.map((route, i) => {
                                 const isActive = i === activeIndex
@@ -257,7 +285,7 @@ export function CommandBar() {
                                         onMouseMove={() => setActiveIndex(i)}
                                         onClick={() => navigate(route.slug)}
                                         className={cn(
-                                            'flex items-baseline gap-3 rounded-lg ban:rounded-none px-3 py-2 cursor-pointer',
+                                            'flex items-baseline gap-3 rounded-lg ban:rounded-none px-3 py-2 max-sm:py-2.5 cursor-pointer',
                                             isActive ? 'bg-muted' : '',
                                             route.mystery && 'mt-1'
                                         )}
@@ -282,8 +310,11 @@ export function CommandBar() {
                             <span className="hidden sm:inline">↑↓ pick</span>
                             <span className="hidden sm:inline">tab finish the word</span>
                             <span className="hidden sm:inline">↵ go</span>
-                            <button onClick={close} className="ml-auto hover:text-foreground transition-colors">
-                                esc close
+                            <button
+                                onClick={close}
+                                className="ml-auto max-sm:-my-2.5 max-sm:-mr-5 max-sm:px-5 max-sm:py-3.5 hover:text-foreground transition-colors"
+                            >
+                                <span className="hidden sm:inline">esc </span>close
                             </button>
                         </footer>
                     </motion.div>
