@@ -35,7 +35,8 @@ interface Handle {
 /**
  * Fling is "point at the computer and flick", so here the flicking is real:
  * with a mouse any print comes out of the pocket and goes as far as it was
- * thrown. A press (the only gesture on a phone) throws it for you.
+ * thrown. A press (the only gesture on a phone) throws it for you, and a press
+ * on the pocket throws the wave, or puts back whatever is out.
  */
 export function FlingToy() {
     const [out, setOut] = useState<readonly number[]>([])
@@ -62,13 +63,13 @@ export function FlingToy() {
             <Print name="fling-pocket" className="fling-pocket" flipOrder={4} />
             <button
                 type="button"
-                className="toy-verb toy-verb-button"
+                className="fling-press"
                 onClick={() => {
                     if (out.length === 0) prints.current[WAVE]?.fling()
                     else out.forEach((i) => prints.current[i]?.home())
                 }}
             >
-                <span className="lettering">
+                <span className="sr-only">
                     {out.length > 0 ? (
                         <Persona alen="put back" ban="clean up" />
                     ) : (
@@ -164,7 +165,7 @@ const Flung = forwardRef<Handle, FlungProps>(function Flung({ print, index, stag
         <motion.div
             ref={el}
             className="sticker fling-print"
-            // onTap would make it a tab stop with no name. The title link (and the lettered button) are the keyboard's way in
+            // onTap would make it a tab stop with no name. The title link and the pocket are the keyboard's way in
             tabIndex={-1}
             data-drag={fine ? 'on' : 'off'}
             data-dragging={dragging}

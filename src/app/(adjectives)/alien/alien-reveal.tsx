@@ -288,7 +288,7 @@ export function AlienReveal() {
                     arrowWidth={46}
                     className={cn('alien-note transition-opacity duration-300', !resting && 'opacity-0')}
                 >
-                    <Persona alen="my ride. press it" ban="his ride. don't." />
+                    <Persona alen="my ride" ban="his ride" />
                 </Note>
             </div>
 

@@ -566,8 +566,8 @@ export default function Lost() {
                             </p>
                             <p className="hand text-[1.1rem] -rotate-1 text-balance">
                                 <Persona
-                                    alen="this is conway's game of life. draw some cells, or press seed"
-                                    ban="This is Conway's Game of Life. Draw cells or press seed. I'm not cleaning up after them."
+                                    alen="this is conway's game of life"
+                                    ban="This is Conway's Game of Life. I'm not cleaning up."
                                 />
                             </p>
                         </div>
