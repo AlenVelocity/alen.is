@@ -7,7 +7,7 @@ import { getPersona, switchPersona, type Persona as Who, type SwitchFrom } from 
 import { PeelSticker } from './peel-sticker'
 
 function letIn(who: Who, from: SwitchFrom) {
-    switchPersona(who, from)
+    const switched = switchPersona(who, from)
     // Switched on the spot (reduced motion): the button they pressed has gone, so hand its focus on
     if (getPersona() === who) {
         document
@@ -15,6 +15,7 @@ function letIn(who: Who, from: SwitchFrom) {
             ?.focus({ preventScroll: true })
     }
     posthog.capture('persona_switch', { to: who, from: 'ban_page' })
+    return switched
 }
 
 /** Alen's side: the sticker Ban is on the back of */

@@ -332,13 +332,14 @@ way it is ready to type in.
       you pressed; anywhere else it flies in.
     - A tap, click or key skips to the end. It loads only when somebody
       switches, and drops its resolution on a slow machine rather than frames.
-- **The plain switch** is what runs without WebGL2: `html.flipping` turns on the
-  flip. Each sticker lifts off the sheet, turns over on its Y axis (640ms, ease
-  in-out) and settles back down, in `flipOrder`, title first. The faces swap
-  at the edge-on moment by `visibility`, not `backface-visibility` (Safari
-  ignores that on anything with a filter), so the wrong side never shows.
-  Lettering keeps its own side's colours (`--alen-ink`, `--ban-ink` and their
-  vinyl) all the way round, and changes size once, at the edge.
+- **The plain switch** is what runs without WebGL2, or when the takeover isn't
+  ready to start after 4 seconds: `html.flipping` turns on the flip. Each
+  sticker lifts off the sheet, turns over on its Y axis (640ms, ease in-out) and
+  settles back down, in `flipOrder`, title first. The faces swap at the edge-on
+  moment by `visibility`, not `backface-visibility` (Safari ignores that on
+  anything with a filter), so the wrong side never shows. Lettering keeps its
+  own side's colours (`--alen-ink`, `--ban-ink` and their vinyl) all the way
+  round, and changes size once, at the edge.
 - Reduced motion: no flip, no throw, no drawing. Everything is simply there.
 - Drag is only for fine pointers. On a phone, a tap is the gesture, except
   for the alien on home: it can be thrown with a finger too.
