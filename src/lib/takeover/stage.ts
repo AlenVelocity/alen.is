@@ -67,6 +67,7 @@ export function openStage(width: number, height: number, { solid }: { solid: boo
                 let frames = 0
                 const end = () => {
                     cancelAnimationFrame(raf)
+                    clearTimeout(late)
                     stop = null
                     window.removeEventListener('keydown', skip, true)
                     window.removeEventListener('pointerdown', skip, true)
@@ -103,6 +104,8 @@ export function openStage(width: number, height: number, { solid }: { solid: boo
                 window.addEventListener('pointerdown', skip, true)
                 canvas.addEventListener('webglcontextlost', lost)
                 raf = requestAnimationFrame(frame)
+                // It can't end itself if the frames stop coming, and it's in front of everything
+                const late = setTimeout(end, (length + 3) * 1000)
             })
         },
         close() {
@@ -114,8 +117,14 @@ export function openStage(width: number, height: number, { solid }: { solid: boo
     }
 }
 
+/** Rejects if it can't be had, or not soon: iOS can leave a decode hanging */
 export function loadImage(src: string): Promise<HTMLImageElement> {
     const img = new Image()
     img.src = src
-    return img.decode().then(() => img)
+    return new Promise((resolve, reject) => {
+        const late = setTimeout(() => reject(new Error(`takeover: ${src} took too long`)), 3000)
+        img.decode()
+            .then(() => resolve(img), reject)
+            .finally(() => clearTimeout(late))
+    })
 }

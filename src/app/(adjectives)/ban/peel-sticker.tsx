@@ -44,6 +44,9 @@ const polygon = (points: P[], hw: number, hh: number) =>
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
+/** Frames can stop coming half-way through (the page is put away, the phone is busy). Nothing waits longer than this for them */
+const GRACE = 400
+
 /**
  * The sticker on /ban: Alen, with a corner that never stuck down properly. Pull it from anywhere and it folds back over itself, and Ban is
  * printed on the other side. Far enough and it comes off, turns over, and is
@@ -51,8 +54,11 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
  *
  * The fold is real geometry: the page line half-way between where the corner
  * was and where it is now, with everything past it mirrored across.
+ *
+ * `onPeeled` lets him in, and settles when that's over. Until then the sticker
+ * takes no more touches. After it, the corner is back.
  */
-export function PeelSticker({ onPeeled }: { onPeeled: (middle: P) => void }) {
+export function PeelSticker({ onPeeled }: { onPeeled: (middle: P) => Promise<void> }) {
     const root = useRef<HTMLButtonElement>(null)
     const front = useRef<HTMLSpanElement>(null)
     const back = useRef<HTMLSpanElement>(null)
@@ -174,28 +180,11 @@ export function PeelSticker({ onPeeled }: { onPeeled: (middle: P) => void }) {
     }, [reset])
 
     /** All the way off, over, and back down on his side */
-    const comeOff = async () => {
-        if (busy.current) return
-        busy.current = true
-        drag.current = null
-        cancelAnimationFrame(raf.current)
-        letOut(true)
-        const el = root.current
-        const middle = () => {
-            const box = el!.getBoundingClientRect()
-            return { x: box.left + box.width / 2, y: box.top + box.height / 2 }
-        }
-        const still = isMinimalMotion() || window.matchMedia('(prefers-reduced-motion: reduce)').matches
-        if (still || !back.current || !el) {
-            letOut(false)
-            onPeeled(el ? middle() : { x: 0, y: 0 })
-            busy.current = false
-            return
-        }
-
+    const peelOff = async (el: HTMLElement) => {
         const { w } = size()
         const start = { x: pull.current.x, y: pull.current.y }
-        const done = Math.hypot(start.x, start.y) / (w * 1.9)
+        // A long swipe pulls it further than all the way, and that's still only all the way
+        const done = Math.min(1, Math.hypot(start.x, start.y) / (w * 1.9))
         const angle = Math.atan2(start.y, start.x)
         const ms = 520 * (1 - done * 0.7)
         await new Promise<void>((resolve) => {
@@ -209,14 +198,20 @@ export function PeelSticker({ onPeeled }: { onPeeled: (middle: P) => void }) {
                 const a = angle + (Math.atan2(CORNER.y * -1, CORNER.x * -1.15) - angle) * k
                 pull.current = { x: Math.cos(a) * len, y: Math.sin(a) * len, vx: 0, vy: 0 }
                 paint()
-                if (t < 1) requestAnimationFrame(step)
-                else resolve()
+                if (t < 1) {
+                    raf.current = requestAnimationFrame(step)
+                    return
+                }
+                clearTimeout(late)
+                cancelAnimationFrame(raf.current)
+                resolve()
             }
-            requestAnimationFrame(step)
+            const late = setTimeout(() => step(Infinity), ms + GRACE)
+            raf.current = requestAnimationFrame(step)
         })
 
         // Off the page now, face up: bring it round to straight and press it down
-        const flap = back.current
+        const flap = back.current!
         const was = new DOMMatrix(getComputedStyle(flap).transform)
         const turn = Math.atan2(was.b, was.a)
         front.current!.style.visibility = 'hidden'
@@ -234,16 +229,44 @@ export function PeelSticker({ onPeeled }: { onPeeled: (middle: P) => void }) {
             ],
             { duration: 520, fill: 'forwards' }
         )
-        await flight.finished
+        await Promise.race([flight.finished, wait(520 + GRACE)])
         flap.style.transform = pose(0, 0, -0.03, 1)
         flight.cancel()
         // The beat where nothing happens
         await wait(90)
+    }
+
+    const comeOff = async () => {
+        const el = root.current
+        if (busy.current || !el) return
+        busy.current = true
+        drag.current = null
+        cancelAnimationFrame(raf.current)
+        letOut(true)
+        try {
+            const still = isMinimalMotion() || window.matchMedia('(prefers-reduced-motion: reduce)').matches
+            if (!still) await peelOff(el)
+        } catch (error) {
+            // Half-way is no place to stop: he comes in without the rest of it
+            console.error(error)
+        }
         letOut(false)
-        onPeeled(middle())
-        // Left as it is: the page is about to be torn up. The next time it has a
-        // size again (Alen is back), the observer above puts it right.
-        busy.current = false
+        try {
+            // Unless they have gone to another page meanwhile
+            if (el.isConnected) {
+                const box = el.getBoundingClientRect()
+                await onPeeled({ x: box.left + box.width / 2, y: box.top + box.height / 2 })
+            }
+        } finally {
+            reset()
+        }
+    }
+
+    /** However a drag ends, the sticker goes somewhere */
+    const dropped = (e: React.PointerEvent) => {
+        if (drag.current?.id !== e.pointerId) return
+        drag.current = null
+        rest(false)
     }
 
     return (
@@ -257,7 +280,9 @@ export function PeelSticker({ onPeeled }: { onPeeled: (middle: P) => void }) {
             onFocus={(e) => e.target.matches(':focus-visible') && rest(true)}
             onBlur={() => !drag.current && rest(false)}
             onPointerDown={(e) => {
-                if (busy.current || e.button !== 0) return
+                // One finger at a time: a second one would leave the first one's fold where it was
+                if (busy.current || e.button !== 0 || (drag.current && !e.isPrimary)) return
+                delete e.currentTarget.dataset.dragged
                 e.currentTarget.setPointerCapture(e.pointerId)
                 letOut(true)
                 drag.current = {
@@ -292,17 +317,15 @@ export function PeelSticker({ onPeeled }: { onPeeled: (middle: P) => void }) {
                 const g = drag.current
                 if (!g || g.id !== e.pointerId) return
                 drag.current = null
-                if (!g.moved) return letOut(false)
+                if (!g.moved) return rest(e.pointerType === 'mouse')
                 // The click that follows a drag isn't a click
                 e.currentTarget.dataset.dragged = ''
                 const { w } = size()
                 if (Math.hypot(pull.current.x, pull.current.y) > w * COMES_OFF) comeOff()
                 else rest(e.pointerType === 'mouse')
             }}
-            onPointerCancel={() => {
-                drag.current = null
-                rest(false)
-            }}
+            onPointerCancel={dropped}
+            onLostPointerCapture={dropped}
             onClick={(e) => {
                 const el = e.currentTarget
                 if ('dragged' in el.dataset) {

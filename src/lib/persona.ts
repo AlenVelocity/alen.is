@@ -63,27 +63,47 @@ export interface SwitchFrom {
     saucer?: HTMLElement
 }
 
+/** What the takeover needs before it can start: rejects if that takes too long. `stop()` once it's all there. */
+export interface Patience {
+    over: Promise<never>
+    stop: () => void
+}
+
+/**
+ * How long that is. A font, a picture or Safari drawing the page can hang
+ * without ever failing, and somebody is looking at a page where nothing happens.
+ */
+const PATIENCE_MS = 4000
+
 let switching = false
 
 /**
  * Switch with the takeover (lib/takeover): Ban tears through the page, or the
  * saucer pulls his whole site off Alen's. Loaded only when it's needed. If the
  * browser can't do it, the stickers turn over instead. With motion turned
- * down, here or in the system, it just switches.
+ * down, here or in the system, it just switches. Settles when it's over, and
+ * by then the other one is in, whatever went wrong on the way.
  */
-export function switchPersona(persona: Persona, from: SwitchFrom = {}) {
+export async function switchPersona(persona: Persona, from: SwitchFrom = {}): Promise<void> {
     if (switching || getPersona() === persona) return
     if (isMinimalMotion() || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         setPersona(persona)
         return
     }
     switching = true
-    import('./takeover')
-        .then((m) => m.takeover(persona, from))
-        .catch(() => {
-            if (getPersona() !== persona) turnOver(persona)
-        })
-        .finally(() => (switching = false))
+    let timer = 0
+    const over = new Promise<never>((_, reject) => {
+        timer = window.setTimeout(() => reject(new Error('takeover: took too long')), PATIENCE_MS)
+    })
+    const patience = { over, stop: () => window.clearTimeout(timer) }
+    try {
+        await Promise.race([import('./takeover').then((m) => m.takeover(persona, from, patience)), over])
+    } catch {
+        if (getPersona() !== persona) await turnOver(persona)
+    } finally {
+        patience.stop()
+        switching = false
+    }
 }
 
 /**
@@ -97,11 +117,13 @@ export const FLIP_MS = 1200
 function turnOver(persona: Persona) {
     const root = document.documentElement
     root.classList.add('flipping')
-    // Let the class land first so the transition has a start state
-    requestAnimationFrame(() => {
-        requestAnimationFrame(() => setPersona(persona))
-    })
     window.setTimeout(() => root.classList.remove('flipping'), FLIP_MS)
+    return new Promise<void>((resolve) => {
+        // Let the class land first so the transition has a start state
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+        // A page that gets no frames still switches
+        window.setTimeout(resolve, 400)
+    }).then(() => setPersona(persona))
 }
 
 /**
